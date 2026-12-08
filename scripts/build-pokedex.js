@@ -44,7 +44,9 @@ export function build(dex, { natdex, seen = new Set() }) {
     }
     const ids = [];
     let pool = dex.species.getMovePool(sp.id, natdex);
-    if (keep && !pool.length) pool = Dex.species.getMovePool(sp.id, natdex); // Past species: mod pool may be empty
+    // Past species: the mod pool may be empty. getMovePool returns a Set (no .length: this fallback used to fire for
+    // every kept species, swapping in the base-game pool)
+    if (keep && !(pool.size ?? pool.length)) pool = Dex.species.getMovePool(sp.id, natdex);
     for (const id of pool) {
       const m = dex.moves.get(id);
       if (!moveOk(m)) continue;
@@ -67,7 +69,8 @@ export const MIN_SHEETS = 5; // a species on fewer current-reg sheets than this 
  * Whole-dex names (dex.json) are NOT evidence: stray sheets once put Calyrex-Shadow, Koraidon etc. in the M-C Pokédex. */
 export function seenFrom({ ranked, ladder, teams }) {
   const seen = new Set();
-  for (const s of ranked?.seasons || []) for (const k of s.ranking || []) seen.add(k);
+  // every Pokémon with ranked sets (the game only lets legal Pokémon into ranked), not only the published top-30 ranking
+  for (const s of ranked?.seasons || []) for (const k of [...(s.ranking || []), ...Object.keys(s.mons || {})]) seen.add(k);
   for (const m of Object.values(ladder?.months || {})) for (const k of Object.keys(m.mons || {})) seen.add(k);
   const n = new Map();
   for (const t of teams || []) for (const k of t.keys) n.set(k, (n.get(k) || 0) + 1);

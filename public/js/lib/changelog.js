@@ -7,6 +7,7 @@ export const CHANGELOG = [
       { tag: 'NEW', text: 'New this regulation: the 24 Pokémon and 12 items M-D made legal (Heatran, Regidrago, Tatsugiri, Latias, Latios and more, with their Megas), with their usage and win rate in your current view, and the share of teams using any of them.' },
       { tag: 'IMPROVED', text: 'The meta clock counts down to M-D\u2019s real end date (3 March 2027).' },
       { tag: 'IMPROVED', text: 'Reg M-C now includes the Las Vegas Regional (3 December, played under M-C rules after the ranked switch).' },
+      { tag: 'FIX', text: 'The Pokédex lists every Pokémon with in-game ranked sets (30 more, e.g. Kecleon, Cobalion, Grumpig), and 60 Pokémon such as Aerodactyl-Mega, Dragonite and Charizard now search by their real Champions moves instead of an older move list.' },
       { tag: 'FIX', text: 'A shared link to Reg M-C opened the newest regulation instead once M-D became the default. Links keep the regulation they name.' },
     ],
   },

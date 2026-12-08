@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { build } from '../scripts/build-pokedex.js';
+import { build, seenFrom } from '../scripts/build-pokedex.js';
 import { showdownDex } from '../scripts/dex.js';
 
 test('vgc build keeps `seen` species the mod marks Past/Illegal, tier left unset', () => {
@@ -19,4 +19,16 @@ test('seenFrom: ranked, ladder and MIN_SHEETS+ sheets count; stray sheets do not
   const teams = [...Array(MIN_SHEETS)].map(() => ({ keys: ['Sneasler'] })).concat([{ keys: ['Calyrex-Shadow'] }]);
   const s = seenFrom({ ranked: { seasons: [{ ranking: ['Houndstone'] }] }, ladder: { months: { a: { mons: { 'Sceptile-Mega': {} } } } }, teams });
   assert.deepEqual([...s].sort(), ['Houndstone', 'Sceptile-Mega', 'Sneasler']);
+});
+
+test('seenFrom: every Pokémon with ranked sets is evidence, not only the published top-30 ranking', () => {
+  const seen = seenFrom({ ranked: { seasons: [{ ranking: ['Heatran'], mons: { Heatran: {}, Kecleon: {} } }] } });
+  assert.ok(seen.has('Heatran') && seen.has('Kecleon'));
+});
+
+test('build: a kept (seen) species keeps the Champions mod move pool (getMovePool returns a Set)', () => {
+  const plain = build(showdownDex(), { natdex: false });
+  const kept = build(showdownDex(), { natdex: false, seen: new Set(['Beedrill']) });
+  assert.ok(plain.learn.beedrill.length > 0);
+  assert.deepEqual(kept.learn.beedrill, plain.learn.beedrill);
 });
