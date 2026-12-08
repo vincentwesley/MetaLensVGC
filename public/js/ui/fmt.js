@@ -17,6 +17,11 @@ export const fmt = {
     const v = (x * 100).toFixed(digits);
     return x > 0 ? `+${v}%` : `${v}%`;
   },
+  // Win rate with its 95% Wilson range: "52.1% (48.0–56.2)"; "—" with no games.
+  winCI(winPct, ci) {
+    if (winPct == null || !ci) return '—';
+    return `${fmt.pct(winPct)} (${(ci[0] * 100).toFixed(1)}–${(ci[1] * 100).toFixed(1)})`;
+  },
   date(iso) { return iso ? iso.slice(0, 10) : '—'; },
   // ISO-2 region code -> English name ("BR" -> "Brazil"); the code itself if unknown.
   country(code) {

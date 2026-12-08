@@ -3,7 +3,7 @@
 import { fetchJSON } from '../lib/http.js';
 import { inWindow, previousVgcReg, REGULATIONS } from '../lib/regs.js';
 import { normalizeSpecies } from '../../public/js/lib/names.js';
-import { makeAdditionTest, makeItemTest } from '../../public/js/lib/newcomers.js';
+import { rulesEvidence } from '../../public/js/lib/newcomers.js';
 import { ltKey, dropRoundOf } from '../lib/ids.js';
 
 const API = 'https://play.limitlesstcg.com/api';
@@ -30,18 +30,6 @@ async function listTournaments(format) {
 // 85-95%, an event run under M-C rules 12% (Limitless does not validate lists against the format).
 export const MIN_RULES_SHARE = 0.5;
 
-/**
- * rows: [{mons: [{species, item}]}]; additions: {species[], items[]} (base names; formes count, e.g. Tatsugiri-Curly).
- * Returns {lists, withNew, share}. Pure, exported for testing.
- */
-export function rulesEvidence(rows, additions) {
-  const isNewMon = makeAdditionTest(additions);
-  const isNewItem = makeItemTest(additions);
-  const lists = rows.length;
-  const withNew = rows.filter((r) => r.mons.some((m) => isNewMon(m.species) || isNewItem(m.item))).length;
-  return { lists, withNew, share: lists ? Math.round((withNew / lists) * 1000) / 1000 : 0 };
-}
-
 function mapMoves(attacks) {
   return (attacks || []).filter(Boolean).slice(0, 4);
 }
@@ -54,7 +42,7 @@ function mapMoves(attacks) {
 export async function fetchLimitlessOnline(reg, dex, opts = {}) {
   const existingKeys = opts.existingKeys || new Set();
   const log = opts.log || (() => {});
-  const stats = { listed: 0, fetchedNew: 0, included: 0, excludedPlayers: 0, excludedNoDecklists: 0, excludedRegMismatch: 0, excludedAlreadyHave: 0 };
+  const stats = { listed: 0, fetchedNew: 0, included: 0, excludedPlayers: 0, excludedNoDecklists: 0, excludedRegMismatch: 0, excludedAlreadyHave: 0, listedUnderPrevious: 0, excludedPreviousRules: 0 };
   const rawEvents = [];
 
   // The regulation's own format, then (if it adds anything) the previous regulation's format from its start date on.
@@ -64,12 +52,11 @@ export async function fetchLimitlessOnline(reg, dex, opts = {}) {
   if (prev && additions) {
     const seen = new Set(list.map((t) => t.id));
     for (const t of await listTournaments(prev)) {
-      if (!seen.has(t.id) && t.date.slice(0, 10) >= REGULATIONS[reg].start) list.push({ ...t, listedAs: prev });
+      if (!seen.has(t.id) && inWindow(t.date.slice(0, 10), reg)) list.push({ ...t, listedAs: prev });
     }
   }
   stats.listed = list.length;
   stats.listedUnderPrevious = list.filter((t) => t.listedAs).length;
-  stats.excludedPreviousRules = 0;
 
   let fetchedCount = 0;
   for (const t of list) {

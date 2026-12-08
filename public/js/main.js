@@ -192,7 +192,7 @@ async function boot() {
     const def = await loadSectionModule(id);
     if (def) {
       try {
-        mounted.push({ id, api: def.mount(mountEl, ctx) });
+        mounted.push({ id, api: def.mount(mountEl, ctx), available: def.available }); // available(view): optional, see below
       } catch (err) {
         console.warn(`[main] section "${id}" failed to mount:`, err);
         placeholderBox(mountEl, sectionEl.dataset.title);
@@ -456,7 +456,18 @@ async function boot() {
       filterbarApi.update(view);
       if (state.chips.some((c) => c.kind === 'team')) chipsApi.update(state); // team chips can be named now
       const showdown = family === 'showdown';
-      for (const s of mounted) if (!(showdown ? TEAM_ONLY.has(s.id) : SHOWDOWN_ONLY.has(s.id))) dirty.add(s.id);
+      for (const s of mounted) {
+        if (showdown ? TEAM_ONLY.has(s.id) : SHOWDOWN_ONLY.has(s.id)) continue;
+        // A section with available(view) applies to some views only (e.g. newcomers: regulations with additions):
+        // otherwise it and its jump link are hidden and it is not updated.
+        if (s.available) {
+          const on = !!s.available(view);
+          document.querySelector(`main [data-section="${s.id}"]`)?.toggleAttribute('hidden', !on);
+          document.querySelector(`#secnav a[data-jump="${s.id}"]`)?.toggleAttribute('hidden', !on);
+          if (!on) { dirty.delete(s.id); continue; }
+        }
+        dirty.add(s.id);
+      }
       syncPending();
       // Visible sections first (in page order), yielding between each; the
       // rest catch up in idle time or as they scroll into view.

@@ -84,8 +84,7 @@ export default {
           const tdN = el('td', 'col-usage');
           tdN.appendChild(bar);
 
-          const tdWin = el('td', 'num cty-win', r.winPct == null ? '—'
-            : `${ctx.fmt.pct(r.winPct)} (${(r.ci[0] * 100).toFixed(1)}–${(r.ci[1] * 100).toFixed(1)})`);
+          const tdWin = el('td', 'num cty-win', ctx.fmt.winCI(r.winPct, r.ci));
 
           const tdTop = el('td', 'cty-top');
           tdTop.dataset.label = 'Most used';

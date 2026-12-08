@@ -1,15 +1,11 @@
-/* v1.12.0 "New this regulation" (sections/newcomers.js): two cards side by side from 1000px. */
-[data-section="newcomers"][hidden], .secnav a[data-jump="newcomers"][hidden] { display: none; }
-[data-family="showdown"] :is([data-section="newcomers"], a[data-jump="newcomers"]) { display: none; }
+/* v1.12.0 "New this regulation" (sections/newcomers.js): two cards side by side from 1000px. Hidden per view by main.js (available). */
 .nc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap, 16px); align-items: start; }
 @media (min-width: 1000px) { .nc-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 .nc-intro { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-small); }
 .nc-intro strong { color: var(--ink); font-size: 1.15em; }
-.nc-table { max-height: 520px; overflow-y: auto; }
-.nc-table tbody tr { cursor: pointer; }
-.nc-table tbody tr:hover, .nc-table tbody tr:focus-visible, .nc-table tbody tr.is-hovered { background: var(--surface-2); }
+.nc-table { max-height: 520px; }
+.nc-table tbody tr.is-hovered { background: var(--surface-2); }
 .nc-table tbody tr.is-low td { color: var(--muted); }
-.nc-sprite { background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; }
 .nc-holders { display: flex; gap: 2px; align-items: center; }
 .nc-holder { display: inline-flex; }
 .nc-unused { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-small); }

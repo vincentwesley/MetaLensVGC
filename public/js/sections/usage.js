@@ -280,7 +280,7 @@ export default {
             const wrapCi = document.createElement('div');
             wrapCi.className = 'ci-cell';
             const text = document.createElement('span');
-            text.textContent = `${(r.winPct * 100).toFixed(1)}% (${(r.ci[0] * 100).toFixed(1)}–${(r.ci[1] * 100).toFixed(1)})`;
+            text.textContent = ctx.fmt.winCI(r.winPct, r.ci);
             const bar = document.createElement('div');
             bar.className = 'ci-bar';
             const range = document.createElement('div');
@@ -400,8 +400,8 @@ export default {
   },
 };
 
-// Sprite doubles as the deep-dive entry point; the rest of the row adds a filter chip.
-function drawerButton(ctx, key, anim) {
+// Sprite doubles as the deep-dive entry point; the rest of the row adds a filter chip. Also used by newcomers.js.
+export function drawerButton(ctx, key, anim) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'sprite-btn';

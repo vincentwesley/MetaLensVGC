@@ -655,8 +655,17 @@ export function isMegaStone(item, dex) {
  * share of this item's slots held by that species.
  * opts.megaStones=false drops Mega Stones (they just mirror Mega usage).
  */
+// Memoized per filtered array + megaStones (Items and New this regulation ask in the same render); rows are shared, read-only.
+const itemUsageMemo = new WeakMap();
 export function itemUsage(teams, dex, opts = {}) {
   const { megaStones = true } = opts;
+  let byOpt = itemUsageMemo.get(teams);
+  if (!byOpt) itemUsageMemo.set(teams, (byOpt = new Map()));
+  if (!byOpt.has(megaStones)) byOpt.set(megaStones, itemUsageUncached(teams, dex, megaStones));
+  return byOpt.get(megaStones).slice();
+}
+
+function itemUsageUncached(teams, dex, megaStones) {
   const acc = new Map();
   for (const t of teams) {
     const seen = new Set();

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REGULATIONS, REG_IDS, VGC_IDS, SHOWDOWN_IDS, inWindow, regForDate, listedRegs, pickCurrent, previousVgcReg, MIN_CURRENT_TEAMS } from '../scripts/lib/regs.js';
-import { rulesEvidence, MIN_RULES_SHARE } from '../scripts/sources/limitless.js';
+import { MIN_RULES_SHARE } from '../scripts/sources/limitless.js';
+import { rulesEvidence } from '../public/js/lib/newcomers.js';
 import { trimMon, rollingMonths, keepNewest } from '../scripts/sources/ladder.js';
 
 test('showdown regs have no window and never match a date', () => {
