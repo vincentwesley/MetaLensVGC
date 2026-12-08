@@ -1,16 +1,17 @@
 # MetaLens VGC
 
 An interactive, cross-filtering metagame dashboard for **Pokémon Champions, the VGC 2026 format**
-(regulations M-A, M-B and M-C). It's a free static site built for Cloudflare Pages at
+(regulations M-A, M-B, M-C and M-D). It's a free static site built for Cloudflare Pages at
 **https://metalensvgc.pages.dev**.
 
 Every number on the site is aggregated in your browser from real tournament team sheets and ladder
 statistics fetched by the data pipeline in `scripts/`. Nothing is invented or "calibrated". When a
-filter leaves too little data, the widget says **Insufficient data** instead of guessing.
+filter leaves too little data, the widget shows the real smaller samples, flagged as such ("includes n < N"),
+instead of guessing; an empty state appears only when there is truly nothing, and says what is missing.
 
 ## Features
 
-- **Global filter bar** (sticky): regulation (M-A / M-B / M-C, defaults to the current one), source
+- **Global filter bar** (sticky): regulation (M-A / M-B / M-C / M-D, defaults to the current one), source
   (Tournaments / Smogon Ladder / Ranked in-game), event tier (Worlds / Internationals / Regionals / Online), placement
   (All / Top Cut / Top 8 / Winners), date range and a minimum-sample slider.
 - **Cross-filtering everywhere.** Click a Pokémon, type, archetype, item, move, Mega, core or team
@@ -72,10 +73,10 @@ filter leaves too little data, the widget says **Insufficient data** instead of 
 
 | Source | Used for | Notes |
 |---|---|---|
-| [Limitless Play API](https://play.limitlesstcg.com) (`/api/tournaments`, `/standings`, `/pairings`) | Online tournament teams (open team lists), W-L records, top cut, match results | Formats `M-A`, `M-B`, `M-C`. Public API with a 50 requests / 5 min limit |
+| [Limitless Play API](https://play.limitlesstcg.com) (`/api/tournaments`, `/standings`, `/pairings`) | Online tournament teams (open team lists), W-L records, top cut, match results | Formats `M-A`, `M-B`, `M-C` (Limitless had no `M-D` format in M-D's first week: events filed under `M-C` from 2 Dec 2026 count for M-D when at least half their lists use a Pokémon or item only M-D allows). Public API with a 50 requests / 5 min limit |
 | [Limitless VGC](https://limitlessvgc.com) + [standings.limitlessvgc.com](https://standings.limitlessvgc.com) | Official events (Regionals, Special Events, Internationals, Worlds): published team lists, records, top cut, pairings | RK9 team lists are disallowed by RK9's robots.txt, so RK9 is not used |
 | [Smogon usage stats](https://www.smogon.com/stats) (chaos JSON, `gen9championsvgc2026reg{ma,mb,mc}-1760`) | "Ladder" source: usage, items, abilities, moves, SP spreads, teammates | Kept separate from tournament data. Cutoff 1760, non-Bo3 ladder |
-| [Pokémon Champions Battle Data](https://championsbattledata.com/) (`/api`, `/api/battle/Doubles/<id>?season=`) | "Ranked (in-game)" source: the official in-game ranked ladder's Battle Data (usage rank, and per-Pokémon moves, items, abilities, natures, SP spreads, teammate order) | Doubles only, last snapshot of each in-game season (M1–M2 = M-A, M3–M5 = M-B, M6 = M-C). The game publishes ranks, not usage shares, so none are shown. **Battle data provided by Pokémon Champions Battle Data**, used under its [API rules](https://championsbattledata.com/api-rules/) (attribution; no redistribution as a data service) |
+| [Pokémon Champions Battle Data](https://championsbattledata.com/) (`/api`, `/api/battle/Doubles/<id>?season=`) | "Ranked (in-game)" source: the official in-game ranked ladder's Battle Data (usage rank, and per-Pokémon moves, items, abilities, natures, SP spreads, teammate order) | Doubles only, last snapshot of each in-game season (M1–M2 = M-A, M3–M5 = M-B, M6–M8 = M-C, M9 = M-D; a season files under the regulation it started in). The game publishes ranks, not usage shares, so none are shown. **Battle data provided by Pokémon Champions Battle Data**, used under its [API rules](https://championsbattledata.com/api-rules/) (attribution; no redistribution as a data service) |
 | [`pokemon-showdown`](https://www.npmjs.com/package/pokemon-showdown) npm package (`champions` mod) | Dex: types, base stats, abilities, move data, Mega Stones | Covers every Champions and Z-A Mega, so no override table was needed |
 | [Pokémon Showdown sprites](https://play.pokemonshowdown.com/sprites/) | gen5 sprites, plus gen5ani/ani animated sprites | Availability is resolved at build time, so the browser never requests missing sprites |
 

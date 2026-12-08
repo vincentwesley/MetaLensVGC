@@ -237,6 +237,7 @@ export async function validateAll(dataDir) {
         const r = REGULATIONS[reg];
         if (entry.start !== r.start || entry.end !== r.end) errors.push(`manifest.json: ${reg} window mismatch`);
         for (const k of ['family', 'format', 'level', 'label']) if (entry[k] !== r[k]) errors.push(`manifest.json: ${reg}.${k} mismatch`);
+        if (JSON.stringify(entry.additions ?? null) !== JSON.stringify(r.additions ?? null)) errors.push(`manifest.json: ${reg}.additions mismatch (regs.js)`);
         if (r.family === 'showdown' && entry.teams !== 0) errors.push(`manifest.json: ${reg}.teams must be 0`);
       }
     }

@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.12.0', date: '2026-12-08', title: 'Regulation M-D',
+    notes: [
+      { tag: 'NEW', text: 'Regulation M-D (2 Dec 2026 to 3 Mar 2027) has tournament teams. Limitless has no M-D format yet, so organizers file M-D events under M-C; an event from 2 Dec on counts for M-D when at least half its team lists use a Pokémon or item only M-D allows.' },
+      { tag: 'NEW', text: 'New this regulation: the 24 Pokémon and 12 items M-D made legal (Heatran, Regidrago, Tatsugiri, Latias, Latios and more, with their Megas), with their usage and win rate in your current view, and the share of teams using any of them.' },
+      { tag: 'IMPROVED', text: 'The meta clock counts down to M-D\u2019s real end date (3 March 2027).' },
+    ],
+  },
+  {
     version: '1.11.0', date: '2026-11-25', title: 'Best users of each Pokémon',
     notes: [
       { tag: 'NEW', text: 'See who plays each Pokémon best on the Showdown ladder: a “Best user of each Pokémon” table, a “Top users” card in every Pokémon’s details, and the Pokémon a player is best with in their lookup.' },

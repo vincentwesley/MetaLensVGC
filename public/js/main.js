@@ -22,7 +22,7 @@ import { regFamily } from './lib/state-core.js';
 import { rulesFor } from './lib/stats.js';
 
 const SECTION_IDS = [
-  'snapshot', 'usage', 'quadrant', 'pokedex', 'types', 'items', 'archetypes',
+  'snapshot', 'usage', 'quadrant', 'pokedex', 'newcomers', 'types', 'items', 'archetypes',
   'teammates', 'speed', 'trends', 'countries', 'library', 'samples', 'players', 'scanner', 'threats', 'moves', 'compare', 'events', 'digest', 'methodology',
 ];
 

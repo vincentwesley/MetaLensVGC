@@ -255,7 +255,8 @@ async function main() {
     for (const [c, months] of Object.entries(extraCutoffs[reg] || {})) {
       await writeFile(path.join(DATA_DIR, `ladder-${reg}-${c}.json`), JSON.stringify({ reg, source: 'smogon', cutoff: Number(c), months }));
     }
-    const common = { id: reg, family: meta.family, format: meta.format, level: meta.level, label: meta.label };
+    const common = { id: reg, family: meta.family, format: meta.format, level: meta.level, label: meta.label,
+      ...(meta.additions ? { additions: meta.additions } : {}) }; // what the regulation made legal (sections/newcomers.js)
     if (meta.family === 'showdown') {
       manifestRegs.push({ ...common, teams: 0, events: 0, openSheets: 0, matches: 0, ladderMonths: ladderByReg[reg].map((m) => m.month), rankedSeasons: [],
         samples: samplesByReg[reg] ? { teams: samplesByReg[reg].teams.length, sets: Object.keys(samplesByReg[reg].sets).length } : null,

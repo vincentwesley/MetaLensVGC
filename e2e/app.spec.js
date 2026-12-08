@@ -673,7 +673,7 @@ test('section nav: a link scrolls to its section and aria-current follows the sc
   await page.goto('/');
   await waitForAllSections(page);
   const nav = page.locator('#secnav');
-  await expect(nav.locator('a')).toHaveCount(20); // 19 sections + Data; Sample teams and Players are hidden in VGC
+  await expect(nav.locator('a')).toHaveCount(21); // 20 sections + Data (Sample teams and Players hidden in VGC, New only with additions)
   await nav.locator('a[data-jump="speed"]').click();
   await expect(nav.locator('[aria-current="true"]')).toHaveText('Speed');
   const top = await page.locator('main [data-section="speed"]').evaluate((e) => e.getBoundingClientRect().top);
@@ -1513,4 +1513,25 @@ test('Showdown v1.10.0: ladder top 100 with peaks (manual peak flagged), live pl
   await page.reload();
   await waitForAllSections(page);
   await expect(page.locator('main [data-section="players"]')).toBeHidden();
+});
+
+test('v1.12.0 New this regulation: M-D lists its additions (ranked ranks, a row adds a species chip); hidden for M-C and Showdown', async ({ page }) => {
+  await page.goto('/#reg=M-D&source=ranked');
+  await waitForAllSections(page);
+  const sec = page.locator('main [data-section="newcomers"]');
+  await expect(sec).toBeVisible();
+  await expect(page.locator('#secnav a[data-jump="newcomers"]')).toBeVisible();
+  await expect(sec.locator('h3').first()).toHaveText(/New Pokémon in Reg M-D/i);
+  await expect(sec.locator('.card').first()).not.toContainText('%'); // ranked: ranks only, never a usage share
+  const row = sec.locator('.nc-table tbody tr').first();
+  const key = (await row.locator('td.col-name').textContent()).trim();
+  await row.click();
+  await expect(page.locator('#chips')).toContainText(key);
+  for (const hash of ['#reg=M-C', '#reg=ND']) {
+    await page.goto(`/${hash}`);
+    await page.reload();
+    await waitForAllSections(page);
+    await expect(sec).toBeHidden();
+    await expect(page.locator('#secnav a[data-jump="newcomers"]')).toBeHidden();
+  }
 });

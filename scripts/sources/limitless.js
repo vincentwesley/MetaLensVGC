@@ -2,7 +2,8 @@
 // Produces RawEvent objects (see build-data.js) for a single regulation.
 import { fetchJSON } from '../lib/http.js';
 import { inWindow, previousVgcReg, REGULATIONS } from '../lib/regs.js';
-import { normalizeSpecies, toID } from '../../public/js/lib/names.js';
+import { normalizeSpecies } from '../../public/js/lib/names.js';
+import { makeAdditionTest, makeItemTest } from '../../public/js/lib/newcomers.js';
 import { ltKey, dropRoundOf } from '../lib/ids.js';
 
 const API = 'https://play.limitlesstcg.com/api';
@@ -34,11 +35,10 @@ export const MIN_RULES_SHARE = 0.5;
  * Returns {lists, withNew, share}. Pure, exported for testing.
  */
 export function rulesEvidence(rows, additions) {
-  const species = (additions?.species || []).map(toID);
-  const items = new Set((additions?.items || []).map(toID));
-  const isNew = (m) => species.some((s) => toID(m.species).startsWith(s)) || items.has(toID(m.item));
+  const isNewMon = makeAdditionTest(additions);
+  const isNewItem = makeItemTest(additions);
   const lists = rows.length;
-  const withNew = rows.filter((r) => r.mons.some(isNew)).length;
+  const withNew = rows.filter((r) => r.mons.some((m) => isNewMon(m.species) || isNewItem(m.item))).length;
   return { lists, withNew, share: lists ? Math.round((withNew / lists) * 1000) / 1000 : 0 };
 }
 

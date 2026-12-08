@@ -124,7 +124,7 @@ and X @Vin_Koe, with the owner's character art (`public/img/creator.webp`, white
 
 ## Sections at a glance (page order)
 Header (gear settings panel + meta clock) -> sticky filter bar + active-filter chips -> Meta Snapshot (top cards + KPIs) -> Pokédex (every species; a card opens the deep dive, never filters) ->
-Usage leaderboard (Wilson CI, top item) | Usage x Win-rate quadrant -> Type landscape (type usage | move types the field
+Usage leaderboard (Wilson CI, top item) | Usage x Win-rate quadrant -> New this regulation (only for regs with `additions`) -> Type landscape (type usage | move types the field
 is weak to, by real multiplier) -> Item usage | Most common items by Pokémon -> Archetype split + matchup heatmap |
 Archetype share by week |
 Teammate co-usage heatmap + top cores + Teammate rate -> Speed tiers (modifiers, benchmark) -> Weekly trends + risers /
@@ -424,3 +424,24 @@ These skills are available in every session. The user never types slash commands
   only" (donut). Not in the URL. Trend and heatmap follow it; colours still come from the primary ranking per regulation.
 - Archetype chip = team matches the archetype (any position). Filter bar "Mega Stones" (`state.stones`, hidden in Showdown).
   Library cards: every archetype pill (primary filled, others outlined) + "N Mega Stones"; Scanner: "Mega Stones carried".
+
+## v1.12.0: Regulation M-D (2026-12-08)
+- M-D window 2026-12-02 to 2027-03-03 (announced). `REGULATIONS['M-D'].additions` = what M-D made legal, taken from
+  pokemon-showdown `config/formats.ts`: the "[Gen 9 Champions] VGC 2026 Reg M-C" banlist (24 Pokémon incl. Greninja-Bond,
+  12 items incl. Heatranite / Latiasite / Latiosite / Tatsugirinite, Assault Vest, Choice Band / Specs), which M-D lifts. A
+  future regulation that adds things gets its own `additions` the same way (cite the source in `source`).
+- **Limitless lag**: Limitless had no `M-D` format in M-D's first week; organizers filed M-D events under `M-C` (Limitless
+  does not validate lists against the format). `fetchLimitlessOnline(reg)` also lists the previous regulation's format from
+  `reg`'s start date and keeps an event only when `rulesEvidence(rows, additions).share >= MIN_RULES_SHARE` (0.5; measured:
+  M-D events 85-95%, an M-C-rules event 12%). Kept events record `regEvidence {listedAs, lists, withNew, share, minShare}`
+  in `quality-<REG>.json` (not in the teams file: data-v1.0 schema is locked). Events under the threshold are logged and left out.
+- `lib/newcomers.js` (pure; the pipeline imports its matchers): `makeAdditionTest` (base name covers formes and Megas, by
+  id prefix), `makeItemTest`, `newcomerRows`, `newItemRows`. The manifest carries `additions` per regulation (build-data.js;
+  validate.js checks it equals regs.js).
+- **New this regulation** (`sections/newcomers.js`, `css/v112-newcomers.css`, after the Pokédex; Pokémon-level, `view.monTeams`):
+  hidden (section + nav link) for regulations without additions and in Showdown. Tournaments: share of `view.teams` using
+  any addition, per-form usage + win % (Wilson) via `atMinN`, items with win % and top holders, "Not on any team in view";
+  Ladder: Smogon usage; Ranked: `mon.rank` only (null = "unranked", A-Z), never a %. Row = species / item chip, sprite = drawer.
+- Not changed on purpose: the archetype rule set (a Dondozo + Tatsugiri "Commander" archetype would relabel every regulation
+  of the research data; owner's call) and `regulation-table.js` (M-D is not in a release until it ends).
+
