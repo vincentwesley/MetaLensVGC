@@ -427,6 +427,12 @@ async function boot() {
     try {
       const family = regFamily(state.reg);
       const regMeta = (manifest.regs || []).find((r) => r.id === state.reg);
+      // A VGC regulation with no Smogon month yet (a new one) has no Ladder source (its button is disabled): switching to
+      // it from Ladder, or an old link, falls back to Tournaments instead of a page of empty cards. Re-renders via the store.
+      if (family === 'vgc' && state.source === 'ladder' && regMeta && !regMeta.ladderMonths?.length) {
+        store.set({ source: 'tournaments' }, { replace: true }); // replace: Back must not bounce into the fallback again
+        return;
+      }
       const [, regData, ladder, ranked, samples, players] = await Promise.all([
         ensureDex(family), ensureReg(state.reg), getLadder(state.reg, family === 'showdown' ? state.rating : '1760'),
         family === 'showdown' ? { reg: state.reg, seasons: [] } : getRanked(state.reg), // no in-game ranked data for Showdown formats

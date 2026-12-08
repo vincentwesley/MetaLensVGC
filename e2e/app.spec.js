@@ -653,7 +653,7 @@ test('Scanner: click hint shows with results; gibberish paste is rejected, not s
   await expect(sc.locator('.click-hint')).toBeVisible();
 });
 
-test('Items under Source=Ladder without data says "No ladder data"; teammate rate rows are buttons', async ({ page }) => {
+test('Source=Ladder on a regulation without ladder data falls back to Tournaments; teammate rate rows are buttons', async ({ page }) => {
   await page.route('**/data/manifest.json', async (route) => {
     const res = await route.fetch();
     const m = await res.json();
@@ -663,7 +663,9 @@ test('Items under Source=Ladder without data says "No ladder data"; teammate rat
   await page.route(/data\/ladder-M-C\.json/, (route) => route.fulfill({ json: { reg: 'M-C', source: 'smogon', cutoff: 1760, months: [] } }));
   await page.goto('/#source=ladder');
   await waitForAllSections(page);
-  await expect(page.locator('[data-section="items"] .empty-state__title')).toHaveText(['No ladder data for this regulation yet', 'No ladder data for this regulation yet']);
+  // v1.12.0: no ladder month = no Ladder source (button disabled), so the view falls back instead of showing empty cards
+  await expect(page.locator('[aria-label="Source"] [aria-pressed="true"]')).toHaveText('Tournaments');
+  await expect(page.locator('[data-section="items"] .empty-state__title')).toHaveCount(0);
   const row = page.locator('main [data-section="teammates"] .card').filter({ hasText: 'Teammate rate' }).locator('.sb-row').first();
   await row.scrollIntoViewIfNeeded();
   await expect(row).toHaveAttribute('role', 'button');
@@ -1534,6 +1536,8 @@ test('Showdown v1.10.0: ladder top 100 with peaks (manual peak flagged), live pl
   await expect(tu.locator('.ddv-users li').first()).toBeVisible();
   await expect(tu.locator('.ddv-users li').first()).toContainText(bestName);
   await page.keyboard.press('Escape');
+  // Closing the drawer calls history.back() (it owns a history entry): let it land, or it can undo the next navigation
+  await page.waitForFunction(() => !history.state?.drawer);
   // VGC mode never shows the section
   await page.goto('/#reg=M-C');
   await page.reload();
@@ -1560,4 +1564,16 @@ test('v1.12.0 New this regulation: M-D lists its additions (ranked ranks, a row 
     await expect(sec).toBeHidden();
     await expect(page.locator('#secnav a[data-jump="newcomers"]')).toBeHidden();
   }
+});
+
+test('a regulation with no Smogon month yet falls back from Ladder to Tournaments (switching to it, or an old link)', async ({ page }) => {
+  await page.goto('/#reg=M-C&source=ladder');
+  await waitForAllSections(page);
+  await page.locator('[aria-label="Regulation"] button', { hasText: 'M-D' }).click();
+  await expect(page.locator('[aria-label="Source"] [aria-pressed="true"]')).toHaveText('Tournaments');
+  await expect(page.locator('[aria-label="Source"] button', { hasText: 'Ladder' })).toBeDisabled();
+  expect(new URL(page.url()).hash).not.toContain('source=ladder');
+  await page.goto('/#reg=M-D&source=ladder');
+  await page.reload();
+  await expect(page.locator('[aria-label="Source"] [aria-pressed="true"]')).toHaveText('Tournaments');
 });
