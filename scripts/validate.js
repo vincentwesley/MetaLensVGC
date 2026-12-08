@@ -34,7 +34,10 @@ function validateTeamsFile(file, data, errors) {
     if (!['limitless', 'limitlessvgc'].includes(ev.source)) errors.push(`${file}: events[${i}].source invalid: ${ev.source}`);
     if (ev.cut != null && (!Number.isInteger(ev.cut) || ev.cut < 1)) errors.push(`${file}: events[${i}].cut invalid: ${ev.cut}`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || '')) errors.push(`${file}: events[${i}].date invalid: ${ev.date}`);
-    else if (!inWindow(ev.date, data.reg)) errors.push(`${file}: events[${i}].date ${ev.date} outside ${data.reg} window`);
+    // Official events name their regulation on the event page (official.js checks "Regulation Set <reg>"), and Play!
+    // events may keep the previous rules for a while after the ranked switch (Las Vegas Regional, 2026-12-03, M-C): only
+    // a date before the regulation started is wrong. Online events are placed by date, so they must be in the window.
+    else if (ev.source === 'limitlessvgc' ? ev.date < REGULATIONS[data.reg].start : !inWindow(ev.date, data.reg)) errors.push(`${file}: events[${i}].date ${ev.date} outside ${data.reg} window`);
     if (!Number.isInteger(ev.players) || ev.players < 1) errors.push(`${file}: events[${i}].players invalid: ${ev.players}`);
     const cov = ev.coverage;
     if (cov != null && (!['complete', 'published-subset'].includes(cov.kind) || !Number.isInteger(cov.lists) || (cov.rate != null && (cov.rate < 0 || cov.rate > 1)))) {
