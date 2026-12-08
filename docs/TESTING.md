@@ -455,8 +455,22 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   closes the drawer and opens the lookup; lookup "Best user of" shows winning records only.
 - e2e: best-user table rows, deep dive Top users matches the table's best user; Showdown guard clean.
 
+### v1.12.0 (Regulation M-D), 2026-12-08
+- Live: Limitless `?format=M-D` returns nothing; M-D events (names say "Reg M-D", "MD", "M/D") are filed under `M-C`.
+  Showdown `config/formats.ts` has "[Gen 9 Champions] VGC 2026 Reg M-D" (= `gen9championsvgc2026regmd`, no banlist) and
+  M-C's banlist = the 24 Pokémon + 12 items M-D added. Real standings: Alpensee Tour #86 109/116 lists use an addition,
+  VGC Trainer School 52/57, CARAMELO RARO 31/36; "Pre-Vegas Reg MC #2" (M-C rules) 3/25, so the 0.5 gate separates them.
+  In committed M-C data only 2 of 24,632 lists use an addition (sanity check of the list).
+- Unit: M-D window (2027-03-03 exclusive), `previousVgcReg`, additions counts, `rulesEvidence` (forme / item / Porygon2 is
+  not Porygon-Z), newcomers matchers (name + "-" boundary), `newcomerRows` / `newItemRows` unused lists; validate.js
+  checks manifest `additions` = regs.js. 438 unit green.
+- e2e: "v1.12.0 New this regulation" (M-D ranked: visible, nav link, no % in the ranked card, row adds a species chip;
+  M-C and ND: section + link hidden); nav count 21. Probe with a stubbed manifest (M-C given the additions): tournament
+  branch (headline share, items with win % via fmt.winCI, unused lists), ladder branch, 0 console errors.
+- Pipeline: refresh run 48122727376 dispatched on the work branch (salt + warm cache) to build M-D.
+
 ## Not yet tested (candidates for the next pass)
-- **M-D, after 2026-12-02** (check the 7 Dec refresh): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
+- **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only
   once `pokemon-showdown` knows them (npm 0.11.11 predates M-C): update the package when Showdown ships the M-D mod. Verify
   the Smogon format id (`gen9championsvgc2026regmd`) once Showdown publishes it, and the Limitless format code (`M-D`). Smogon's
