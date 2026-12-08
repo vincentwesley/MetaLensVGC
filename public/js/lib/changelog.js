@@ -6,6 +6,8 @@ export const CHANGELOG = [
       { tag: 'NEW', text: 'Regulation M-D (2 Dec 2026 to 3 Mar 2027) has tournament teams. Limitless has no M-D format yet, so organizers file M-D events under M-C; an event from 2 Dec on counts for M-D when at least half its team lists use a Pokémon or item only M-D allows.' },
       { tag: 'NEW', text: 'New this regulation: the 24 Pokémon and 12 items M-D made legal (Heatran, Regidrago, Tatsugiri, Latias, Latios and more, with their Megas), with their usage and win rate in your current view, and the share of teams using any of them.' },
       { tag: 'IMPROVED', text: 'The meta clock counts down to M-D\u2019s real end date (3 March 2027).' },
+      { tag: 'IMPROVED', text: 'Reg M-C now includes the Las Vegas Regional (3 December, played under M-C rules after the ranked switch).' },
+      { tag: 'FIX', text: 'A shared link to Reg M-C opened the newest regulation instead once M-D became the default. Links keep the regulation they name.' },
     ],
   },
   {

@@ -171,13 +171,14 @@ Decisions made while building, and the gaps they leave:
 
 ## Data coverage
 
-Numbers from the build on 2026-09-29. Online teams are events with ≥16 players; official teams are published top lists.
+Numbers from the build on 2026-12-08. Online teams are events with ≥16 players; official teams are published top lists.
 
 | Regulation | Window | Events | Teams | Official teams | Matches | Ladder (Smogon) | Ranked (in-game) |
 |---|---|---|---|---|---|---|---|
-| M-A | Apr 8 – Jun 17 | 328 | 24,057 | 436 (Indianapolis, Turin, NAIC) | 64,335 | Apr–Jun | seasons M1–M2 |
-| M-B | Jun 17 – Sep 9 | 464 | 33,316 | 57 (Worlds) | 85,114 | Jun–Aug | seasons M3–M5 |
-| M-C | Sep 9 – now | 59 | 3,576 | 365 (Baltimore, Frankfurt, Brisbane) | 8,953 | none yet (September stats land in early October) | season M6 (daily) |
+| M-A | Apr 8 – Jun 17 | 328 | 24,060 | 436 (3 events) | 64,353 | Apr–Jun | seasons M1–M2 |
+| M-B | Jun 17 – Sep 9 | 464 | 33,317 | 57 (Worlds) | 85,120 | Jun–Sep | seasons M3–M5 |
+| M-C | Sep 9 – Dec 2 | 471 | 24,773 | 1,198 (11 events, incl. Las Vegas on Dec 3 under M-C rules) | 59,567 | Sep–Nov | seasons M6–M8 |
+| M-D | Dec 2 – Mar 3, 2027 | 9 | 533 | none yet | 1,282 | none yet (December stats land in early January) | season M9 |
 
 No tournament team has an SP spread, because Limitless doesn't publish them. Natures are known for
 16% of M-A mons (early Limitless sheets omitted them) and for 100% in M-B and M-C.
