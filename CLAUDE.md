@@ -435,11 +435,15 @@ These skills are available in every session. The user never types slash commands
   `reg`'s start date and keeps an event only when `rulesEvidence(rows, additions).share >= MIN_RULES_SHARE` (0.5; measured:
   M-D events 85-95%, an M-C-rules event 12%). Kept events record `regEvidence {listedAs, lists, withNew, share, minShare}`
   in `quality-<REG>.json` (not in the teams file: data-v1.0 schema is locked). Events under the threshold are logged and left out.
-- `lib/newcomers.js` (pure; the pipeline imports its matchers): `makeAdditionTest` (base name covers formes and Megas, by
-  id prefix), `makeItemTest`, `newcomerRows`, `newItemRows`. The manifest carries `additions` per regulation (build-data.js;
+- **Official events can outlive the ranked window**: limitlessvgc.com's event page names the regulation (official.js checks
+  "Regulation Set <reg>"), and Play! events may keep the old rules after the switch (Las Vegas Regional, 2026-12-03, 984
+  players, M-C). validate.js only rejects an official event dated before its regulation's start; online events stay date-placed.
+- `lib/newcomers.js` (pure; the pipeline imports `rulesEvidence` from it): `makeAdditionOf` / `makeAdditionTest` (base name
+  covers formes and Megas: name or name + "-", memoized), `makeItemTest`, `makeListTest`, `newcomerRows`, `newItemRows`. The manifest carries `additions` per regulation (build-data.js;
   validate.js checks it equals regs.js).
 - **New this regulation** (`sections/newcomers.js`, `css/v112-newcomers.css`, after the Pokédex; Pokémon-level, `view.monTeams`):
-  hidden (section + nav link) for regulations without additions and in Showdown. Tournaments: share of `view.teams` using
+  `available(view)` = the regulation has additions; main.js hides the section + its jump link and skips updates otherwise
+  (generic hook for any section that applies to some views only). Tournaments: share of `view.teams` using
   any addition, per-form usage + win % (Wilson) via `atMinN`, items with win % and top holders, "Not on any team in view";
   Ladder: Smogon usage; Ranked: `mon.rank` only (null = "unranked", A-Z), never a %. Row = species / item chip, sprite = drawer.
 - Not changed on purpose: the archetype rule set (a Dondozo + Tatsugiri "Commander" archetype would relabel every regulation
