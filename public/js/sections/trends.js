@@ -273,7 +273,7 @@ export default {
       if (!risers.length && !fallers.length) {
         risersList.appendChild(weekPrev
           ? emptyState('No Pokémon in view changed its share between these weeks.', 'No movers')
-          : emptyState('The current filters cover less than two full weeks.', 'One week of data'));
+          : emptyState('Risers and fallers compare two full weeks; the current filters cover fewer.', 'Fewer than two full weeks'));
         return;
       }
       if (!risers.length) risersList.appendChild(emptyState('Nothing in view gained share between these weeks.', 'No risers'));

@@ -503,3 +503,12 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - axe (wcag2a/aa, 21aa, best-practice) at 375/1280, dark+light, VGC + Showdown: only minor `empty-table-header` left. 66 e2e + 378 unit green.
 - Layout-shift fixes: `prefs-init.js` sets collapsed/howto state pre-paint; busy sections are `visibility:hidden`. Local CLS ~0.4 (was ~1.1 live); the remainder is the previous-period reload re-rendering snapshot/usage.
 - Live Lighthouse before fixes (headless, throttled): mobile perf 9, desktop 32, a11y 81, BP 92, SEO 92.
+
+### v1.13.0 (Dondozo + Tatsugiri, website only), 2026-12-08
+- Unit `test/site-archetypes.test.js`: commander = Dondozo + any Tatsugiri forme (incl. Mega), M-D only, first and drops
+  "other", keeps later matches (rain); `teamArchetype(..., 'M-D')`; no id clash with the research rule set; `decode()`,
+  `buildExport` team_archetypes.csv and the codebook never contain it while the browser path does. Fingerprint test
+  unchanged (rule set 1.0). 443 unit green.
+- Real M-D: 34 of 533 teams (6.4%), win 51.2%; split, heatmap ("Dozo+Tatsu"), legend, disclosure checked in a screenshot.
+- e2e "v1.13.0 Dondozo + Tatsugiri": M-D table row -> archetype chip, Library pill; absent on M-C.
+- Probe (M-D tournaments / ranked / commander chip, M-C): 0 console errors; 375 and 768 px, no page overflow.

@@ -453,3 +453,12 @@ These skills are available in every session. The user never types slash commands
 - Not changed on purpose: the archetype rule set (a Dondozo + Tatsugiri "Commander" archetype would relabel every regulation
   of the research data; owner's call) and `regulation-table.js` (M-D is not in a release until it ends).
 
+
+## v1.13.0: website-only archetypes (owner, 2026-12-08)
+- `lib/site-archetypes.js#SITE_ARCHETYPES` = archetypes for the dashboard only, scoped by `regs` (first: `commander`,
+  "Dondozo + Tatsugiri", Dondozo + any Tatsugiri forme, M-D). Owner: "add it for the website and leave it out of the paper".
+  They are NOT in `ARCHETYPE_RULESET` (fingerprint unchanged) and `decode()` never applies them, so research-export /
+  release.js stay on rule set 1.0. The browser adds them in `main.js#ensureReg` (`applySiteArchetypes` after
+  `decodeChunked`); a site archetype comes first (primary) and drops "other". The Scanner passes `reg` to `scanTeam`
+  (`siteClassify`). Labels everywhere go through `archetypeLabelOf` / `ALL_ARCHETYPES` (never `ARCHETYPES` in a section).
+  `test/site-archetypes.test.js` guards that the export and codebook never contain one.

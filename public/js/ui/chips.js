@@ -18,8 +18,8 @@ try {
 
 let ARCH_LABELS = {};
 try {
-  const { ARCHETYPES } = await import('../lib/archetypes.js');
-  ARCH_LABELS = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a.label]));
+  const { ALL_ARCHETYPES } = await import('../lib/site-archetypes.js');
+  ARCH_LABELS = Object.fromEntries(ALL_ARCHETYPES.map((a) => [a.id, a.label]));
 } catch { /* fall back to ids */ }
 
 const KIND_LABEL = {

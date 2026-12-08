@@ -2,7 +2,7 @@
 // digestText(data) -> Discord/Reddit-friendly plain text. No DOM, no fetch.
 import { usage, atMinN, itemsBySpecies, changeVsPrev, ladderMerge, rankedSeason, rankedEntries } from './aggregate.js';
 import { ladderMovers } from './ladder-field.js';
-import { ARCHETYPES } from './archetypes.js';
+import { archetypeLabelOf } from './site-archetypes.js';
 
 const pct = (f) => (f > 0 && f < 0.001 ? '<0.1%' : `${(f * 100).toFixed(1)}%`);
 const pts = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}pt`;
@@ -78,7 +78,7 @@ export function digestData(view) {
     const c = new Map();
     for (const t of top8) c.set(t.arch[0], (c.get(t.arch[0]) || 0) + 1);
     const [id, k] = [...c].sort((a, b) => b[1] - a[1])[0];
-    out.arch = { label: ARCHETYPES.find((a) => a.id === id)?.label || id, text: `${k} of ${nf(top8.length)} top-8 teams (${pct(k / top8.length)})` };
+    out.arch = { label: archetypeLabelOf(id), text: `${k} of ${nf(top8.length)} top-8 teams (${pct(k / top8.length)})` };
   }
   return out;
 }

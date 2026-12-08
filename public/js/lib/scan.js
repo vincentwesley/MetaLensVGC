@@ -5,7 +5,8 @@
 // when a sample is below its threshold the function still returns it, flagged `low`/`relaxed`, and the UI shows the real smaller samples flagged `low`; it is empty only when nothing exists.
 import { wilson } from './stats.js';
 import { effectiveness } from './types.js';
-import { classify, ARCHETYPES } from './archetypes.js';
+import { classify } from './archetypes.js';
+import { siteClassify, archetypeLabelOf } from './site-archetypes.js';
 import { archetypeMatrix, itemsBySpecies, usage, rankedEntries } from './aggregate.js';
 import { calcStat } from './stats.js';
 import { rankedSpreadRows, speedBenchmarks, nearestSpread } from './spreads.js';
@@ -36,18 +37,16 @@ export function verdict(w, l) {
 }
 
 /** Human label for an archetype id (`other` has no ARCHETYPES entry). */
-export function archLabel(id) {
-  return ARCHETYPES.find((a) => a.id === id)?.label || (id === 'other' ? 'Other' : id);
-}
+export const archLabel = archetypeLabelOf;
 
 /**
  * Archetype of a pasted team. Builds the Team-like object classify() needs
  * (mons with k / moves / ability / mega, plus `keys`).
  * @returns {{ids: string[], id: string, label: string}}
  */
-export function teamArchetype(mons, dex) {
+export function teamArchetype(mons, dex, reg = null) {
   const team = { mons, keys: mons.map((m) => m.k), species: new Set(mons.map((m) => m.k)) };
-  const ids = classify(team, dex);
+  const ids = reg ? siteClassify(team, dex, reg) : classify(team, dex);
   // Mega Stones carried: Pokémon holding their own stone (paste.js marks them mega), as decode() counts `megas`.
   return { ids, id: ids[0], label: archLabel(ids[0]), stones: mons.filter((m) => m.mega).length };
 }
@@ -365,9 +364,9 @@ export function weakestLink(keys, base, counts = sharedCounts(base, keys)) {
  * Run every scanner analysis in one go.
  * @param {{mons: object[], base: object[], matches: object[], dex: object, minN?: number, types: string[]}} args
  */
-export function scanTeam({ mons, base, matches, dex, minN = 20, types }) {
+export function scanTeam({ mons, base, matches, dex, reg = null, minN = 20, types }) {
   const keys = new Set(mons.map((m) => m.k));
-  const arch = teamArchetype(mons, dex);
+  const arch = teamArchetype(mons, dex, reg);
   const counts = sharedCounts(base, keys);
   const sim = similarTeams(base, keys, counts);
   const games = sim && sim.teams.length ? similarGames(sim.teams, base, matches) : null;

@@ -2,7 +2,7 @@
 // view, source credits, per-reg counts, archetype rules and the stat/CI math
 // used everywhere else, plus the last-refresh timestamp and disclaimers.
 import { toCSV, toJSONRows } from '../lib/aggregate.js';
-import { ARCHETYPES } from '../lib/archetypes.js';
+import { ALL_ARCHETYPES } from '../lib/site-archetypes.js';
 import { RANKED_ATTRIBUTION } from '../ui/meta.js';
 
 function elm(tag, className, text) {
@@ -70,7 +70,7 @@ export default {
     // --- archetype rules ---
     const { card: archCard, body: archBody } = sectionCard('Archetype rules');
     const archList = elm('dl', 'mth-arch-list');
-    for (const a of ARCHETYPES) {
+    for (const a of ALL_ARCHETYPES) {
       archList.appendChild(elm('dt', null, a.label));
       archList.appendChild(elm('dd', null, a.desc));
     }

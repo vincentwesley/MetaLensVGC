@@ -1,7 +1,7 @@
 // events.js — Event Results: the view's tournaments newest first, with the winner's team and the
 // top-cut archetype mix. Team-level (view.teams). Clicking a winner row adds a Team chip.
 import { archetypeSplit } from '../lib/aggregate.js';
-import { ARCHETYPES } from '../lib/archetypes.js';
+import { archetypeLabelOf } from '../lib/site-archetypes.js';
 import { groupEvents } from '../lib/events.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
 
@@ -22,7 +22,7 @@ function emptyState(parent, title, detail) {
   parent.appendChild(box);
 }
 
-const labelOf = (id) => (id === 'other' ? 'Other' : ARCHETYPES.find((a) => a.id === id)?.label || id);
+const labelOf = archetypeLabelOf;
 
 // Same colour rule as the Archetypes section (its helper is private): named archetypes ranked once per
 // regulation take the series colours in order, the rest the muted grey, so a filter never repaints one.

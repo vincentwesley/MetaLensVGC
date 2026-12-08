@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.0', date: '2026-12-08', title: 'Dondozo + Tatsugiri',
+    notes: [
+      { tag: 'NEW', text: 'Dondozo + Tatsugiri (Commander) is an archetype in Reg M-D: in the archetype split, matchup heatmap, Library, Events and the Team Scanner. A team with Dondozo and any Tatsugiri forme counts, and it comes first, so it is that team\u2019s primary archetype.' },
+      { tag: 'IMPROVED', text: 'Risers and fallers say plainly when the view covers fewer than two full weeks.' },
+    ],
+  },
+  {
     version: '1.12.0', date: '2026-12-08', title: 'Regulation M-D',
     notes: [
       { tag: 'NEW', text: 'Regulation M-D (2 Dec 2026 to 3 Mar 2027) has tournament teams. Limitless has no M-D format yet, so organizers file M-D events under M-C; an event from 2 Dec on counts for M-D when at least half its team lists use a Pokémon or item only M-D allows.' },

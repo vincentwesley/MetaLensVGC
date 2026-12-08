@@ -3,7 +3,7 @@
 // "All matches" (default; a team counts under every archetype it matches, shown as bars of "share of teams
 // matching", which can sum past 100%) or "Primary only" (one archetype per team, the donut).
 import { archetypeSplit, archetypeMatrix, atMinN, weekly } from '../lib/aggregate.js';
-import { ARCHETYPES } from '../lib/archetypes.js';
+import { ALL_ARCHETYPES, archetypeLabelOf } from '../lib/site-archetypes.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
 
 function card(title) {
@@ -52,10 +52,7 @@ function archetypeColors(regTeams, theme) {
   };
 }
 
-function labelOf(id) {
-  if (id === 'other') return 'Other';
-  return ARCHETYPES.find((a) => a.id === id)?.label || id;
-}
+const labelOf = archetypeLabelOf;
 
 // Short forms for the heatmap's own axes only — tooltips, the legend table
 // and the donut always use the full labelOf() name. Without this, long
@@ -63,6 +60,7 @@ function labelOf(id) {
 const SHORT_AXIS = {
   'sala-fakeout': 'Mence+FO',
   'psy-tr': 'Psychic TR',
+  commander: 'Dozo+Tatsu',
 };
 function axisLabelOf(id) {
   return SHORT_AXIS[id] || labelOf(id);
@@ -162,7 +160,7 @@ export default {
     // --- static disclosure -------------------------------------------------
     const discWrap = document.createElement('div');
     discWrap.className = 'sb-disclosure';
-    for (const a of ARCHETYPES) {
+    for (const a of ALL_ARCHETYPES) {
       const d = document.createElement('details');
       const s = document.createElement('summary');
       s.textContent = a.label;

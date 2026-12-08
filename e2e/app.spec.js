@@ -1577,3 +1577,18 @@ test('a regulation with no Smogon month yet falls back from Ladder to Tournament
   await page.reload();
   await expect(page.locator('[aria-label="Source"] [aria-pressed="true"]')).toHaveText('Tournaments');
 });
+
+test('v1.13.0 Dondozo + Tatsugiri is an archetype on the site for M-D only (table row adds an archetype chip)', async ({ page }) => {
+  await page.goto('/#reg=M-D');
+  await waitForAllSections(page);
+  const sec = page.locator('main [data-section="archetypes"]');
+  const row = sec.locator('tr', { hasText: 'Dondozo + Tatsugiri' }).first();
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#chips')).toContainText('Dondozo + Tatsugiri');
+  await expect(page.locator('main [data-section="library"]')).toContainText('Dondozo + Tatsugiri');
+  await page.goto('/#reg=M-C');
+  await page.reload();
+  await waitForAllSections(page);
+  await expect(sec.locator('tr', { hasText: 'Dondozo + Tatsugiri' })).toHaveCount(0);
+});

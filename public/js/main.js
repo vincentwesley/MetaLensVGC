@@ -19,6 +19,7 @@ import { mountSettings } from './ui/settings.js';
 import { mountClock } from './ui/clock.js';
 import { mountModeSwitch } from './ui/modeswitch.js';
 import { regFamily } from './lib/state-core.js';
+import { applySiteArchetypes } from './lib/site-archetypes.js';
 import { rulesFor } from './lib/stats.js';
 
 const SECTION_IDS = [
@@ -217,7 +218,11 @@ async function boot() {
   async function ensureReg(reg) {
     if (regFamily(reg) === 'showdown') return NO_TEAMS; // ladder only: there are no team sheets
     // Chunked so a big regulation (M-B: 33k teams) never freezes a phone for one long task.
-    return data.getDecoded(reg, dex, (file, d) => decodeChunked(file, d, yieldDecode));
+    return data.getDecoded(reg, dex, async (file, d) => {
+      const out = await decodeChunked(file, d, yieldDecode);
+      applySiteArchetypes(out.teams, reg, d); // website-only archetypes (never in the research export)
+      return out;
+    });
   }
 
   // The shared `dex` object is swapped in place per mode (sections hold a reference to it):

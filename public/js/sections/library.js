@@ -2,7 +2,7 @@
 // from the current filtered view (respects filterbar + chips). Gold treatment
 // for Worlds teams and major-event winners. Copy paste per card + copy all
 // visible, sprite click opens the deep-dive drawer, a pill filters by team.
-import { ARCHETYPES } from '../lib/archetypes.js';
+import { archetypeLabelOf } from '../lib/site-archetypes.js';
 import { toPaste } from '../lib/paste.js';
 import { toast } from '../ui/toast.js';
 import { jumpTo } from '../ui/secnav.js';
@@ -33,10 +33,7 @@ function isGold(t) {
   return t.tier === 'worlds' || (t.placing === 1 && MAJOR_TIERS.has(t.tier));
 }
 
-function archLabel(id) {
-  if (id === 'other') return 'Other';
-  return ARCHETYPES.find((a) => a.id === id)?.label || id;
-}
+const archLabel = archetypeLabelOf;
 
 function matchesSearch(t, q) {
   if (!q) return true;

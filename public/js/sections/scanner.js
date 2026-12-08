@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { copyText } from '../ui/clipboard.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
 import { scanTeam, spCheck, LIMITS, RARE_NATURE, archLabel } from '../lib/scan.js';
-import { ARCHETYPES } from '../lib/archetypes.js';
+import { ALL_ARCHETYPES } from '../lib/site-archetypes.js';
 
 function elm(tag, className, text) {
   const e = document.createElement(tag);
@@ -406,7 +406,7 @@ export default {
       const dex = view.dex;
       const base = view.base || view.teams;
       const t0 = performance.now();
-      const r = scanTeam({ mons, base, matches: view.matches || [], dex, minN: view.state.minN, types: TYPES });
+      const r = scanTeam({ mons, base, matches: view.matches || [], dex, reg: view.state.reg, minN: view.state.minN, types: TYPES });
       const pct = (x) => ctx.fmt.pct(x, 0);
       const ciText = (v) => `${(v.ci[0] * 100).toFixed(0)}–${(v.ci[1] * 100).toFixed(0)}%`;
       const src = 'Tournament teams and match results';
@@ -438,7 +438,7 @@ export default {
       {
         const { card, body: b } = withMeta("Your team's archetype", base.length, 'teams in view');
         const a = r.arch;
-        const def = a.id === 'other' ? null : ARCHETYPES.find((x) => x.id === a.id);
+        const def = a.id === 'other' ? null : ALL_ARCHETYPES.find((x) => x.id === a.id);
         const line = elm('div', 'scn-arch');
         line.appendChild(elm('span', 'scn-arch__label', a.label));
         if (a.ids.length > 1) line.appendChild(elm('span', 'ddv-note', `also matches: ${a.ids.slice(1).map(archLabel).join(', ')}`));
