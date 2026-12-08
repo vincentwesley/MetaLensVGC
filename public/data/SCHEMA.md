@@ -122,6 +122,10 @@ team row: no published list or no decklist), `noResult`/`ties` (no winner), `ski
 rounds than the request budget: no pairings at all). `normalization`: names as typed on the sheet -> dex names
 (`exact`, `corrected`, `placeholder` = "None"-style item dropped, `unknown` = kept as typed, not in the dex; abilities
 have no dex table, so never `unknown`).
+`regEvidence` (v1.12.0, online events only): the event was filed on Limitless under the previous regulation's format
+(Limitless had no format for the new one yet) and dated on/after the new start: `{ listedAs: "M-C", lists, withNew, share,
+minShare }` = lists carrying a species or item only the new rules allow (`REGULATIONS[reg].additions`, scripts/lib/regs.js).
+It is kept only when `share >= minShare` (0.5); events under that are left out as played under the old rules.
 
 ## rosters-<REG>.json (v1.7.0+, official events only; not loaded by the dashboard)
 The standings site lists a species-only team for nearly every player of an official event, and every pairing, while

@@ -120,6 +120,7 @@ export function assembleTeamsFile(reg, rawEvents, { salt = null, quality = {} } 
     if (ev.pairingStats) q.pairings = { ...ev.pairingStats, linked: ev.matches.length - noTeamRow, noTeamRow };
     else if (ev.drops && !ev.pairingStats) q.pairings = { total: 0, missing: 'no pairings published' };
     if (ev.coverage) q.coverage = ev.coverage;
+    if (ev.regEvidence) q.regEvidence = ev.regEvidence; // filed under the previous regulation's format (limitless.js)
   });
 
   const file = { reg, generated: new Date().toISOString(), idVersion: teams.length && teams.every((t) => t[8]) ? 1 : 0, strings, events, teams, matches };

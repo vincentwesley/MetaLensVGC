@@ -1,8 +1,8 @@
 // Source: Limitless Play API (online tournaments, play.limitlesstcg.com/api).
 // Produces RawEvent objects (see build-data.js) for a single regulation.
 import { fetchJSON } from '../lib/http.js';
-import { inWindow } from '../lib/regs.js';
-import { normalizeSpecies } from '../../public/js/lib/names.js';
+import { inWindow, previousVgcReg, REGULATIONS } from '../lib/regs.js';
+import { normalizeSpecies, toID } from '../../public/js/lib/names.js';
 import { ltKey, dropRoundOf } from '../lib/ids.js';
 
 const API = 'https://play.limitlesstcg.com/api';
@@ -23,6 +23,25 @@ async function listTournaments(format) {
   return out;
 }
 
+// A regulation's first weeks: Limitless may not offer its format yet, so organizers file events under the previous one.
+// Such an event (dated on/after the new start) counts for the new regulation only when at least this share of its lists
+// carries something only the new rules allow (REGULATIONS[reg].additions). Measured on the first M-D week: M-D events
+// 85-95%, an event run under M-C rules 12% (Limitless does not validate lists against the format).
+export const MIN_RULES_SHARE = 0.5;
+
+/**
+ * rows: [{mons: [{species, item}]}]; additions: {species[], items[]} (base names; formes count, e.g. Tatsugiri-Curly).
+ * Returns {lists, withNew, share}. Pure, exported for testing.
+ */
+export function rulesEvidence(rows, additions) {
+  const species = (additions?.species || []).map(toID);
+  const items = new Set((additions?.items || []).map(toID));
+  const isNew = (m) => species.some((s) => toID(m.species).startsWith(s)) || items.has(toID(m.item));
+  const lists = rows.length;
+  const withNew = rows.filter((r) => r.mons.some(isNew)).length;
+  return { lists, withNew, share: lists ? Math.round((withNew / lists) * 1000) / 1000 : 0 };
+}
+
 function mapMoves(attacks) {
   return (attacks || []).filter(Boolean).slice(0, 4);
 }
@@ -38,8 +57,19 @@ export async function fetchLimitlessOnline(reg, dex, opts = {}) {
   const stats = { listed: 0, fetchedNew: 0, included: 0, excludedPlayers: 0, excludedNoDecklists: 0, excludedRegMismatch: 0, excludedAlreadyHave: 0 };
   const rawEvents = [];
 
-  const list = await listTournaments(reg);
+  // The regulation's own format, then (if it adds anything) the previous regulation's format from its start date on.
+  const prev = previousVgcReg(reg);
+  const additions = REGULATIONS[reg]?.additions;
+  const list = (await listTournaments(reg)).map((t) => ({ ...t, listedAs: null }));
+  if (prev && additions) {
+    const seen = new Set(list.map((t) => t.id));
+    for (const t of await listTournaments(prev)) {
+      if (!seen.has(t.id) && t.date.slice(0, 10) >= REGULATIONS[reg].start) list.push({ ...t, listedAs: prev });
+    }
+  }
   stats.listed = list.length;
+  stats.listedUnderPrevious = list.filter((t) => t.listedAs).length;
+  stats.excludedPreviousRules = 0;
 
   let fetchedCount = 0;
   for (const t of list) {
@@ -101,6 +131,15 @@ export async function fetchLimitlessOnline(reg, dex, opts = {}) {
       stats.excludedNoDecklists++;
       continue;
     }
+    let regEvidence = null;
+    if (t.listedAs) {
+      regEvidence = { listedAs: t.listedAs, ...rulesEvidence(rows, additions), minShare: MIN_RULES_SHARE };
+      if (regEvidence.share < MIN_RULES_SHARE) {
+        stats.excludedPreviousRules++;
+        log(`  [limitless ${reg}] SKIP ${t.name}: filed under ${t.listedAs}, ${regEvidence.withNew}/${regEvidence.lists} lists use ${reg} additions`);
+        continue;
+      }
+    }
 
     const pairings = await fetchJSON(`${API}/tournaments/${t.id}/pairings`, { ttl: ttl });
     const { matches, pairingStats, cut } = limitlessMatches(pairings, details.phases);
@@ -120,13 +159,14 @@ export async function fetchLimitlessOnline(reg, dex, opts = {}) {
       phases: eventPhases(details.phases),
       coverage: coverageOf(t.players, rows.length),
       dropReported: true,
+      ...(regEvidence ? { regEvidence } : {}),
       rows,
       matches,
       pairingStats,
       drops,
     });
     stats.included++;
-    log(`  [limitless ${reg}] +${t.name} (${t.players}p, ${rows.length} decklists)`);
+    log(`  [limitless ${reg}] +${t.name} (${t.players}p, ${rows.length} decklists${t.listedAs ? `, filed under ${t.listedAs}` : ''})`);
   }
 
   return { rawEvents, stats };

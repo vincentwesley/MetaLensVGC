@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGULATIONS, REG_IDS, VGC_IDS, SHOWDOWN_IDS, inWindow, regForDate, listedRegs, pickCurrent, MIN_CURRENT_TEAMS } from '../scripts/lib/regs.js';
+import { REGULATIONS, REG_IDS, VGC_IDS, SHOWDOWN_IDS, inWindow, regForDate, listedRegs, pickCurrent, previousVgcReg, MIN_CURRENT_TEAMS } from '../scripts/lib/regs.js';
+import { rulesEvidence, MIN_RULES_SHARE } from '../scripts/sources/limitless.js';
 import { trimMon, rollingMonths, keepNewest } from '../scripts/sources/ladder.js';
 
 test('showdown regs have no window and never match a date', () => {
@@ -16,11 +17,37 @@ test('showdown regs have no window and never match a date', () => {
   assert.equal(regForDate('2026-10-01'), 'M-C');
 });
 
-test('M-D: open-ended window starting the day M-C ends', () => {
+test('M-D: 2026-12-02 (the day M-C ends) to 2027-03-03, exclusive', () => {
   assert.equal(regForDate('2026-12-01'), 'M-C');
   assert.equal(regForDate('2026-12-02'), 'M-D');
-  assert.equal(regForDate('2027-06-30'), 'M-D'); // end not announced: open-ended
+  assert.equal(regForDate('2027-03-02'), 'M-D');
+  assert.equal(regForDate('2027-03-03'), null); // announced end; the next regulation gets its own entry
   assert.equal(inWindow('2026-12-01', 'M-D'), false);
+  assert.equal(previousVgcReg('M-D'), 'M-C');
+  assert.equal(previousVgcReg('M-A'), null);
+  assert.equal(previousVgcReg('ND'), null);
+});
+
+test('M-D additions: 24 Pokémon and 12 items (Showdown M-C banlist), the four new Mega Stones among them', () => {
+  const add = REGULATIONS['M-D'].additions;
+  assert.equal(add.species.length, 24);
+  assert.equal(add.items.length, 12);
+  for (const stone of ['Heatranite', 'Latiasite', 'Latiosite', 'Tatsugirinite']) assert.ok(add.items.includes(stone));
+});
+
+test('rulesEvidence: share of lists carrying a species (any forme) or item only the new rules allow', () => {
+  const add = REGULATIONS['M-D'].additions;
+  const row = (...mons) => ({ mons: mons.map(([species, item]) => ({ species, item })) });
+  const rows = [
+    row(['Incineroar', 'Sitrus Berry'], ['Tatsugiri-Curly', 'Tatsugirinite']), // forme of an addition
+    row(['Rillaboom', 'Assault Vest']), // item addition
+    row(['Kingambit', 'Life Orb'], ['Porygon2', 'Eviolite']), // Porygon2 is not Porygon-Z
+    row(['Sneasler', null]),
+  ];
+  assert.deepEqual(rulesEvidence(rows, add), { lists: 4, withNew: 2, share: 0.5 });
+  assert.ok(rulesEvidence(rows, add).share >= MIN_RULES_SHARE);
+  assert.deepEqual(rulesEvidence([], add), { lists: 0, withNew: 0, share: 0 });
+  assert.equal(rulesEvidence(rows.slice(2), add).withNew, 0);
 });
 
 test('listedRegs: a VGC regulation is listed from its start date; Showdown regs always', () => {
