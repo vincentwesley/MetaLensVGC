@@ -467,7 +467,20 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - e2e: "v1.12.0 New this regulation" (M-D ranked: visible, nav link, no % in the ranked card, row adds a species chip;
   M-C and ND: section + link hidden); nav count 21. Probe with a stubbed manifest (M-C given the additions): tournament
   branch (headline share, items with win % via fmt.winCI, unused lists), ladder branch, 0 console errors.
-- Pipeline: refresh run 48122727376 dispatched on the work branch (salt + warm cache) to build M-D.
+- Pipeline: refresh run 48122727376 (work branch, salt + warm cache) kept 9 M-D events filed under M-C (91-98% of lists use
+  an addition; regEvidence in quality-M-D.json), skipped "Pre-Vegas Reg MC #2" (3/25), then failed validation on the Las
+  Vegas Regional (official, 2026-12-03, Regulation Set M-C). validate.js now allows official events past the window; run
+  48126163410 green: M-D 533 teams / 1,282 matches (current = M-D), M-C + Vegas (141 lists), failure issue auto-closed.
+- Real M-D view (probe): headline 93.1% of teams use an addition; Heatran 34.0%, Regidrago 21.4%, Assault Vest 69.4%;
+  1280 and 390 px (no page overflow); 0 console errors on all three sources.
+- Found with M-D current: (1) `#reg=M-C` opened M-D (hash canonicalized against DEFAULT_STATE before the manifest) -> fixed
+  + e2e "a first load of #reg=<the built-in default>"; (2) Ladder on a regulation with no Smogon month showed only empty
+  cards -> falls back to Tournaments + e2e; (3) Pokédex roster read only the ranked top-30 (377 -> 407 species) and every
+  kept species got the base-game move pool (`getMovePool` is a Set; 60 species fixed, Aerodactyl-Mega had 0 moves) -> unit
+  tests fail on the old code; (4) e2e Showdown v1.10.0 flake = drawer history.back() racing the next goto (2/6 -> 8/8).
+- e2e now pins `manifest.current` to M-C in a beforeEach (the checks were written for M-C data). 440 unit, 74 e2e green.
+- Open: 8 Pokédex species have no move pool in pokemon-showdown 0.11.11 (Golisopod, Kecleon, Sirfetch'd, ...: "Past" in
+  gen 9 with no Champions data); Smogon's first M-D month (early January) still to verify.
 
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,

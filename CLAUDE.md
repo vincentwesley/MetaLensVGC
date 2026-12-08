@@ -136,7 +136,7 @@ Background: pixel field canvas.
 
 ## Where the data is (and isn't)
 - Tournament team sheets (`teams-<REG>.json`): species, item, ability, moves, Mega; **no SP spreads or natures in any
-  regulation** (`openSheets: 0` in the manifest). Match results: M-A 64k, M-B 85k, M-C 9k.
+  regulation** (`openSheets: 0` in the manifest). Match results: M-A 64k, M-B 85k, M-C 60k, M-D 1k (2026-12-08).
 - In-game ranked (`ranked-<REG>.json`, all regs, seasons M1-M6): per species rank, moves, items, abilities, **natures and
   SP spreads as separate distributions** (not joint), teammate ranks. Ranks only: never a usage %.
 - Smogon ladder (`ladder-<REG>.json`): usage, items, abilities, moves, **joint "Nature:hp/atk/def/spa/spd/spe" spreads**,
@@ -446,6 +446,10 @@ These skills are available in every session. The user never types slash commands
   (generic hook for any section that applies to some views only). Tournaments: share of `view.teams` using
   any addition, per-form usage + win % (Wilson) via `atMinN`, items with win % and top holders, "Not on any team in view";
   Ladder: Smogon usage; Ranked: `mon.rank` only (null = "unranked", A-Z), never a %. Row = species / item chip, sprite = drawer.
+- Invariants from the M-D switch: `state.js` remembers whether the link named `reg=` (`linkHadReg`) and `setRegs` always
+  re-canonicalizes the hash, so a link to the built-in DEFAULT_STATE.reg survives a newer `manifest.current`. main.js
+  `render()` falls back from Ladder to Tournaments when a VGC regulation has no ladder month. Pokédex roster evidence =
+  every ranked `mons` key (not just `ranking`); `getMovePool` returns a Set. e2e app.spec pins `manifest.current` to M-C.
 - Not changed on purpose: the archetype rule set (a Dondozo + Tatsugiri "Commander" archetype would relabel every regulation
   of the research data; owner's call) and `regulation-table.js` (M-D is not in a release until it ends).
 
