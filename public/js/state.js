@@ -8,6 +8,10 @@ let regs = null;
 // Defaults, with `reg` replaced by the manifest's current regulation once it is known (store.setRegs): a link without
 // `reg=` opens the current one, and the current one stays out of the hash.
 let defaults = DEFAULT_STATE;
+// Whether the link named a regulation. Read before the first pushHash: until setRegs, `defaults.reg` is DEFAULT_STATE's,
+// so the canonical hash drops a `reg=` equal to it (#reg=M-C opened M-D once M-D became current).
+const hasReg = () => /(^|&)reg=/.test(location.hash.slice(1));
+let linkHadReg = hasReg();
 // Every state (hand-edited hash, back/forward, UI) goes through sanitizeState,
 // so sections only ever see valid values.
 const clean = (s) => sanitizeState(s, { regs }, defaults);
@@ -99,14 +103,18 @@ export const store = {
    *  without `reg=` opens `current` (the manifest's default regulation). */
   setRegs(ids, current) {
     regs = ids;
-    const hadReg = /(^|&)reg=/.test(location.hash.slice(1));
+    const hadReg = linkHadReg || hasReg();
     if (current && ids.includes(current)) defaults = { ...DEFAULT_STATE, reg: current };
     const next = clean(hadReg ? state : { ...state, reg: defaults.reg });
-    if (next.reg !== state.reg) { state = next; pushHash(true); subs.forEach((fn) => fn(state)); }
+    const changed = next.reg !== state.reg;
+    state = next;
+    pushHash(true); // canonical against the new defaults: a non-current regulation is written back (#reg=M-C)
+    if (changed) subs.forEach((fn) => fn(state));
   },
 };
 
 window.addEventListener('hashchange', () => {
+  if (!regs) linkHadReg ||= hasReg(); // a hand-edited link before the manifest loaded
   state = parseHash(state);
   applyDom(state);
   pushHash(true); // canonical form of a hand-edited hash

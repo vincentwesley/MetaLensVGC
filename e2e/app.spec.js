@@ -12,6 +12,17 @@ if (process.env.E2E_OFFLINE) {
   });
 }
 
+// Most checks below were written against Reg M-C data, the default view until M-D became current (2026-12-08). Pin
+// manifest.current to M-C so they keep testing that data as new regulations arrive. A test that checks the default
+// regulation itself registers its own manifest route, which runs first (Playwright: last registered wins).
+const PINNED_CURRENT = 'M-C';
+test.beforeEach(async ({ page }) => {
+  await page.route(/data\/manifest\.json/, async (route) => {
+    const json = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...json, current: PINNED_CURRENT } });
+  });
+});
+
 /** Wait for a render pass to finish: the usage leaderboard always renders
  *  either a data table or an "Insufficient data" empty-state once `main.js`
  *  has computed a view, for every regulation/source/filter combination. */
@@ -1400,6 +1411,21 @@ test('Showdown (ND, NDD): no tournament "team(s)" wording and no Champions-only 
   const all = `${text}\n${await visibleText(page.locator('footer'))}`;
   expect(all.match(/.{0,40}(Stat Points|\bSP\b|Lv50|Champions Battle Data|in-game ranked|Limitless|Reg M-[A-D]|\bM-[A-D] ends).{0,30}/g) || [], reg).toEqual([]);
   }
+});
+
+test('a first load of #reg=<the built-in default> keeps it when manifest.current is another regulation', async ({ page }) => {
+  // Bug fixed in v1.12.0: the hash was canonicalized against DEFAULT_STATE.reg (M-C) before the manifest loaded, which
+  // dropped `reg=M-C`, so the link opened manifest.current (M-D) instead.
+  await page.route(/data\/manifest\.json/, async (route) => {
+    const json = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...json, current: 'M-D' } });
+  });
+  await page.goto('/#reg=M-C');
+  await expect(page.locator('[aria-label="Regulation"] [aria-pressed="true"]')).toHaveText('M-C');
+  expect(new URL(page.url()).hash).toContain('reg=M-C');
+  await page.goto('about:blank');
+  await page.goto('/');
+  await expect(page.locator('[aria-label="Regulation"] [aria-pressed="true"]')).toHaveText('M-D');
 });
 
 test('default regulation follows manifest.current; an explicit #reg= still wins', async ({ page }) => {
