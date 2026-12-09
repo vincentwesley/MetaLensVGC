@@ -479,7 +479,7 @@ These skills are available in every session. The user never types slash commands
   stone named after its species (`<species>ite|nite` + same X/Y/Z, or the bare species name when it has one stone), the one
   name it is a 4+ letter prefix of, else the single closest name within 1 edit (ids <= 7) or 2 (longer); ties stay as
   typed. Never for a species id ("ragingbolt") or `TYPO_STOP` ("mega", "As One"). Every correction on committed data was
-  reviewed (2026-12-09 list in docs/TESTING.md). `megaBase(key, dex)` = the forme a Mega evolves from (per-forme stones
+  reviewed (full list: docs/typo-corrections-2026-12-09.md). `megaBase(key, dex)` = the forme a Mega evolves from (per-forme stones
   exact); use it, never `megaOf` or dex `base`, to go from a Mega key back to its sheet / ranked / Smogon name.
   `formeByAbility` (decode): plain "Meowstic" + Competitive -> Meowstic-F (an ability only the -F forme has).
   These change research-export values for the affected rows (keys, megas, 14 archetype labels: real Snow / Sun / Big Six

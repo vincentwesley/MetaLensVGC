@@ -553,3 +553,8 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   ranked chip forms (main.js), Smogon sets / top users fallbacks use it.
 - Unit: test/typo-terms.test.js (3), test/mega-forms.test.js (+3; megaBase / rankedMon / megaPct fail on the old lib).
   452 unit; e2e 75 green when run alone (two overlapping runs share test-results/ and fail with ENOENT: never overlap).
+- Verification pass (2026-12-09, after shipping 5c4e607): local, ccr and production branches all at 5c4e607, CI green,
+  site serves 1.13.3. Recomputed against the pre-fix lib (e764b10): teams gaining a Mega M-A 85, M-B 121, M-C 276, M-D 52
+  (534); archetype labels changed 14, none lost; corrections 1,180 entries (item 491, move 462, ability 227; 286 stone
+  names). The full reviewed list is docs/typo-corrections-2026-12-09.md (445 distinct terms = the 448 read minus the 3
+  blocked, checked with comm). Fixed a doc error: CLAUDE.md had said that list was in this file.
