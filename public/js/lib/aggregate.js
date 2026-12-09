@@ -3,7 +3,7 @@
 import { parseSP, parsePoints, RULES, wilson, effectiveSpecies, calcStats, calcStat } from './stats.js';
 import { TYPES, effectiveness } from './types.js';
 import { classify } from './archetypes.js';
-import { displayName, normalizeTerm, toID } from './names.js';
+import { displayName, normalizeTerm, toID, megaKey } from './names.js';
 
 // --- decode -----------------------------------------------------------
 // Ambiguity resolved: a team sheet can legally hold two different Mega
@@ -64,8 +64,8 @@ function teamDecoder(file, dex) {
       const moves = moveIdxs.map((mi) => term(mi, 'move')).filter(Boolean);
       const nature = str(natureIdx);
       const sp = typeof spRaw === 'string' ? parseSP(spRaw) : null;
-      const itemDex = item && dex.items ? dex.items[item] : null;
-      const k = itemDex && itemDex.megaOf === s ? itemDex.mega : s;
+      // megaKey covers both stone shapes: one species (megaOf) and per-forme maps (megaMap: Tatsugirinite, Meowsticite, Magearnite)
+      const k = megaKey(s, item, dex) || s;
       return { s, k, item, ability, moves, nature, sp, mega: k !== s };
     });
     const keys = mons.map((m) => m.k);
@@ -1064,8 +1064,7 @@ export function rankedMon(season, key, dex) {
 /** Mega form key when the mon's top item is its own Mega Stone at >= 50%, else null. */
 export function rankedMegaKey(name, mon, dex) {
   const top = rankedEntries(mon?.items)[0];
-  const it = top && dex?.items?.[top.name];
-  return it?.mega && it.megaOf === name && top.pct >= 0.5 ? it.mega : null;
+  return top && top.pct >= 0.5 ? megaKey(name, top.name, dex) : null;
 }
 
 /**

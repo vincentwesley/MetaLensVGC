@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.2', date: '2026-12-09', title: 'Mega Tatsugiri and Mega Meowstic',
+    notes: [
+      { tag: 'FIX', text: 'Tatsugiri holding Tatsugirinite and Meowstic holding Meowsticite now count as their Mega forms (Tatsugiri-Curly-Mega, Meowstic-F-Mega and the rest), like every other Mega. They were counted as the base Pok\u00e9mon before: 47 teams in Reg M-D, 158 in M-C, 25 in M-B and 38 in M-A. Archetypes are unchanged.' },
+      { tag: 'FIX', text: 'The Pok\u00e9dex lists Tatsugiri-Curly-Mega and Tatsugiri-Droopy-Mega for Reg M-D, and the Team Scanner reads a pasted Tatsugiri @ Tatsugirinite as its Mega.' },
+    ],
+  },
+  {
     version: '1.13.1', date: '2026-12-09', title: 'Threats and ranked seasons',
     notes: [
       { tag: 'FIX', text: 'Threats is shown only for National Dex. Smogon\u2019s doubles stats (every VGC regulation and NatDex Doubles) list checks and counters for almost no Pok\u00e9mon (0 to 4 a month), so the section said \u201cNo Smogon ladder data yet\u201d there, or showed a list built from 1 to 4 Pok\u00e9mon (Reg M-B, Reg M-C).' },

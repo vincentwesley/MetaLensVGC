@@ -1,15 +1,12 @@
 // Showdown import/export text <-> decoded Mon.
 import { RULES } from './stats.js';
+import { megaKey } from './names.js';
 // Mon = { s, k, item, ability, moves, nature, sp, mega } (see aggregate.js#decode).
 
 const STAT_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 const STAT_INDEX = { HP: 0, Atk: 1, Def: 2, SpA: 3, SpD: 4, Spe: 5 };
 
-function keyOf(species, item, dex) {
-  const it = item && dex.items ? dex.items[item] : null;
-  if (it && it.megaOf === species) return it.mega;
-  return species;
-}
+const keyOf = (species, item, dex) => megaKey(species, item, dex) || species;
 
 export function toPaste(team, dex, rules = RULES.sp) {
   return team.mons.map((m) => monToPaste(m, rules)).join('\n\n');

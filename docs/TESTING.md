@@ -530,3 +530,12 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   Tatsugiri-Curly/Droopy/Stretchy-Mega (unit test now uses real keys); UI: Events lists the archetype, M-C ranked
   usage/snapshot/speed say "M7 · snapshot 2026-11-27", `from=2026-11-28` shows M8; M-B ladder hides Threats. Smogon
   doubles counters are "almost none" (0-4 a month), not "none": wording fixed in code comment, changelog, CLAUDE.md.
+
+### v1.13.2 (per-forme Mega Stones), 2026-12-09
+- Found by checking M-D additions in the Pokédex: 46 of 58 Tatsugiri hold Tatsugirinite, none keyed as a Mega. Cause:
+  decode / paste.js / rankedMegaKey checked only `item.megaOf`; Tatsugirinite, Meowsticite and Magearnite use `megaMap`.
+- Old vs new decode on committed data (every team): changed keys + Mega count M-A 38, M-B 25, M-C 158 (Meowstic-F-Mega
+  141, -M-Mega 17), M-D 47 (Tatsugiri-Curly-Mega 35, -Droopy 7, -Stretchy 4, Meowstic-F-Mega 1); archetype labels 0 changed.
+- Unit `test/mega-forms.test.js` (3; all fail on the old lib): real sheets, a pasted Tatsugiri-Droopy, ranked >= 50% stone.
+  Pokédex rebuilt (407 -> 409: Tatsugiri-Curly-Mega, -Droopy-Mega; Stretchy-Mega has 4 sheets, under MIN_SHEETS 5).
+  446 unit, e2e 75 green. Probe: M-D leaderboard row Tatsugiri-Curly-Mega 6.6%, 48.3% win, 35 teams; drawer opens, 0 errors.

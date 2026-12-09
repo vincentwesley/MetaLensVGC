@@ -1,6 +1,6 @@
 # MetaLens VGC — project conventions
 
-Static metagame dashboard for Pokémon Champions (VGC 2026, regulations M-A / M-B / M-C).
+Static metagame dashboard for Pokémon Champions (VGC 2026, regulations M-A / M-B / M-C / M-D).
 Cloudflare Pages serves `public/` as-is: no framework, no bundler, plain ES modules.
 
 ## Hard rules
@@ -137,10 +137,11 @@ Background: pixel field canvas.
 ## Where the data is (and isn't)
 - Tournament team sheets (`teams-<REG>.json`): species, item, ability, moves, Mega; **no SP spreads or natures in any
   regulation** (`openSheets: 0` in the manifest). Match results: M-A 64k, M-B 85k, M-C 60k, M-D 1k (2026-12-08).
-- In-game ranked (`ranked-<REG>.json`, all regs, seasons M1-M6): per species rank, moves, items, abilities, **natures and
+- In-game ranked (`ranked-<REG>.json`, all regs; seasons M1-M9 as of 2026-12-09): per species rank, moves, items, abilities, **natures and
   SP spreads as separate distributions** (not joint), teammate ranks. Ranks only: never a usage %.
 - Smogon ladder (`ladder-<REG>.json`): usage, items, abilities, moves, **joint "Nature:hp/atk/def/spa/spd/spe" spreads**,
-  teammates, checks/counters. M-A and M-B have 3 months; M-C has none until Smogon publishes (early October).
+  teammates, checks/counters. Months as of 2026-12-09: M-A 2026-04..06, M-B 2026-06..09, M-C 2026-09..11, M-D none until Smogon
+  publishes December (early January). Doubles files have almost no checks/counters (see v1.13.1).
 - So any spread / stat analysis uses ranked (+ Smogon where present) and must say which, with its sample.
 
 ## Project status (handover, 2026-10-01: feature-complete, maintenance mode)
@@ -412,7 +413,7 @@ These skills are available in every session. The user never types slash commands
   Updating pokemon-showdown changes what `champions` means: set `dexMod` per regulation again after an upgrade.
 - **Schema locked for data-v1.0** (owner, 2026-11-24): v1.8.4 tables and columns. No schema change before the freeze.
 - Credit all research work to Vincent Wesley (Vin's Atelier): CITATION.cff, .zenodo.json, codebook, README.
-- Known: in-game ranked season M7 started before 2026-12-02 (snapshot 2026-11-24), so `regForDate` files it under M-C,
+- Known: in-game ranked season M7 started before 2026-12-02 (last snapshot 2026-11-27; M8's 2026-12-01), so `regForDate` files it under M-C,
   not M-D (seasons are classified by start date).
 
 ## v1.8.0: multi-mode teams (item 8 of the research brief)
@@ -469,3 +470,8 @@ These skills are available in every session. The user never types slash commands
 - v1.13.1: `rankedSeason()` prefers the latest season WITH a published ranking over a later one without (only the season
   current at fetch time keeps its ranking; M-C's M8 tail season has none, which made every ranked view A-Z).
   With no ranked season at all (M-A, M-B) it is still the latest.
+- v1.13.2: Mega form of a stone holder always comes from `names.js#megaKey` (decode, paste.js, `rankedMegaKey`). Some
+  stones map per forme (dex item `megaMap`: Tatsugirinite, Meowsticite, Magearnite); the old `megaOf`-only checks left
+  every holder on its base form (M-A 38, M-B 25, M-C 158, M-D 47 teams). Archetype labels were unchanged by the fix
+  (checked per team in all four regulations); keys, `megas` and the research export's member keys / effective ability /
+  mega_stones_carried change for those teams. `test/mega-forms.test.js` fails on the old code.
