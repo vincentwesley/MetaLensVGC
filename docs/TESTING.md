@@ -521,3 +521,7 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - Ranked seasons: M-C has M6/M7 ranked, M8 (snapshot 2026-12-01) not; M-A/M-B seasons have no ranking. Unit:
   `rankedSeason` prefers the ranked season, respects from/to, falls back to the latest. Probe: M-C ranked shows M7's
   ranking (no "Ranking not published" state), 0 console errors. e2e 75 green, unit 443 green.
+- Other specs, offline (`E2E_OFFLINE=1 npx playwright test -c playwright.cloud.config.js e2e/<spec>`): compare, digest,
+  events, moves, quadrant-ladder, a11y, threats green. logo.spec 3/13 failed on v1.12.0 too (drags measured while
+  sections above were still rendering, so the logo moved under the pointer; by hand the drag works): `open()` now waits
+  for `data-rendering` to clear; 39/39 over 3 repeats.

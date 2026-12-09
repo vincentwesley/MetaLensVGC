@@ -28,6 +28,8 @@ test.beforeEach(async ({ page }) => {
 
 async function open(page) {
   await page.goto('/');
+  // Sections above the Credits card keep growing until rendering ends; a drag measured before that misses the logo.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-rendering'), null, { timeout: 60_000 });
   await link(page).scrollIntoViewIfNeeded();
 }
 async function openSettings(page) {
