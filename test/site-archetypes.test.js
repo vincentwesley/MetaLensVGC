@@ -14,7 +14,7 @@ const mon = (k) => ({ s: k, k, moves: [], ability: '', mega: false });
 const team = (...ks) => ({ mons: ks.map(mon), keys: ks, species: new Set(ks) });
 
 test('commander: Dondozo + any Tatsugiri forme, M-D only, listed first', () => {
-  for (const t of ['Tatsugiri', 'Tatsugiri-Droopy', 'Tatsugiri-Stretchy', 'Tatsugiri-Mega']) {
+  for (const t of ['Tatsugiri', 'Tatsugiri-Droopy', 'Tatsugiri-Stretchy', 'Tatsugiri-Curly-Mega', 'Tatsugiri-Droopy-Mega']) {
     assert.deepEqual(siteClassify(team('Dondozo', t), dex, 'M-D'), ['commander'], t);
   }
   assert.deepEqual(siteClassify(team('Dondozo', 'Pelipper'), dex, 'M-D'), ['other']);

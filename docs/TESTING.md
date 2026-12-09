@@ -515,7 +515,8 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 
 ### v1.13.1 (Threats only where Smogon has counters), 2026-12-09
 - Found by a console/empty-state probe over every regulation: Threats said "No Smogon ladder data for Reg M-A yet" and
-  "... NatDex Doubles yet" although both have ladder months. Live Smogon 2026-11 M-C chaos: 0 of 281 Pokémon have
+  "... NatDex Doubles yet" although both have ladder months. Live Smogon chaos (checked 2026-12-09): M-C 2026-09 4 of 277, 2026-10 1, 2026-11 0 of 281;
+  M-A 2026-06 0; M-B 2026-09 0; NDD 2026-11 0 of 393; ND 2026-11 78 of 321 Pokémon have
   counters; committed files: ND 56-62 per month (1760), NDD 0, M-A 0, M-B <= 1, M-C <= 4.
 - e2e/threats.spec.js: ND renders rows + chip; M-C ladder and NDD hide the section and its nav link (3 green, offline).
 - Ranked seasons: M-C has M6/M7 ranked, M8 (snapshot 2026-12-01) not; M-A/M-B seasons have no ranking. Unit:
@@ -525,3 +526,7 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   events, moves, quadrant-ladder, a11y, threats green. logo.spec 3/13 failed on v1.12.0 too (drags measured while
   sections above were still rendering, so the logo moved under the pointer; by hand the drag works): `open()` now waits
   for `data-rendering` to clear; 39/39 over 3 repeats.
+- Fact check (2026-12-09): recomputed commander 34/533 = 6.4%, win 51.2% (archetypeSplit, all mode); dex Mega keys are
+  Tatsugiri-Curly/Droopy/Stretchy-Mega (unit test now uses real keys); UI: Events lists the archetype, M-C ranked
+  usage/snapshot/speed say "M7 · snapshot 2026-11-27", `from=2026-11-28` shows M8; M-B ladder hides Threats. Smogon
+  doubles counters are "almost none" (0-4 a month), not "none": wording fixed in code comment, changelog, CLAUDE.md.

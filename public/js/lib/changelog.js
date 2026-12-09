@@ -3,8 +3,8 @@ export const CHANGELOG = [
   {
     version: '1.13.1', date: '2026-12-09', title: 'Threats and ranked seasons',
     notes: [
-      { tag: 'FIX', text: 'Threats is shown only for National Dex. Smogon publishes checks and counters for singles formats only, so every VGC regulation and NatDex Doubles showed \u201cNo Smogon ladder data yet\u201d there (or, for Reg M-C, a list built from just 4 Pok\u00e9mon).' },
-      { tag: 'FIX', text: 'Ranked (in-game) for Reg M-C opens on season M7, which has a published ranking, instead of the short season M8 that has none, so the leaderboard and snapshot are ranked again rather than A\u2013Z.' },
+      { tag: 'FIX', text: 'Threats is shown only for National Dex. Smogon\u2019s doubles stats (every VGC regulation and NatDex Doubles) list checks and counters for almost no Pok\u00e9mon (0 to 4 a month), so the section said \u201cNo Smogon ladder data yet\u201d there, or showed a list built from 1 to 4 Pok\u00e9mon (Reg M-B, Reg M-C).' },
+      { tag: 'FIX', text: 'Ranked (in-game) for Reg M-C uses season M7, which has a published ranking, instead of season M8, which has none, so the leaderboard, snapshot and Speed tiers are ranked again rather than A\u2013Z. Pok\u00e9mon details and the Team Scanner read M7 too; narrow the dates to M8\u2019s snapshot to see its sets.' },
     ],
   },
   {

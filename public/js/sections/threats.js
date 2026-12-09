@@ -1,7 +1,7 @@
 // threats.js — Threats: Pokémon that check the most of the top-12 field, from the
-// Smogon ladder counters (lib/threats.js). Smogon computes checks and counters for singles only: its doubles files
-// (every VGC regulation, NatDex Doubles) carry an empty "Checks and Counters", so the section shows only where a
-// ladder month has counters (National Dex) and is hidden elsewhere instead of saying "no data yet".
+// Smogon ladder counters (lib/threats.js). Smogon's doubles stats (every VGC regulation, NatDex Doubles) carry almost
+// no "Checks and Counters" (0-4 Pokémon a month when checked on 2026-12-09; National Dex: 78), so the section shows
+// only where a ladder month has counters for TOP+ Pokémon (National Dex) and is hidden elsewhere.
 import { ladderMerge } from '../lib/aggregate.js';
 import { threatScores } from '../lib/threats.js';
 import { clickHint } from '../ui/meta.js';
