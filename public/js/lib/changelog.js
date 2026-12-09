@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.3', date: '2026-12-09', title: 'Cleaner team sheets',
+    notes: [
+      { tag: 'FIX', text: 'Mega Stones written after the Pok\u00e9mon (\u201cStaraptorite\u201d for Staraptite, \u201cDragonitite\u201d for Dragoninite, \u201cRaichuite Y\u201d) now count: about 270 more teams with a Mega across the four regulations, mostly Mega Staraptor (46 teams in M-B, 52 in M-C) and Mega Dragonite (17 in each of M-A, M-B and M-C).' },
+      { tag: 'FIX', text: 'Typos in hand-typed sheets are matched to the one name they clearly mean (\u201cLast Respect\u201d, \u201cLighting Rod\u201d, \u201cKing\u201d for King\u2019s Shield): about 1,200 item, move and ability entries. Known names are never changed; anything unclear stays as typed.' },
+      { tag: 'FIX', text: 'Mega Meowstic-F and the Droopy and Stretchy Mega Tatsugiri show their own in-game ranked data and Mega share, not those of male Meowstic or Curly Tatsugiri. A plain \u201cMeowstic\u201d listed with Competitive (a female-only ability) counts as Meowstic-F (7 teams in M-C).' },
+    ],
+  },
+  {
     version: '1.13.2', date: '2026-12-09', title: 'Mega Tatsugiri and Mega Meowstic',
     notes: [
       { tag: 'FIX', text: 'Tatsugiri holding Tatsugirinite and Meowstic holding Meowsticite now count as their Mega forms (Tatsugiri-Curly-Mega, Meowstic-F-Mega and the rest), like every other Mega. They were counted as the base Pok\u00e9mon before: 47 teams in Reg M-D, 158 in M-C, 25 in M-B and 38 in M-A. Archetypes are unchanged.' },

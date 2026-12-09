@@ -20,6 +20,7 @@ import { mountClock } from './ui/clock.js';
 import { mountModeSwitch } from './ui/modeswitch.js';
 import { regFamily } from './lib/state-core.js';
 import { applySiteArchetypes } from './lib/site-archetypes.js';
+import { megaBase } from './lib/names.js';
 import { rulesFor } from './lib/stats.js';
 
 const SECTION_IDS = [
@@ -408,7 +409,7 @@ async function boot() {
       months: ladder.months.map((m) => ({ ...m, mons: Object.fromEntries(Object.entries(m.mons).filter(([k, row]) => test(k, row))) })),
     };
   }
-  const megaFormsOf = (name) => Object.keys(dex.species).filter((k) => dex.species[k].megaOf === name);
+  const megaFormsOf = (name) => Object.keys(dex.species).filter((k) => megaBase(k, dex) === name); // per forme: Meowstic-F -> Meowstic-F-Mega only
   function chipRanked(ranked, test) {
     if (!test || !ranked?.seasons) return ranked;
     // The game tracks Megas under the base species (+ stone), so a base name also

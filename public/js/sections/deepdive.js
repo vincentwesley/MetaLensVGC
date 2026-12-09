@@ -9,6 +9,7 @@
 // pinned to the top of the drawer body, always visible while the drawer is
 // open, so the intent (search species in the current view -> open drawer)
 // is still met without new markup outside owned files.
+import { megaBase } from '../lib/names.js';
 import { setsFor, setMon } from '../lib/samples.js';
 import { ladderMonthChange } from '../lib/ladder-field.js';
 import { topUsers, BEST_USER_MIN_GAMES } from '../lib/replays.js';
@@ -596,7 +597,7 @@ export default {
           const STAT = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
           const evText = (ev) => ev.map((v, i) => (v ? `${v} ${STAT[i]}` : null)).filter(Boolean).join(' / ');
           const list = elm('div', 'ddv-sets');
-          const species = sets === view.samples?.sets?.[key] ? key : (dex.species[key]?.base || key.replace(/-Mega(-[A-Z])?$/, ''));
+          const species = sets === view.samples?.sets?.[key] ? key : (megaBase(key, dex) || dex.species[key]?.base || key.replace(/-Mega(-[A-Z])?$/, ''));
           for (const set of sets) {
             const box = elm('div', 'ddv-set');
             box.appendChild(elm('p', 'ddv-set__name', set.name));
@@ -634,7 +635,7 @@ export default {
       // Top users of this Pokémon in the top-ladder replay sample (Showdown; team preview shows Megas as their base)
       if (sd && view.players?.replays?.games?.length) {
         const R = view.players.replays;
-        const pre = dex.species[key]?.base || key.replace(/-Mega(-[A-Z])?$/, '');
+        const pre = megaBase(key, dex) || dex.species[key]?.base || key.replace(/-Mega(-[A-Z])?$/, '');
         let users = topUsers(R.games, key);
         if (!users.length && pre !== key) users = topUsers(R.games, pre);
         const { card: tuCard, body: tuBody } = sectionCard('Top users');

@@ -1,7 +1,7 @@
 // samples.js (lib) — Smogon sample teams and recommended sets for the Showdown formats (samples-<REG>.json, built by
 // scripts/sources/smogon-sets.js). Pure: shapes them for the Sample teams section, the deep dive and Showdown pastes.
 // The teams and sets are © Smogon and their authors; every view that shows them credits and links Smogon.
-import { megaKey } from './names.js';
+import { megaKey, megaBase } from './names.js';
 
 /** A sample-team Pokémon as a decoded Mon (paste.js / sprites): k = Mega form when it holds its own stone. */
 export function sampleMon(m, dex) {
@@ -32,7 +32,7 @@ export function filterSampleTeams(teams, test) {
 export function setsFor(samples, key, dex) {
   const sets = samples?.sets || {};
   if (sets[key]) return sets[key];
-  const base = dex?.species?.[key]?.base || key.replace(/-Mega(-[A-Z])?$/, '');
+  const base = megaBase(key, dex) || dex?.species?.[key]?.base || key.replace(/-Mega(-[A-Z])?$/, '');
   return sets[base] || [];
 }
 

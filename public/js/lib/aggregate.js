@@ -3,7 +3,7 @@
 import { parseSP, parsePoints, RULES, wilson, effectiveSpecies, calcStats, calcStat } from './stats.js';
 import { TYPES, effectiveness } from './types.js';
 import { classify } from './archetypes.js';
-import { displayName, normalizeTerm, toID, megaKey } from './names.js';
+import { displayName, normalizeTerm, toID, megaKey, megaBase, formeByAbility } from './names.js';
 
 // --- decode -----------------------------------------------------------
 // Ambiguity resolved: a team sheet can legally hold two different Mega
@@ -58,9 +58,9 @@ function teamDecoder(file, dex) {
     const ev = events[evIdx];
     const mons = monsRaw.map((mr) => {
       const [sIdx, itemIdx, abilityIdx, moveIdxs, natureIdx, spRaw] = mr;
-      const s = str(sIdx);
       const item = term(itemIdx, 'item');
       const ability = term(abilityIdx, 'ability');
+      const s = formeByAbility(str(sIdx), ability, dex); // plain "Meowstic" with Competitive is Meowstic-F
       const moves = moveIdxs.map((mi) => term(mi, 'move')).filter(Boolean);
       const nature = str(natureIdx);
       const sp = typeof spRaw === 'string' ? parseSP(spRaw) : null;
@@ -752,7 +752,7 @@ export function speciesDetail(teams, key, dex) {
   const teammateCounts = countValues(withKey.flatMap((t) => [...new Set((t.full || t).keys)].filter((k) => k !== key)));
   const teammates = topFromCounts(teammateCounts, n);
 
-  const baseName = dex.species[key]?.base ?? key;
+  const baseName = megaBase(key, dex) ?? key; // the forme itself (dex `base` is the species line: Tatsugiri-Droopy -> Tatsugiri)
   let totalBase = 0;
   let totalMega = 0;
   for (const t of teams) {
@@ -1057,7 +1057,7 @@ export function rankedEntries(tbl) {
 /** Ranked entry for a display key; Mega keys map to their base (the game tracks Megas as base + stone). */
 export function rankedMon(season, key, dex) {
   if (!season) return null;
-  const name = season.mons[key] ? key : dex?.species?.[key]?.megaOf;
+  const name = season.mons[key] ? key : megaBase(key, dex);
   return name && season.mons[name] ? { name, mon: season.mons[name] } : null;
 }
 

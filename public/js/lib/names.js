@@ -115,6 +115,29 @@ export function normalizeSpecies(raw, dex) {
  * `dex.items[item]` is expected to carry `{ mega, megaOf }` (single-species stones)
  * and/or `{ megaMap }` (stones shared by multiple forms, e.g. Meowsticite).
  */
+/**
+ * The forme a Mega form evolves from (the inverse of megaKey), or null for a non-Mega key. Per-forme stones
+ * (`megaMap`) name it exactly: Tatsugiri-Droopy-Mega -> Tatsugiri-Droopy, Meowstic-F-Mega -> Meowstic-F; `megaOf` alone
+ * would say Tatsugiri / Meowstic for both. Single-species stones fall back to `megaOf` (Charizard-Mega-Y -> Charizard).
+ */
+export function megaBase(key, dex) {
+  const sp = dex?.species?.[key];
+  if (!sp?.megaOf) return null;
+  const map = sp.stone && dex.items?.[sp.stone]?.megaMap;
+  if (map) for (const [from, to] of Object.entries(map)) if (to === key) return from;
+  return sp.megaOf;
+}
+
+/**
+ * Female forme implied by the listed ability: a sheet that writes plain "Meowstic" with Competitive (or "Indeedee" with
+ * Own Tempo) lists an ability only the -F forme can have. Returns the -F name, else `species` unchanged.
+ */
+export function formeByAbility(species, ability, dex) {
+  const f = ability && dex?.species?.[`${species}-F`];
+  const m = f && dex.species[species];
+  return m && f.abilities?.includes(ability) && !m.abilities?.includes(ability) ? `${species}-F` : species;
+}
+
 export function megaKey(species, item, dex) {
   if (!dex || !dex.items || !item) return null;
   const entry = dex.items[item];
@@ -159,6 +182,94 @@ export function normalizeTerm(raw, dex, kind = 'item') {
   if (raw == null) return null;
   const s = String(raw).trim();
   const id = toID(s);
-  if (id === '' || (kind === 'item' && NO_ITEM_IDS.has(id))) return null;
-  return displayName(s, dex);
+  if (id === '' || (kind === 'item' && NO_ITEM_IDS.has(id)) || (kind === 'ability' && NO_ABILITY_IDS.has(id))) return null;
+  const name = displayName(s, dex);
+  if (!dex || knownTerm(name, dex, kind)) return name;
+  return correctTypo(id, dex, kind) || name;
+}
+
+// --- typo correction (only for terms the dex does not know) --------------------------------------------------
+// Hand-typed sheets misspell ("Last Respect", "Lighting Rod"), truncate ("King" for King's Rock / King's Shield) and
+// name Mega Stones after the species ("Staraptorite" for Staraptite). A term the dex knows is never touched. An
+// unknown one becomes, in order: the stone of the species it names (species id + "ite"/"nite", same X/Y/Z), the one
+// name of its kind it is a prefix of (4+ letters), or the single closest name within 1 edit (ids up to 7 letters) or
+// 2 edits (longer). Ties and anything further stay as typed (counted as unknown in quality-<REG>.json).
+const NO_ABILITY_IDS = new Set(['none', 'noability', 'ability']);
+// Placeholders and ambiguous stubs that must stay as typed ("mega" is a prefix of only Meganiumite; "As One" names two
+// abilities, of which the dex lists one).
+const TYPO_STOP = new Set(['mega', 'megastone', 'stone', 'berry', 'nature', 'move', 'moves', 'item', 'asone']);
+const termIndexCache = new WeakMap();
+function termIndex(dex) {
+  let idx = termIndexCache.get(dex);
+  if (!idx) {
+    const abilities = new Set();
+    for (const sp of Object.values(dex.species || {})) for (const a of sp.abilities || []) abilities.add(a);
+    const ids = (names) => new Map([...names].map((n) => [toID(n), n]));
+    const stones = new Map();
+    const stonesOf = new Map(); // species id -> its stone names
+    for (const [name, it] of Object.entries(dex.items || {})) {
+      const suffix = (name.match(/ ([XYZ])$/)?.[1] || '').toLowerCase();
+      for (const sp of it.megaOf ? [it.megaOf] : Object.keys(it.megaMap || {})) {
+        for (const end of ['ite', 'nite']) stones.set(toID(sp) + end + suffix, name);
+        stonesOf.set(toID(sp), [...(stonesOf.get(toID(sp)) || []), name]);
+      }
+    }
+    // the species' name typed in the item slot ("Dragonite") = its stone, when it has exactly one
+    for (const [sp, list] of stonesOf) if (list.length === 1 && !stones.has(sp)) stones.set(sp, list[0]);
+    const species = new Set(Object.keys(dex.species || {}).map(toID));
+    idx = { item: ids(Object.keys(dex.items || {})), move: ids(Object.keys(dex.moves || {})), ability: ids(abilities), stones,
+      species, memo: new Map() };
+    termIndexCache.set(dex, idx);
+  }
+  return idx;
+}
+const knownTerm = (name, dex, kind) => termIndex(dex)[kind]?.has(toID(name)) ?? true;
+
+/** Damerau (optimal string alignment) distance, stopping early past `max`. */
+function editDistance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur.push(v);
+      rowMin = Math.min(rowMin, v);
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function correctTypo(id, dex, kind) {
+  const idx = termIndex(dex);
+  const names = idx[kind];
+  if (!names || id.length < 4) return null;
+  const key = `${kind}:${id}`;
+  if (idx.memo.has(key)) return idx.memo.get(key);
+  let out = kind === 'item' ? idx.stones.get(id) || null : null;
+  // A Pokémon's name in a move/ability slot ("Raging Bolt") or a bare placeholder is not a typo of a nearby name.
+  if (!out && (idx.species.has(id) || TYPO_STOP.has(id))) { idx.memo.set(key, null); return null; }
+  if (!out) {
+    const pre = [...names.keys()].filter((n) => n.startsWith(id));
+    if (pre.length === 1) out = names.get(pre[0]);
+  }
+  if (!out) {
+    const max = id.length <= 7 ? 1 : 2;
+    let best = max + 1;
+    let hits = [];
+    for (const [n, name] of names) {
+      const d = editDistance(id, n, Math.min(max, best));
+      if (d < best) { best = d; hits = [name]; } else if (d === best && d <= max) hits.push(name);
+    }
+    if (best <= max && hits.length === 1) out = hits[0];
+  }
+  idx.memo.set(key, out);
+  return out;
 }

@@ -475,3 +475,12 @@ These skills are available in every session. The user never types slash commands
   every holder on its base form (M-A 38, M-B 25, M-C 158, M-D 47 teams). Archetype labels were unchanged by the fix
   (checked per team in all four regulations); keys, `megas` and the research export's member keys / effective ability /
   mega_stones_carried change for those teams. `test/mega-forms.test.js` fails on the old code.
+- v1.13.3: `names.js#normalizeTerm` corrects typos ONLY for terms the dex does not know (`knownTerm`), in order: the
+  stone named after its species (`<species>ite|nite` + same X/Y/Z, or the bare species name when it has one stone), the one
+  name it is a 4+ letter prefix of, else the single closest name within 1 edit (ids <= 7) or 2 (longer); ties stay as
+  typed. Never for a species id ("ragingbolt") or `TYPO_STOP` ("mega", "As One"). Every correction on committed data was
+  reviewed (2026-12-09 list in docs/TESTING.md). `megaBase(key, dex)` = the forme a Mega evolves from (per-forme stones
+  exact); use it, never `megaOf` or dex `base`, to go from a Mega key back to its sheet / ranked / Smogon name.
+  `formeByAbility` (decode): plain "Meowstic" + Competitive -> Meowstic-F (an ability only the -F forme has).
+  These change research-export values for the affected rows (keys, megas, 14 archetype labels: real Snow / Sun / Big Six
+  teams hidden by a misspelled stone or ability); the rule set and schema are unchanged.

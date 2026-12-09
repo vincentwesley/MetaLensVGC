@@ -539,3 +539,17 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - Unit `test/mega-forms.test.js` (3; all fail on the old lib): real sheets, a pasted Tatsugiri-Droopy, ranked >= 50% stone.
   Pokédex rebuilt (407 -> 409: Tatsugiri-Curly-Mega, -Droopy-Mega; Stretchy-Mega has 4 sheets, under MIN_SHEETS 5).
   446 unit, e2e 75 green. Probe: M-D leaderboard row Tatsugiri-Curly-Mega 6.6%, 48.3% win, 35 teams; drawer opens, 0 errors.
+
+### v1.13.3 (typo correction, megaBase, Meowstic-F), 2026-12-09
+- Audit of every unknown sheet term (M-A..M-D): 641 item / 650 move / 355 ability entries the dex did not know. Source
+  checked for "King": the Limitless API itself returns `"attacks":["King",...]` (player typed it), not a parser cut.
+- Every correction the new rule makes on committed data was printed and read (item 492, move 463, ability 230 entries).
+  Wrong ones found and blocked: "ragingbolt" -> Raging Bull (species ids excluded), "mega" -> Meganiumite and
+  "As One" -> As One (Spectrier) (TYPO_STOP). Kept on purpose: item "Dragonite" -> Dragoninite (its only stone).
+- Old vs new decode (per team): keys / Mega count changed M-A 47, M-B 96, M-C 119, M-D 5; archetype labels changed
+  M-A 5, M-B 3, M-C 5, M-D 1, all from a now-recognised Mega (Froslass-Mega Snow Warning, Charizard-Mega-Y Drought).
+  formeByAbility: M-C 7 Meowstic -> Meowstic-F (Competitive); nothing else in any regulation.
+- megaBase: Meowstic-F-Mega -> Meowstic-F, Tatsugiri-Droopy-Mega -> Tatsugiri-Droopy; rankedMon, speciesDetail.megaPct,
+  ranked chip forms (main.js), Smogon sets / top users fallbacks use it.
+- Unit: test/typo-terms.test.js (3), test/mega-forms.test.js (+3; megaBase / rankedMon / megaPct fail on the old lib).
+  452 unit; e2e 75 green when run alone (two overlapping runs share test-results/ and fail with ENOENT: never overlap).
