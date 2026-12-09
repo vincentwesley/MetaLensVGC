@@ -461,7 +461,7 @@ async function boot() {
       const speciesFilter = speciesChipFilter(state.chips, dex, { sets: family === 'showdown' }); // Showdown: item/move chips filter ladder rows
       const view = {
         state, reg: state.reg, family: family === 'showdown' ? 'natdex' : 'vgc', officialTiers: state.reg === 'ND' /* NDD groups by usage tiers (owner 2026-11-25) */, regMeta, rules: rulesFor(regMeta), manifest, dex, teams, field, monTeams, ddTeams, speciesFilter, base, prev, matches: regData.matches,
-        ladder: chipLadder(ladder, speciesFilter.test), ranked: chipRanked(ranked, speciesFilter.test), regTeams: regData.teams, samples, players,
+        ladder: chipLadder(ladder, speciesFilter.test), ladderAll: ladder /* before chips */, ranked: chipRanked(ranked, speciesFilter.test), regTeams: regData.teams, samples, players,
       };
       lastView = view;
       filterbarApi.update(view);

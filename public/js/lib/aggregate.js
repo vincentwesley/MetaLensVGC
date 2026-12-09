@@ -1034,12 +1034,17 @@ function mergeMonths(ladder, from, to, dex) {
 // --- ranked (official in-game Battle Data, see SCHEMA ranked-<REG>.json) --------
 // The game publishes RANKS, not usage shares: nothing here derives a usage %.
 
-/** Latest season in the file; with from/to ("" = open) the latest whose snapshot is in range. null if none. */
+/**
+ * Latest season in the file; with from/to ("" = open) the latest whose snapshot is in range. null if none.
+ * A season with a published ranking wins over a later one without (the site only keeps the ranking of the season that
+ * was current when it was fetched): otherwise a short tail season (Reg M-C's M8) turns every ranked view A-Z.
+ */
 export function rankedSeason(ranked, from = '', to = '') {
   let best = null;
+  const better = (s) => !best || (!!s.ranking?.length - !!best.ranking?.length || (s.snapshot > best.snapshot ? 1 : -1)) > 0;
   for (const s of ranked?.seasons || []) {
     if ((from && s.snapshot < from) || (to && s.snapshot > to)) continue;
-    if (!best || s.snapshot > best.snapshot) best = s;
+    if (better(s)) best = s;
   }
   return best;
 }

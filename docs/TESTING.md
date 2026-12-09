@@ -512,3 +512,12 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - Real M-D: 34 of 533 teams (6.4%), win 51.2%; split, heatmap ("Dozo+Tatsu"), legend, disclosure checked in a screenshot.
 - e2e "v1.13.0 Dondozo + Tatsugiri": M-D table row -> archetype chip, Library pill; absent on M-C.
 - Probe (M-D tournaments / ranked / commander chip, M-C): 0 console errors; 375 and 768 px, no page overflow.
+
+### v1.13.1 (Threats only where Smogon has counters), 2026-12-09
+- Found by a console/empty-state probe over every regulation: Threats said "No Smogon ladder data for Reg M-A yet" and
+  "... NatDex Doubles yet" although both have ladder months. Live Smogon 2026-11 M-C chaos: 0 of 281 Pokémon have
+  counters; committed files: ND 56-62 per month (1760), NDD 0, M-A 0, M-B <= 1, M-C <= 4.
+- e2e/threats.spec.js: ND renders rows + chip; M-C ladder and NDD hide the section and its nav link (3 green, offline).
+- Ranked seasons: M-C has M6/M7 ranked, M8 (snapshot 2026-12-01) not; M-A/M-B seasons have no ranking. Unit:
+  `rankedSeason` prefers the ranked season, respects from/to, falls back to the latest. Probe: M-C ranked shows M7's
+  ranking (no "Ranking not published" state), 0 console errors. e2e 75 green, unit 443 green.

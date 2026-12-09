@@ -304,6 +304,11 @@ test('rankedSeason: latest season, or latest whose snapshot is within from/to', 
   assert.equal(rankedSeason(RANKED, '2026-07-09', '2026-08-04'), null);
   assert.equal(rankedSeason({ seasons: [] }), null);
   assert.equal(rankedSeason(null), null);
+  // a season with a published ranking beats a later one without; with none ranked, the latest
+  const S = (season, snapshot, ranking) => ({ season, snapshot, ranking, mons: {} });
+  assert.equal(rankedSeason({ seasons: [S('M6', '2026-10-03', ['A']), S('M7', '2026-11-27', ['A']), S('M8', '2026-12-01', null)] }).season, 'M7');
+  assert.equal(rankedSeason({ seasons: [S('M7', '2026-11-27', ['A']), S('M8', '2026-12-01', null)] }, '2026-11-28').season, 'M8');
+  assert.equal(rankedSeason({ seasons: [S('M1', '2026-05-13', null), S('M2', '2026-06-17', null)] }).season, 'M2');
 });
 
 test('rankedMon / rankedMegaKey / rankedSpeed', () => {

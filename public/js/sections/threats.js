@@ -1,14 +1,29 @@
 // threats.js — Threats: Pokémon that check the most of the top-12 field, from the
-// Smogon ladder counters (lib/threats.js). Works for every reg with ladder data.
+// Smogon ladder counters (lib/threats.js). Smogon computes checks and counters for singles only: its doubles files
+// (every VGC regulation, NatDex Doubles) carry an empty "Checks and Counters", so the section shows only where a
+// ladder month has counters (National Dex) and is hidden elsewhere instead of saying "no data yet".
 import { ladderMerge } from '../lib/aggregate.js';
 import { threatScores } from '../lib/threats.js';
 import { clickHint } from '../ui/meta.js';
 
 const TOP = 12;
 
+const hasCounters = new WeakMap(); // ladder file -> bool (memo)
+function ladderHasCounters(ladder) {
+  if (!ladder) return false;
+  if (!hasCounters.has(ladder)) {
+    // A month counts when at least TOP Pokémon have counters: a few stray entries (M-C's first month has 4) would
+    // otherwise pass for a "top 12" list.
+    hasCounters.set(ladder, (ladder.months || []).some((m) =>
+      Object.values(m.mons || {}).filter((x) => x?.counters && Object.keys(x.counters).length).length >= TOP));
+  }
+  return hasCounters.get(ladder);
+}
+
 export default {
   id: 'threats',
   title: 'Threats',
+  available: (view) => ladderHasCounters(view.ladderAll ?? view.ladder), // the whole file: a chip must not hide it
   mount(el, ctx) {
     el.innerHTML = '';
     const card = document.createElement('div');

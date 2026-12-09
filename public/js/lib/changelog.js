@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.1', date: '2026-12-09', title: 'Threats and ranked seasons',
+    notes: [
+      { tag: 'FIX', text: 'Threats is shown only for National Dex. Smogon publishes checks and counters for singles formats only, so every VGC regulation and NatDex Doubles showed \u201cNo Smogon ladder data yet\u201d there (or, for Reg M-C, a list built from just 4 Pok\u00e9mon).' },
+      { tag: 'FIX', text: 'Ranked (in-game) for Reg M-C opens on season M7, which has a published ranking, instead of the short season M8 that has none, so the leaderboard and snapshot are ranked again rather than A\u2013Z.' },
+    ],
+  },
+  {
     version: '1.13.0', date: '2026-12-08', title: 'Dondozo + Tatsugiri',
     notes: [
       { tag: 'NEW', text: 'Dondozo + Tatsugiri (Commander) is an archetype in Reg M-D: in the archetype split, matchup heatmap, Library, Events and the Team Scanner. A team with Dondozo and any Tatsugiri forme counts, and it comes first, so it is that team\u2019s primary archetype.' },

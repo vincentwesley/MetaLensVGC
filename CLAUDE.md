@@ -462,3 +462,10 @@ These skills are available in every session. The user never types slash commands
   `decodeChunked`); a site archetype comes first (primary) and drops "other". The Scanner passes `reg` to `scanTeam`
   (`siteClassify`). Labels everywhere go through `archetypeLabelOf` / `ALL_ARCHETYPES` (never `ARCHETYPES` in a section).
   `test/site-archetypes.test.js` guards that the export and codebook never contain one.
+- v1.13.1: Smogon's doubles chaos files (every VGC regulation, NatDex Doubles) have an empty "Checks and Counters"
+  (checked on 2026-11 M-C: 0 of 281). Threats has `available(view)` = some month of the UNFILTERED ladder file
+  (`view.ladderAll`, before chips) has counters for >= 12 Pokémon, so it shows for National Dex only (M-C 2026-09 had 4
+  stray entries). It starts `hidden` in index.html (section + nav link), like newcomers.
+- v1.13.1: `rankedSeason()` prefers the latest season WITH a published ranking over a later one without (only the season
+  current at fetch time keeps its ranking; M-C's M8 tail season has none, which made every ranked view A-Z).
+  With no ranked season at all (M-A, M-B) it is still the latest.
