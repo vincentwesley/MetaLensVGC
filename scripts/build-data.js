@@ -10,7 +10,7 @@ import path from 'node:path';
 import { REGULATIONS, listedRegs, pickCurrent } from './lib/regs.js';
 import { fetchLimitlessOnline, RECENT_BEFORE } from './sources/limitless.js';
 import { fetchOfficialEvents } from './sources/official.js';
-import { fetchLadder, keepNewest, SHOWDOWN_CUTOFFS } from './sources/ladder.js';
+import { fetchLadder, keepNewest, SHOWDOWN_CUTOFFS, LADDER_VERSION } from './sources/ladder.js';
 import { fetchSamples } from './sources/smogon-sets.js';
 import { fetchRanked, renormalizeRanked } from './sources/ranked.js';
 import pkg from 'pokemon-showdown';
@@ -126,7 +126,8 @@ async function main() {
   // 4) Ladder (all regs, always). Showdown regs: every rating cutoff, the 3 newest published months each.
   const extraCutoffs = {}; // reg -> { cutoff: months[] } for ladder-<REG>-<cutoff>.json
   const loadLadder = async (reg, file, cutoff) => {
-    const existing = await readJSONIfExists(path.join(DATA_DIR, file));
+    const stored = await readJSONIfExists(path.join(DATA_DIR, file));
+    const existing = stored?.version === LADDER_VERSION ? stored : null; // another version = refetch every month
     const existingMonths = new Set((existing?.months || []).map((m) => m.month));
     const fresh = await fetchLadder(reg, null, { existingMonths, log, cutoff });
     // Keep any previously-fetched months fetchLadder didn't need to touch again.
@@ -249,11 +250,11 @@ async function main() {
   const manifestRegs = [];
   for (const reg of REG_IDS) {
     const meta = REGULATIONS[reg];
-    const ladderFile = { reg, source: 'smogon', cutoff: 1760, months: ladderByReg[reg] };
+    const ladderFile = { reg, source: 'smogon', cutoff: 1760, version: LADDER_VERSION, months: ladderByReg[reg] };
     await writeFile(path.join(DATA_DIR, `ladder-${reg}.json`), JSON.stringify(ladderFile));
     if (samplesByReg[reg]) await writeFile(path.join(DATA_DIR, `samples-${reg}.json`), JSON.stringify(samplesByReg[reg]));
     for (const [c, months] of Object.entries(extraCutoffs[reg] || {})) {
-      await writeFile(path.join(DATA_DIR, `ladder-${reg}-${c}.json`), JSON.stringify({ reg, source: 'smogon', cutoff: Number(c), months }));
+      await writeFile(path.join(DATA_DIR, `ladder-${reg}-${c}.json`), JSON.stringify({ reg, source: 'smogon', cutoff: Number(c), version: LADDER_VERSION, months }));
     }
     const common = { id: reg, family: meta.family, format: meta.format, level: meta.level, label: meta.label,
       ...(meta.additions ? { additions: meta.additions } : {}) }; // what the regulation made legal (sections/newcomers.js)

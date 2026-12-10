@@ -484,3 +484,8 @@ These skills are available in every session. The user never types slash commands
   `formeByAbility` (decode): plain "Meowstic" + Competitive -> Meowstic-F (an ability only the -F forme has).
   These change research-export values for the affected rows (keys, megas, 14 archetype labels: real Snow / Sun / Big Six
   teams hidden by a misspelled stone or ability); the rule set and schema are unchanged.
+- v1.13.4: ladder files carry `"version": 2` (`LADDER_VERSION`, scripts/sources/ladder.js): `moves` and `teammates` are
+  shares of the Pokémon's sets (Smogon counts 4 move slots and up to 5 teammates a set; v1 divided by the table sum, ~4x
+  too low). `npm run data` refetches a file of another version whole; validate.js rejects v1 data. Moves & Tera reads
+  tournament sheets (`moves-field.js#sheetMoves`, `view.monTeams`, rows add a move chip) when a VGC Source is
+  Tournaments, the Smogon ladder for Ladder and Showdown, and says "not available" under Ranked.

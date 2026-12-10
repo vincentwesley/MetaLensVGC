@@ -76,7 +76,7 @@ export function ladderMovers(ladder, from = '', to = '', floor = 0.01) {
   };
 }
 
-/** Top-N species by usage plus teammate-share matrix: m[r][c] = share of keys[r]'s teammates that is keys[c] (null if not in its listed top teammates). */
+/** Top-N species by usage plus teammate-share matrix: m[r][c] = share of keys[r]'s usage that also has keys[c] on the team (ladder v2) (null if not in its listed top teammates). */
 export function ladderCoMatrix(mons, n = 15) {
   const top = [...mons].filter((m) => m.usage > 0).sort((a, b) => b.usage - a.usage).slice(0, n);
   const keys = top.map((m) => m.key);

@@ -192,7 +192,7 @@ export default {
       if (view.state.source === 'ladder') {
         controls.style.display = 'none';
         heatTitle.textContent = 'Teammate co-usage (Smogon ladder)';
-        heatHint.textContent = 'Each cell is the row Pokémon’s teammate share of the column Pokémon (ladder data lists each Pokémon’s top 20 teammates). Grey = not in its top 20. Click a cell: filter to both.';
+        heatHint.textContent = 'Each cell: share of the row Pokémon’s usage that also includes the column Pokémon as a teammate (Smogon lists each Pokémon’s top 20 teammates). Grey = not in its top 20. Click a cell: filter to both.';
         ctx.meta(heat.meta, { source: 'Ladder (Smogon)', n: merged?.battles ?? 0, unit: 'battles' });
         if (!lad || lad.keys.length < 2) {
           heatChartEl.style.display = 'none';

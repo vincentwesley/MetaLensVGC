@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldMoves, fieldTera } from '../public/js/lib/moves-field.js';
+import { fieldMoves, fieldTera, sheetMoves } from '../public/js/lib/moves-field.js';
 
 const mons = [
   { key: 'A', usage: 0.3, moves: [{ name: 'Surf', pct: 1 }, { name: 'Protect', pct: 0.5 }], tera: [{ name: 'fire', pct: 0.5 }, { name: 'nothing', pct: 0.5 }] },
@@ -28,4 +28,14 @@ test('tera drops Nothing, capitalises, shares of whole field', () => {
 });
 test('banned tera (only Nothing) gives no rows', () => {
   assert.deepEqual(fieldTera([{ key: 'A', usage: 1, tera: [{ name: 'nothing', pct: 1 }] }]).rows, []);
+});
+
+test('sheetMoves: share of the Pokémon in view that run a move; slots without moves left out', () => {
+  const team = (...sets) => ({ mons: sets.map((moves) => ({ moves })) });
+  const teams = [team(['Protect', 'Fake Out', 'Protect'], ['Protect', 'Surf']), team([], ['Surf', ''])];
+  const r = sheetMoves(teams);
+  assert.equal(r.slots, 3); // the empty slot is not a Pokémon with moves listed
+  assert.deepEqual(r.rows, [{ name: 'Protect', n: 2, pct: 2 / 3 }, { name: 'Surf', n: 2, pct: 2 / 3 }, { name: 'Fake Out', n: 1, pct: 1 / 3 }]);
+  assert.deepEqual(sheetMoves([]), { rows: [], slots: 0 });
+  assert.equal(sheetMoves(teams, 1).rows.length, 1);
 });

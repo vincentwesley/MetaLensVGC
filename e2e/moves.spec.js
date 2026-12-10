@@ -39,3 +39,22 @@ test('ND says Tera is banned', async ({ page }) => {
   await expect(sec.locator('.data-table tbody tr').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('v1.13.4 M-D tournaments: moves from team sheets (no ladder month yet); a row adds a move chip', async ({ page }) => {
+  const { sec, errors } = await open(page, '#reg=M-D&source=tournaments');
+  const first = sec.locator('.data-table tbody tr').first();
+  await expect(first).toBeVisible({ timeout: 30_000 });
+  await expect(sec).toContainText('Tournaments');
+  await expect(sec).toContainText('team sheets');
+  await first.click();
+  await expect(page).toHaveURL(/chips=move:/);
+  expect(await sec.innerText()).not.toMatch(/NaN|undefined/);
+  expect(errors).toEqual([]);
+});
+
+test('v1.13.4 ladder move shares are shares of the Pokémon (Protect on most of the field), not of move slots', async ({ page }) => {
+  const { sec } = await open(page, '#reg=M-C&source=ladder');
+  const share = sec.locator('.data-table tbody tr').first().locator('.moves-bar__val');
+  await expect(share).toBeVisible({ timeout: 30_000 });
+  expect(parseFloat(await share.innerText())).toBeGreaterThan(40); // v1 files gave ~15% (a quarter of the real share)
+});

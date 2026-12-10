@@ -558,3 +558,18 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   (534); archetype labels changed 14, none lost; corrections 1,180 entries (item 491, move 462, ability 227; 286 stone
   names). The full reviewed list is docs/typo-corrections-2026-12-09.md (445 distinct terms = the 448 read minus the 3
   blocked, checked with comm). Fixed a doc error: CLAUDE.md had said that list was in this file.
+
+### v1.13.4 (ladder move / teammate shares, sheet moves), 2026-12-10
+- Browser sweep of every reg x source (M-A..M-D x tournaments / ladder / ranked, ND, NDD; all sections scrolled into view):
+  0 page errors, no NaN / undefined / Infinity / [object in any section; listed every empty state and read each.
+- Found: Smogon chaos `Moves` sums to exactly 4x a Pokémon's weighted set count (all 281 Pokémon of M-C 2026-11) and
+  `Teammates` to ~4.7x; v1 `trimMon` divided both by the table's own sum. Committed v1 M-C: Rillaboom Grassy Glide 24.7 /
+  24.8 / 24.9% (Sep-Nov) vs Smogon's 98.7 / 99.3 / 99.5%; merged view 24.8% -> 99.0%, Incineroar teammate 10.3% -> 47.8%.
+- Rebuilt every ladder file from Smogon for the SAME months (one-off script over `fetchLadder`): battles and Pokémon
+  counts identical in every month; per-Pokémon diff = moves + teammates only (M-C 3 `counters` differ only in key order:
+  the old file predates the p-4d sort). `""` (empty move slot; Ditto 3 a set) is dropped.
+- validate.js: ladder `version` must be 2; moves / teammates values in 0-1; per-month median move-share sum >= 1.5
+  (v1 data: 0.85-0.95, fails). `npm run data` refetches a file of another version whole.
+- Unit: trimMon v2 shape (regs-ladder.test.js), sheetMoves (moves-field.test.js); 454 green.
+- e2e: moves.spec +2 (M-D tournaments sheet moves + move chip; M-C ladder top move share > 40%). A Showdown wording check
+  caught a new heatmap hint that said "team" (fixed). Full app.spec 75 green after the fix (one run, alone).

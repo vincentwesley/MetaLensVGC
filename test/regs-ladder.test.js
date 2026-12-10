@@ -89,3 +89,19 @@ test('trimMon counters: object, array, empty shapes; n<30 dropped', () => {
   assert.deepEqual(c({ Incineroar: [0.6, 0.05] }), { Incineroar: [0.6, 0.05, undefined] });
   assert.deepEqual(c({}), {});
 });
+
+test('trimMon (ladder v2): moves and teammates are shares of the Pokémon\'s sets, not of slots', () => {
+  // 10 sets (abilities/items sum to 10), 4 move slots each ("" pads), up to 5 teammates each: Smogon's chaos shape.
+  const raw = {
+    usage: 0.5, 'Raw count': 10,
+    Abilities: { grassysurge: 10 }, Items: { miracleseed: 6, '': 4 },
+    Moves: { grassyglide: 10, fakeout: 9, woodhammer: 8, uturn: 7, protect: 4, '': 2 },
+    Teammates: { Incineroar: 9, Sneasler: 5, Kingambit: 3 },
+  };
+  const t = trimMon(raw, null);
+  assert.deepEqual(t.moves, { grassyglide: 1, fakeout: 0.9, woodhammer: 0.8, uturn: 0.7, protect: 0.4 });
+  assert.deepEqual(t.teammates, { Incineroar: 0.9, Sneasler: 0.5, Kingambit: 0.3 });
+  assert.deepEqual(t.items, { miracleseed: 0.6, '': 0.4 }); // one per set: unchanged
+  // no ability / item table: 4 move slots per set
+  assert.deepEqual(trimMon({ usage: 1, Moves: { protect: 2, '': 6 } }, null).moves, { protect: 1 });
+});

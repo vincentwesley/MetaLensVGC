@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { seenInCurrentReg } from './build-pokedex.js';
 import { REGULATIONS, REG_IDS as ALL_REG_IDS, VGC_IDS, SHOWDOWN_IDS, inWindow, listedRegs } from './lib/regs.js';
+import { LADDER_VERSION } from './sources/ladder.js';
 
 async function readJSON(file) {
   return JSON.parse(await readFile(file, 'utf8'));
@@ -141,7 +142,11 @@ function validateLadderFile(file, data, errors) {
   if (!ALL_REG_IDS.includes(data.reg)) errors.push(`${file}: bad reg "${data.reg}"`);
   if (data.source !== 'smogon') errors.push(`${file}: source must be "smogon"`);
   if (!Array.isArray(data.months)) errors.push(`${file}: months must be an array`);
+  if (data.version !== LADDER_VERSION) errors.push(`${file}: version ${data.version} (want ${LADDER_VERSION}: moves / teammates as shares of the Pokémon's sets)`);
   for (const month of data.months || []) {
+    // Version 2 guard: a set has 4 move slots, so a Pokémon's top-12 move shares sum to well over 1 (version 1 summed to <= 1).
+    const moveSums = Object.values(month.mons || {}).map((m) => Object.values(m.moves || {}).reduce((a, b) => a + b, 0)).filter((x) => x > 0).sort((a, b) => a - b);
+    if (moveSums.length && moveSums[moveSums.length >> 1] < 1.5) errors.push(`${file}: ${month.month} median move-share sum ${moveSums[moveSums.length >> 1].toFixed(2)} (< 1.5: shares of move slots, not of sets?)`);
     if (!/^\d{4}-\d{2}$/.test(month.month || '')) errors.push(`${file}: bad month "${month.month}"`);
     if (typeof month.mons !== 'object') errors.push(`${file}: ${month.month} mons must be an object`);
     for (const [name, mon] of Object.entries(month.mons || {})) {
@@ -153,6 +158,9 @@ function validateLadderFile(file, data, errors) {
       const tera = Object.entries(mon.teraTypes || {});
       if (tera.length > 12) errors.push(`${file}: ${month.month} ${name}.teraTypes has ${tera.length} entries (max 12)`);
       for (const [k, v] of tera) if (typeof v !== 'number' || v < 0 || v > 1) errors.push(`${file}: ${month.month} ${name}.teraTypes["${k}"] not a 0-1 fraction: ${v}`);
+      for (const table of ['moves', 'teammates']) {
+        for (const [k, v] of Object.entries(mon[table] || {})) if (typeof v !== 'number' || v < 0 || v > 1.000001) errors.push(`${file}: ${month.month} ${name}.${table}["${k}"] not a 0-1 share: ${v}`);
+      }
       const teammates = Object.keys(mon.teammates || {}).length;
       if (teammates > 20) errors.push(`${file}: ${month.month} ${name}.teammates has ${teammates} entries (max 20)`);
     }

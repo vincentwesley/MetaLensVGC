@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.4', date: '2026-12-10', title: 'Move and teammate shares',
+    notes: [
+      { tag: 'FIX', text: 'Smogon ladder move and teammate shares are now the share of a Pok\u00e9mon\u2019s sets, as Smogon reports them. They were divided by every move slot (four per set) and every teammate slot, so they read four to five times too low: in Reg M-C, Rillaboom\u2019s Grassy Glide showed 24.8% instead of 99.0% and its Incineroar teammate 10.3% instead of 47.8%. This fixes Moves & Tera, Pok\u00e9mon details (Moves, Teammates) and the ladder teammate heatmap, pairs and teammate rate, for every regulation and National Dex.' },
+      { tag: 'IMPROVED', text: 'Moves & Tera uses the tournament team sheets when Source is Tournaments: the share of the Pok\u00e9mon in view that run each move, and a click filters to Pok\u00e9mon that run it. Reg M-D has moves there now (it has no Smogon month yet).' },
+      { tag: 'FIX', text: 'Moves & Tera under the in-game ranked source says it is not available there, instead of \u201cNo ladder data\u201d.' },
+    ],
+  },
+  {
     version: '1.13.3', date: '2026-12-09', title: 'Cleaner team sheets',
     notes: [
       { tag: 'FIX', text: 'Mega Stones written after the Pok\u00e9mon (\u201cStaraptorite\u201d for Staraptite, \u201cDragonitite\u201d for Dragoninite, \u201cRaichuite Y\u201d) now count: about 270 more teams with a Mega across the four regulations, mostly Mega Staraptor (46 teams in M-B, 52 in M-C) and Mega Dragonite (17 in each of M-A, M-B and M-C).' },

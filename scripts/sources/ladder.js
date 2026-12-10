@@ -1,6 +1,9 @@
 // Source: Smogon chaos stats (ladder). Trims each ~13MB monthly file down to the
 // SCHEMA.md shape: top 12 entries per sub-table (top 20 teammates), values converted
 // from weighted counts to fractions of that Pokémon's total weighted usage.
+// LADDER_VERSION 2 (v1.13.4): moves and teammates are shares of the Pokémon's sets (Smogon counts 4 move slots and
+// up to 5 teammates per set, so dividing by the table's own sum, as version 1 did, gave shares of move / teammate
+// slots: Rillaboom's Grassy Glide in M-C 2026-11 read 24.9% instead of Smogon's 99.5%). A file of another version is refetched whole.
 import { fetchText } from '../lib/http.js';
 import { normalizeSpecies } from '../../public/js/lib/names.js';
 import { REGULATIONS } from '../lib/regs.js';
@@ -17,6 +20,18 @@ const INDEX_TTL = 1000 * 60 * 60 * 6; // refetch each run (a month may still be 
 function topN(obj, n) {
   return Object.fromEntries(Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n));
 }
+
+export const LADDER_VERSION = 2;
+
+/** Values as fractions of `total` (one entry per set): moves and teammates, where a set counts several times. */
+function shares(obj, total) {
+  if (!(total > 0)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) out[k] = v / total;
+  return out;
+}
+const withoutEmpty = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([k]) => k !== ''));
+const sum = (obj) => Object.values(obj || {}).reduce((a, b) => a + b, 0);
 
 function fractions(obj) {
   const sum = Object.values(obj).reduce((a, b) => a + b, 0);
@@ -40,14 +55,17 @@ export function trimMon(raw, dex, { maxCounters = Infinity } = {}) {
     counters[normalizeSpecies(name, dex)] = [p, d, n];
   }
   const kept = Object.entries(counters).sort(([, a], [, b]) => (b[0] - 4 * (b[1] || 0)) - (a[0] - 4 * (a[1] || 0))).slice(0, maxCounters);
+  // The Pokémon's weighted set count: every set has one ability and one item entry (Smogon lists "" / "nothing"),
+  // and exactly 4 move slots ("" pads short sets).
+  const sets = sum(raw.Abilities) || sum(raw.Items) || sum(raw.Moves) / 4;
   return {
     usage: raw.usage,
     raw: raw['Raw count'],
     items: topN(fractions(raw.Items || {}), 12),
     abilities: topN(fractions(raw.Abilities || {}), 12),
-    moves: topN(fractions(raw.Moves || {}), 12),
+    moves: topN(shares(withoutEmpty(raw.Moves), sets), 12), // "" = an empty slot (Ditto: 3 a set), not a move
     spreads: topN(fractions(raw.Spreads || {}), 12),
-    teammates: topN(fractions(raw.Teammates || {}), 20),
+    teammates: topN(shares(raw.Teammates || {}, sets), 20),
     teraTypes: topN(fractions(raw['Tera Types'] || {}), 12), // {} for Champions (no Tera)
     counters: Object.fromEntries(kept),
   };

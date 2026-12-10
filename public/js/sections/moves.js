@@ -1,8 +1,10 @@
-// Moves & Tera: field-wide move usage (Smogon ladder, weighted by species usage) and, for NatDex Doubles, Tera types.
-// Showdown formats: a move row adds a move chip (ladder rows keep the Pokémon that run it, speciesChipFilter sets).
-// Champions ladder source: move chips don't apply to ladder rows there, so rows are not clickable and the hint says so.
+// Moves & Tera: field-wide move usage and, for NatDex Doubles, Tera types.
+// VGC Tournaments: tournament team sheets (view.monTeams, share of the Pokémon in view); a move row adds a move chip.
+// VGC Ladder and Showdown formats: Smogon ladder, weighted by species usage. Showdown move rows add a move chip (ladder
+// rows keep the Pokémon that run it, speciesChipFilter sets); Champions ladder rows ignore move chips, so not clickable.
+// VGC Ranked: not available (the in-game ranked source ranks moves per Pokémon, never a share).
 import { ladderMerge } from '../lib/aggregate.js';
-import { fieldMoves, fieldTera } from '../lib/moves-field.js';
+import { fieldMoves, fieldTera, sheetMoves } from '../lib/moves-field.js';
 import { TYPE_COLORS } from '../lib/types.js';
 import { typePill, clickHint } from '../ui/meta.js';
 
@@ -51,18 +53,28 @@ export default {
 
     function render(view) {
       const s = view.state;
-      const merged = s.source === 'ranked' ? null : ladderMerge(view.ladder, s.from, s.to, view.dex);
-      for (const x of [mv, te]) {
-        x.body.querySelectorAll('.empty-state, .data-table, .moves-tera').forEach((n) => n.remove());
-        ctx.meta(x.meta, merged ? { source: 'Ladder (Smogon)', n: merged.battles, unit: 'battles' } : { source: 'Ladder (Smogon)' });
+      const sheets = view.family !== 'natdex' && s.source === 'tournaments';
+      const merged = sheets || s.source === 'ranked' ? null : ladderMerge(view.ladder, s.from, s.to, view.dex);
+      for (const x of [mv, te]) x.body.querySelectorAll('.empty-state, .data-table, .moves-tera').forEach((n) => n.remove());
+      let mf;
+      if (sheets) {
+        mf = sheetMoves(view.monTeams);
+        ctx.meta(mv.meta, { source: 'Tournaments', n: view.monTeams.length, unit: 'teams' });
+      } else {
+        mf = merged ? fieldMoves(merged.mons) : { rows: [] };
+        ctx.meta(mv.meta, merged ? { source: 'Ladder (Smogon)', n: merged.battles, unit: 'battles' } : { source: s.source === 'ranked' ? 'In-game ranked' : 'Ladder (Smogon)' });
       }
-      const mf = merged ? fieldMoves(merged.mons) : { rows: [] };
-      const clickable = view.family === 'natdex';
-      mv.hintEl.textContent = clickable
-        ? 'Share of the field Pokémon (weighted by usage) that run each move. Click a move: show only Pokémon that run it. Shift-click to exclude.'
-        : 'Share of the field Pokémon (weighted by usage) that run each move. Not clickable: move filters do not apply to ladder rows.';
+      ctx.meta(te.meta, merged ? { source: 'Ladder (Smogon)', n: merged.battles, unit: 'battles' } : { source: 'Ladder (Smogon)' });
+      const clickable = sheets || view.family === 'natdex';
+      mv.hintEl.textContent = sheets
+        ? 'Share of the Pokémon in view (team sheets) that run each move. Click a move: show only Pokémon that run it. Shift-click to exclude.'
+        : clickable
+          ? 'Share of the field Pokémon (weighted by usage) that run each move. Click a move: show only Pokémon that run it. Shift-click to exclude.'
+          : 'Share of the field Pokémon (weighted by usage) that run each move. Not clickable: move filters do not apply to ladder rows.';
       if (!mf.rows.length) {
-        empty(mv.body, merged ? 'No move data in the ladder for this view' : 'No ladder data for this view (Moves & Tera needs the Smogon ladder)');
+        empty(mv.body, sheets ? 'No moves recorded on the team sheets in view'
+          : s.source === 'ranked' ? 'Not available for the in-game ranked source (it ranks moves per Pokémon, never a share)'
+            : merged ? 'No move data in the ladder for this view' : 'No ladder data for this view (Moves & Tera needs the Smogon ladder)');
       } else {
         const t = el('table', 'data-table');
         const hd = el('tr');
@@ -79,6 +91,7 @@ export default {
           const tdB = el('td');
           tdB.append(bar(r.pct, max));
           tr.append(el('td', null, r.name), tdT, tdB);
+          if (r.n != null) tr.dataset.tip = `${r.n.toLocaleString()} of ${mf.slots.toLocaleString()} Pokémon with moves listed`;
           if (clickable) {
             tr.tabIndex = 0;
             tr.classList.add('is-clickable');

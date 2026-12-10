@@ -145,7 +145,7 @@ are complete at the species level.
 ## ladder-<REG>.json (Smogon chaos, cutoff 1760, standard not bo3)
 ```json
 {
-  "reg": "M-B", "source": "smogon", "cutoff": 1760,
+  "reg": "M-B", "source": "smogon", "cutoff": 1760, "version": 2,
   "months": [
     { "month": "2026-08", "format": "gen9championsvgc2026regmb", "battles": 1269250,
       "url": "https://www.smogon.com/stats/2026-08/chaos/gen9championsvgc2026regmb-1760.json",
@@ -158,7 +158,11 @@ are complete at the species level.
   ]
 }
 ```
-All shares are fractions (0–1) of that Pokémon's usage. Keep the top 12 entries per sub-table (top 20 teammates).
+All shares are fractions (0–1) of that Pokémon's usage (its weighted set count), so a table's shares can sum past 1
+where a set has several entries: `moves` (4 slots a set, ~4 in all) and `teammates` (up to 5). `"version": 2` at the top
+level marks this (v1.13.4); version 1 files divided moves / teammates by the table's own sum (shares of slots, ~4x too
+low) and are refetched whole by `npm run data`; validate.js rejects them. The empty move slot `""` is dropped.
+Keep the top 12 entries per sub-table (top 20 teammates).
 `counters` is `{name: [p, stdev, n]}` from "Checks and Counters" (p = KO/switch probability, n = matchups, entries with n < 30 dropped; legacy files have `[p, stdev]` without n), `{}` if empty. Ranked by `p - 4*stdev`.
 A regulation with no ladder data has `"months": []`.
 
