@@ -164,7 +164,7 @@ async function boot() {
     scan: (paste) => mounted.find((m) => m.id === 'scanner')?.api?.load?.(paste), // load + scan a team in the Scanner
     teamLabel: (id) => { // "Player · Event" for a team chip, from the loaded regulation
       const t = lastView?.regTeams.find((x) => x.id === id);
-      return t ? `${t.player || 'Unknown'} · ${t.ev?.name || t.date || ''}` : null;
+      return t ? `${fmt.who(t)} · ${t.ev?.name || t.date || ''}` : null;
     },
     listReplays: async (userid, opts) => data.listShowdownReplays(userid, { ...opts, replayPage: (await import('./lib/replays.js')).replayPage }), // one page of a user's public replays
     lookupPlayer: async (userid, format) => data.lookupShowdownUser(userid, format, { parseReplay: (await import('./lib/replays.js')).parseReplay }), // live Showdown lookup (players section)

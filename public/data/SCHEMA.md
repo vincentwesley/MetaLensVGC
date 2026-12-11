@@ -69,7 +69,7 @@ client only ever requests URLs known to exist:
   ],
   "idVersion": 1,
   "teams": [
-    [0, "PlayerName", "US", 1, 7, 1, 0, [[0, 1, 2, [3, 5, 6, 7], 4, "0/32/0/0/2/32"], "...6 mons"], "3f9c0a1b2d4e5f60", 1]
+    [0, "", "", 1, 7, 1, 0, [[0, 1, 2, [3, 5, 6, 7], 4, "0/32/0/0/2/32"], "...6 mons"], "3f9c0a1b2d4e5f60", 1]
   ],
   "matches": [[0, 1, 1, 3, 1, 3, [2, 1]]]
 }
@@ -89,7 +89,8 @@ client only ever requests URLs known to exist:
 - team row index 10 `dropRound` (v1.8.2+): rounds played before the player dropped (a dropped online player has no
   placing); `null` = did not drop when the event is `dropReported`, unknown otherwise (also official rows with ns 3).
 - team row: `[eventIdx, player, country|"" , placing|null, wins, losses, ties, mons, pid|null, ns, dropRound|null]`. `player` is the display
-  name as published. `pid` (v1.7.0+) = first 16 hex chars of HMAC-SHA256(METALENS_ID_SALT, source key), the same for one
+  name as published and `country` its country, both `""` in the published files for now (summary data only, until
+  the sources agree to their publication). `pid` (v1.7.0+) = first 16 hex chars of HMAC-SHA256(METALENS_ID_SALT, source key), the same for one
   player across events and refreshes; `null` when built without the salt or before v1.7.0. `ns`: id namespace of the
   source key: `1` Limitless username (`lt:<username>`, every online event), `2` standings.limitlessvgc.com `player_id`
   (`lv:<id>`, stable across official events), `3` event-scoped (`lvx:<event>:<placing>`, official team with no matching
@@ -202,6 +203,8 @@ the *last* snapshot of each finished in-game season (no daily-archive dump).
   `null` for every season except the current one.
 - `mons[name].rank`: that mon's position in `ranking` when it appears there, else `null`. Always `null`
   for a non-current season (since `ranking` itself is `null` there).
+- Each category below keeps only its top 3 entries (`RANKED_TOP` in scripts/sources/ranked.js): the highest shares,
+  or the best-ranked spreads and teammates.
 - `moves` / `items` / `abilities` / `natures`: fractions (0–1), one API row's `percentage_value / 100`.
   `natures` comes from the API's `stat_alignment` category.
 - `spreads`: keyed by raw SP order `"hp/atk/def/spa/spd/spe"` (unlike ladder's `"Nature:sp"` keys —
@@ -217,7 +220,7 @@ the *last* snapshot of each finished in-game season (no daily-archive dump).
 ## Decoded in-memory shape (browser, `js/lib/aggregate.js#decode`)
 ```js
 Team = {
-  i, id: "lt:6ab4...:playername",  // eventId + ":" + lowercased alnum player name (stable across rebuilds)
+  i, id: "lt:6ab4...:3f9c0a1b2d4e5f60", // eventId + ":" + pid when the name is not published, else the lowercased alnum player name
   player, country, ev: Event, reg, date, tier, placing, w, l, t,
   topCut: boolean,                   // placing <= ev.cut; if cut unknown: placing <= 8
   mons: [Mon x6],

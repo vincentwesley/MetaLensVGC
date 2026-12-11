@@ -74,7 +74,7 @@ export default {
     const search = document.createElement('input');
     search.type = 'search';
     search.setAttribute('aria-label', 'Search team sheets by player, event, species or item');
-    search.placeholder = 'Player, event, species or item…';
+    search.placeholder = 'Event, species or item…';
     searchLabel.appendChild(search);
     const sortLabel = elm('label', 'lib-toolbar__label', 'Sort ');
     const sortSel = document.createElement('select');
@@ -105,7 +105,7 @@ export default {
 
       const cHead = elm('div', 'lib-card__head');
       const who = elm('div', 'lib-card__who');
-      who.appendChild(elm('span', 'lib-card__player', t.player || 'Unknown'));
+      who.appendChild(elm('span', 'lib-card__player', ctx.fmt.who(t)));
       if (t.country) who.appendChild(elm('span', 'lib-card__country', t.country));
       cHead.appendChild(who);
       cHead.appendChild(elm('span', `pill lib-tier lib-tier--${t.tier}`, t.tier));
@@ -164,7 +164,7 @@ export default {
         ctx.chip('team', t.id, e);
         if (e.shiftKey || e.altKey) return; // excluding a team: nothing to scan
         ctx.scan(toPaste(t, dex, lastView?.rules));
-        toast(`${t.player || 'This team'}'s team is loaded in the Team Scanner`, {
+        toast(`${t.player ? `${t.player}'s team` : 'This team'} is loaded in the Team Scanner`, {
           duration: 6000, action: { label: 'View scan', onClick: () => jumpTo('scanner') },
         });
       });
@@ -207,7 +207,7 @@ export default {
       if (!view || !currentTeams.length) return;
       const slice = currentTeams.slice(0, shown);
       const text = slice
-        .map((t) => `# ${t.player || 'Unknown'} — ${t.ev?.name || ''} (${ctx.fmt.date(t.date)})\n\n${toPaste(t, view.dex, view.rules)}`)
+        .map((t) => `# ${ctx.fmt.who(t)} — ${t.ev?.name || ''} (${ctx.fmt.date(t.date)})\n\n${toPaste(t, view.dex, view.rules)}`)
         .join('\n\n');
       const ok = await copyText(text);
       toast(ok ? `Copied ${slice.length} teams!` : 'Could not copy', { type: ok ? 'info' : 'error' });

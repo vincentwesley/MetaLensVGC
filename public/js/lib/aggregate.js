@@ -71,7 +71,8 @@ function teamDecoder(file, dex) {
     const keys = mons.map((m) => m.k);
     const topCut = placing != null && (ev.cut != null ? placing <= ev.cut : placing <= 8);
     const megas = mons.filter((m) => m.mega).map((m) => m.k);
-    let id = `${ev.id}:${String(player).toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
+    // Published data has no player names, so the pid (a salted hash) keys the team then; old name-keyed links still work on old data.
+    let id = `${ev.id}:${player ? String(player).toLowerCase().replace(/[^a-z0-9]+/g, '') : (pid || '')}`;
     for (let n = 2; ids.has(id); n++) id = `${id.replace(/~\d+$/, '')}~${n}`;
     ids.add(id);
     const team = {

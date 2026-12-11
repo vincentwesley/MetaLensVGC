@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { deriveSeasonMeta, currentSeasonOf, transformRows, parseRankingTable } from '../scripts/sources/ranked.js';
+import { deriveSeasonMeta, currentSeasonOf, transformRows, parseRankingTable, RANKED_TOP } from '../scripts/sources/ranked.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'ranked-sample.json'), 'utf8'));
@@ -52,7 +52,9 @@ test('transformRows: splits categories into the mon shape, converts percentage_v
   assert.ok(close(mon.natures['Adamant'], 0.849));
   assert.ok(close(mon.spreads['32/32/0/0/0/2'], 0.114));
   assert.equal(mon.teammates[0], 'Incineroar');
-  assert.equal(mon.teammates.length, 10);
+  // summary only: each category keeps its top RANKED_TOP entries
+  assert.equal(mon.teammates.length, RANKED_TOP);
+  for (const c of ['moves', 'items', 'abilities', 'natures', 'spreads']) assert.ok(Object.keys(mon[c]).length <= RANKED_TOP, c);
   // teammate rows carry no percentage in this API (ranks only)
   assert.ok(Object.values(mon.moves).every((v) => v > 0 && v <= 1));
 });

@@ -266,10 +266,10 @@ test('spCheck: exact / near / assumed / insufficient / rare nature, real Rillabo
   for (const c of near.changes) assert.notEqual(c.mine, c.common);
   assert.ok(!near.changes.some((c) => c.key === 'Rillaboom')); // own species is not its own benchmark
 
-  const rare = spCheck(m(null, 'Relaxed'), entry, rdex, field);
+  const rare = spCheck(m(null, 'Brave'), entry, rdex, field);
   assert.equal(rare.kind, 'assumed');
-  assert.deepEqual(rare.rarity, { nature: 'Relaxed', share: entry.mon.natures.Relaxed });
-  assert.ok(entry.mon.natures.Relaxed < RARE_NATURE);
+  assert.deepEqual(rare.rarity, { nature: 'Brave', share: entry.mon.natures.Brave });
+  assert.ok(entry.mon.natures.Brave < RARE_NATURE);
   assert.equal(spCheck(m(null, 'Adamant'), entry, rdex, field).rarity, null);
   assert.equal(spCheck(m(null, 'Serious'), entry, rdex, field).rarity.share, null); // not reported at all
 

@@ -32,6 +32,14 @@ export const fmt = {
     }
     return countryNames.get(code);
   },
+  // Who a team belongs to, for labels. Published data leaves player names out, so this falls back to the placing.
+  who(team) {
+    if (team?.player) return team.player;
+    const p = team?.placing;
+    if (p == null) return 'Unplaced team';
+    const suf = p % 100 >= 11 && p % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[p % 10] || 'th');
+    return `${p}${suf} place`;
+  },
   compact(x) {
     if (x == null) return '—';
     return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(x);

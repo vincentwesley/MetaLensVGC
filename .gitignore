@@ -32,3 +32,6 @@ data-export/
 coverage/
 *.log
 .playwright-mcp/
+
+# scratch output from local sessions (never tracked)
+tmp/

@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.13.5', date: '2026-12-11', title: 'Summary data only',
+    notes: [
+      { tag: 'FIX', text: 'Player names and countries are no longer published while permission from the data sources is pending. Teams are named by their placing (\u201c3rd place\u201d), and Meta by Country is hidden.' },
+      { tag: 'FIX', text: 'In-game ranked data keeps the top 3 moves, items, abilities, natures, spreads and teammates per Pok\u00e9mon, a short summary of what Pok\u00e9mon Champions Battle Data shows, until it agrees to more.' },
+    ],
+  },
+  {
     version: '1.13.4', date: '2026-12-10', title: 'Move and teammate shares',
     notes: [
       { tag: 'FIX', text: 'Smogon ladder move and teammate shares are now the share of a Pok\u00e9mon\u2019s sets, as Smogon reports them. They were divided by every move slot (four per set) and every teammate slot, so they read four to five times too low: in Reg M-C, Rillaboom\u2019s Grassy Glide showed 24.8% instead of 99.0% and its Incineroar teammate 10.3% instead of 47.8%. This fixes Moves & Tera, Pok\u00e9mon details (Moves, Teammates) and the ladder teammate heatmap, pairs and teammate rate, for every regulation and National Dex.' },

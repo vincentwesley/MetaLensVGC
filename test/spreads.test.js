@@ -81,7 +81,7 @@ test('archetypeShares: sums the listed rows', () => {
   assert.ok(Math.abs(covered - 0.6) < 1e-9);
   assert.deepEqual(archetypeShares([]), { byArch: {}, covered: 0 });
   const real = archetypeShares(rankedSpreadRows(rilla, bs));
-  assert.ok(real.covered > 0.3 && real.covered <= 1);
+  assert.ok(real.covered > 0.2 && real.covered <= 1); // the committed data keeps the top 3 spreads only
 });
 
 test('speedBenchmarks: outspeeds / ties / underspeeds and neighbours', () => {

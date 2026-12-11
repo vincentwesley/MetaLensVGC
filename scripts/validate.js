@@ -57,7 +57,7 @@ function validateTeamsFile(file, data, errors) {
     if (!Number.isInteger(eventIdx) || eventIdx < 0 || eventIdx >= data.events.length) {
       errors.push(`${file}: teams[${i}] bad eventIdx ${eventIdx}`);
     }
-    if (typeof player !== 'string' || !player) errors.push(`${file}: teams[${i}] bad player`);
+    if (typeof player !== 'string') errors.push(`${file}: teams[${i}] bad player`); // '' while names are not published
     if (typeof country !== 'string') errors.push(`${file}: teams[${i}] bad country`);
     if (placing != null && (!Number.isInteger(placing) || placing < 1)) errors.push(`${file}: teams[${i}] bad placing ${placing}`);
     for (const n of [wins, losses, ties]) if (!Number.isInteger(n) || n < 0) errors.push(`${file}: teams[${i}] bad w/l/t`);

@@ -104,7 +104,7 @@ test('assembleTeamsFile: dedupes by source key (same display name kept twice), p
   const quality = {};
   const f = assembleTeamsFile('M-C', [rawEvent()], { salt: SALT, quality });
   assert.equal(f.teams.length, 3); // both "Sam"s kept, alice's duplicate dropped
-  assert.deepEqual(f.teams.map((t) => t[1]), ['Sam', 'Sam', 'Cee']);
+  assert.deepEqual(f.teams.map((t) => [t[1], t[2]]), [['', ''], ['', ''], ['', '']]); // names and countries are not published
   assert.deepEqual(f.teams.map((t) => t[8]), [pidOf('lt:alice', SALT), pidOf('lt:bob', SALT), pidOf('lt:carol', SALT)]);
   assert.deepEqual(f.teams.map((t) => t[9]), [1, 1, 1]);
   assert.equal(f.idVersion, 1);
@@ -128,11 +128,14 @@ test('decodeExistingTeamsFile -> assembleTeamsFile round trip keeps pids, match 
   assert.deepEqual(again.events, f.events);
 });
 
-test('decode: match context fields; same-name players get distinct team ids', () => {
+test('decode: match context fields; teams without a published name get distinct ids from their pid', () => {
   const f = JSON.parse(JSON.stringify(assembleTeamsFile('M-C', [rawEvent()], { salt: SALT })));
   const dex = { species: {}, items: {}, moves: {} };
   const { teams, matches } = decode(f, dex);
-  assert.deepEqual(teams.map((t) => t.id), ['lt:abc:sam', 'lt:abc:sam~2', 'lt:abc:cee']);
+  assert.deepEqual(teams.map((t) => t.id), [`lt:abc:${pidOf('lt:alice', SALT)}`, `lt:abc:${pidOf('lt:bob', SALT)}`, `lt:abc:${pidOf('lt:carol', SALT)}`]);
+  // older files with names keep name-based ids, and same-name players stay apart
+  const named = { ...f, teams: f.teams.map((t, i) => [t[0], ['Sam', 'Sam', 'Cee'][i], ...t.slice(2)]) };
+  assert.deepEqual(decode(named, dex).teams.map((t) => t.id), ['lt:abc:sam', 'lt:abc:sam~2', 'lt:abc:cee']);
   assert.equal(teams[1].pid, pidOf('lt:bob', SALT));
   assert.deepEqual(matches[3], { a: 0, b: 2, result: 2, round: 8, phase: 2, bo: 3, games: [1, 2] });
   assert.deepEqual(decode({ ...f, matches: [[0, 1, 1]] }, dex).matches[0], { a: 0, b: 1, result: 1, round: 0, phase: 0, bo: 0, games: null }); // pre-v1.7 rows

@@ -1,7 +1,7 @@
 // Source: official Pokémon Champions ranked-ladder "Battle Data"
 // (https://championsbattledata.com, unofficial fan API — see /api_guide, /api-rules/).
 // Doubles only. ToS: attribution required, no mirroring/redistribution as a data service,
-// so we keep only what the site itself displays (top ~10 per category, as provided) and
+// so we keep only a short summary of what the site itself displays (the top 3 per category) and
 // only the LAST daily snapshot of each finished in-game season (no daily-archive dump).
 import { fetchJSON, fetchText } from '../lib/http.js';
 import { normalizeSpecies } from '../../public/js/lib/names.js';
@@ -74,6 +74,13 @@ function pct(row) {
   return typeof row.percentage_value === 'number' ? Math.round(row.percentage_value * 10) / 1000 : null;
 }
 
+// Summary only until Battle Data agrees to more: the top 3 entries of each per-Pokémon category.
+export const RANKED_TOP = 3;
+/** { name: share } -> its RANKED_TOP highest shares, highest first. */
+export function topShares(map) {
+  return Object.fromEntries(Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, RANKED_TOP));
+}
+
 /**
  * Battle-endpoint `rows[]` (one Pokémon, one season) -> the SCHEMA.md mon shape
  * (minus `rank`, which depends on the season's ranking, not the rows). Pure, no fetch.
@@ -108,8 +115,11 @@ export function transformRows(rows, dex) {
   spreadRows.sort((a, b) => a[2] - b[2]);
   teammateRows.sort((a, b) => a[1] - b[1]);
   const spreads = {};
-  for (const [key, v] of spreadRows) spreads[key] = v;
-  return { moves, items, abilities, natures, spreads, teammates: teammateRows.map(([name]) => name) };
+  for (const [key, v] of spreadRows.slice(0, RANKED_TOP)) spreads[key] = v;
+  return {
+    moves: topShares(moves), items: topShares(items), abilities: topShares(abilities), natures: topShares(natures),
+    spreads, teammates: teammateRows.slice(0, RANKED_TOP).map(([name]) => name),
+  };
 }
 
 /**

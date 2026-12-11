@@ -23,6 +23,8 @@ function emptyState(parent, title, detail) {
 export default {
   id: 'countries',
   title: 'Meta by country',
+  // Published data carries no countries for now, so the section and its link stay hidden until some team lists one.
+  available: (view) => (view.regTeams ?? view.teams ?? []).some((t) => t.country), // the whole regulation: a chip must not hide it
   mount(root, ctx) {
     root.innerHTML = '';
     const card = el('div', 'card');

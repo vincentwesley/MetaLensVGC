@@ -86,7 +86,8 @@ components and data are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Data and privacy
 
-- Player names and countries come from public tournament results (Limitless, official event pages) and are credited above. To request removal of your name, open an issue or contact the owner through GitHub (@vincentwesley).
+- The published data has no player names or countries. Each team is named by its placing and keyed by a salted hash, until Limitless agrees to the publication of names and countries. Older versions of the data in this repository's history did list them; to have your name taken out of that history, open an issue or contact the owner through GitHub (@vincentwesley).
+- The in-game ranked data keeps only the top 3 entries per Pokémon in each category (moves, items, abilities, natures, spreads, teammates), with attribution, until Pokémon Champions Battle Data agrees to more.
 - No analytics, no cookies, no accounts.
 - The site only calls its own origin and the sprite host (typefaces are self-hosted).
 

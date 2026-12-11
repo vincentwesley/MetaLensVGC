@@ -67,8 +67,8 @@ export default {
       if (w) {
         const btn = el('button', 'ev-winner');
         btn.type = 'button';
-        btn.setAttribute('aria-label', `Show only ${w.player || 'the winner'}'s team`);
-        btn.append(el('span', 'ev-winner__lbl', 'Winner'), el('span', 'ev-winner__who', w.player || 'Unknown'));
+        btn.setAttribute('aria-label', w.player ? `Show only ${w.player}'s team` : 'Show only the winning team');
+        btn.append(el('span', 'ev-winner__lbl', 'Winner'), el('span', 'ev-winner__who', w.player || 'Winning team'));
         const mons = el('span', 'ev-winner__mons');
         for (const m of w.mons) mons.appendChild(ctx.sprite(m.k, { size: 'xs', animated: view.state.anim }));
         btn.appendChild(mons);

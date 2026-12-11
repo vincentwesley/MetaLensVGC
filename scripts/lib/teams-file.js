@@ -104,7 +104,8 @@ export function assembleTeamsFile(reg, rawEvents, { salt = null, quality = {} } 
       // pid: reused rows keep theirs; fresh rows hash their source key (no salt -> null, see scripts/lib/ids.js)
       const pid = row.pid !== undefined ? row.pid : salt ? pidOf(row.player, salt) : null;
       const ns = row.ns !== undefined ? row.ns : nsOf(row.player);
-      teams.push([eventIdx, row.name, row.country || '', row.placing ?? null, row.wins || 0, row.losses || 0, row.ties || 0, mons, pid, ns, row.dropRound ?? null]);
+      // Player names and countries are left out of the published file until the sources agree to their publication.
+      teams.push([eventIdx, '', '', row.placing ?? null, row.wins || 0, row.losses || 0, row.ties || 0, mons, pid, ns, row.dropRound ?? null]);
       rowIndexByPlayer.set(row.player, rowIdx); // the source key only links pairings; pid + display name are stored
     }
     // Fresh events record their quality here; reused ones keep the record from the previous quality file.

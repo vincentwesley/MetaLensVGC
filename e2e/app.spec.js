@@ -1018,23 +1018,13 @@ test('archetype trend: weekly lines for the top archetypes; colours follow the a
   await expect(page.locator('#chips .chip__label')).toHaveText(/^Archetype: /);
 });
 
-test('meta by country: rows per country; a row click adds a Country chip that filters the dashboard and survives reload', async ({ page }) => {
+test('meta by country: hidden with its link while the published data lists no countries', async ({ page }) => {
   await page.goto('/');
   await waitForAllSections(page);
-  const rows = page.locator('main [data-section="countries"] tbody tr');
-  expect(await rows.count()).toBeGreaterThan(5);
-  await expect(rows.first().locator('.cty-name')).toContainText('United States');
-  const before = await teamsSampledValue(page).textContent();
-  await rows.nth(1).scrollIntoViewIfNeeded();
-  await rows.nth(1).click();
-  await waitForAllSections(page);
-  await expect(page.locator('#chips .chip__label')).toHaveText('Country: Brazil');
-  expect(await teamsSampledValue(page).textContent()).not.toBe(before);
-  expect(await page.evaluate(() => location.hash)).toContain('country:BR');
-  await page.reload();
-  await waitForAllSections(page);
-  await expect(page.locator('#chips .chip__label')).toHaveText('Country: Brazil');
-  await expect(page.locator('main [data-section="countries"] tbody tr')).toHaveCount(1);
+  await expect(page.locator('main [data-section="countries"]')).toBeHidden();
+  await expect(page.locator('#secnav a[data-jump="countries"]')).toBeHidden();
+  // and no team label shows a player name: the library names each team by its placing
+  await expect(page.locator('[data-section="library"] .lib-card__player').first()).toHaveText(/^(\d+(st|nd|rd|th) place|Unplaced team)$/);
 });
 
 test('library Filter also loads that team into the Scanner and scans it against the whole field; the team chip is named', async ({ page }) => {

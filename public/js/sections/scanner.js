@@ -382,7 +382,7 @@ export default {
           if (c.sim === 0) continue;
           const row = elm('div', 'scn-closest__item');
           const info = elm('div', 'scn-closest__info');
-          info.appendChild(elm('span', null, `${c.team.player || 'Unknown'} — ${c.team.ev?.name || ''}`));
+          info.appendChild(elm('span', null, `${ctx.fmt.who(c.team)} — ${c.team.ev?.name || ''}`));
           info.appendChild(elm('span', 'ddv-note', `${(c.sim * 100).toFixed(0)}% overlap`));
           row.appendChild(info);
           const copyBtn = elm('button', 'lib-btn', 'Copy paste');
