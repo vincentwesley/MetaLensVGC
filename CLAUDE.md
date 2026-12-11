@@ -489,3 +489,15 @@ These skills are available in every session. The user never types slash commands
   too low). `npm run data` refetches a file of another version whole; validate.js rejects v1 data. Moves & Tera reads
   tournament sheets (`moves-field.js#sheetMoves`, `view.monTeams`, rows add a move chip) when a VGC Source is
   Tournaments, the Smogon ladder for Ladder and Showdown, and says "not available" under Ranked.
+
+## Progress notes (every session)
+
+Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:
+
+- Status: one of Next, Planning, Building, In review, Shipped, Paused
+- Updated: the date (YYYY-MM-DD)
+- This session: what changed
+- Next step: the single next thing to do
+- Waiting on Vin: anything only Vin can do, or "nothing"
+
+Commit it with the session's work. Skip this only when the session changed nothing.
