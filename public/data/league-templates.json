@@ -1,8 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "templates": [
     {
-      "code": "SMUDLS3",
+      "id": "league-1",
+      "hash": "649b9dc36d8beb4f79d795eef6c740bc0ca8bdf38da522a2088a2cf29a24328e",
       "name": "League draft",
       "format": "M-D",
       "budget": 95,

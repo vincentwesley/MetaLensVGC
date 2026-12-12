@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.22.0', date: '2026-12-12', title: 'Saved progress is kept safe',
+    notes: [
+      { tag: 'IMPROVED', text: 'The league code is no longer stored in the site\'s files: only a scrambled check of it is, so the code can\'t be read from them. The same code still opens the board, in any capitals.' },
+      { tag: 'IMPROVED', text: 'Updates never drop saved progress: picks, plans, wishes and notes for a Pok\u00e9mon a new league list doesn\'t know, and teams in a format the Teambuilder no longer offers, are kept in this browser and come back when they return.' },
+    ],
+  },
+  {
     version: '1.21.0', date: '2026-12-12', title: 'Picks with pictures, names open details',
     notes: [
       { tag: 'NEW', text: 'Each player\'s box on the draft board shows every pick with its picture and typing.' },

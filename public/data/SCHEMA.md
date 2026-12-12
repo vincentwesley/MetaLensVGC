@@ -270,10 +270,13 @@ League preset for the Draft tab: `{ name, source, format: "M-D", budget: 95, ros
 Labels are the league sheet's spellings ("Mega Charizard Y", "Tauros-Aqua"); `lib/draft.js#resolveEntries` maps them to
 Showdown names and reports anything it can't match. Points are whole numbers 1-20. Edit by hand when the league changes.
 
-## league-templates.json (v1.19.0)
-League codes for draft mode: `{ version: 1, templates: [{ code, name, format, budget, roster, players: [name, ...] }] }`.
-`code` is matched case-insensitively (`lib/draft.js#findTemplate`); `players` are in draft-order roster order and become the
-board's players (`boardFromTemplate`); the entries and points still come from draft-league.json. Edit by hand. The names
+## league-templates.json (v1.19.0; v2 since v1.22.0)
+League codes for draft mode: `{ version: 2, templates: [{ id, hash, name, format, budget, roster, players: [name, ...] }] }`.
+The file never holds a code: `hash` = `lib/draft.js#leagueCodeHash(code)` (PBKDF2-SHA-256, `LEAGUE_CODE_KDF` salt and
+iterations, code with spaces dropped and capitals), matched by the async `findTemplate`. To add or change a code, run
+`node --input-type=module -e "import {leagueCodeHash} from './public/js/lib/draft.js'; console.log(await leagueCodeHash('<code>'))"`
+and paste the hash; never commit the code. Saved boards keep `league.id`. `players` are in draft-order roster order and
+become the board's players (`boardFromTemplate`); the entries and points still come from draft-league.json. The names
 are public (this file ships with the site).
 
 ## teambuilder.json (v1.14.0, Teambuilder legal pools)

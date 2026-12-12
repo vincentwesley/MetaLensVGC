@@ -188,7 +188,11 @@ export function mountTeambuilder(root, ctx) {
 
   /** Make the loaded library usable: known formats only, a current doc, the saved slot and chooser. */
   function adoptLib() {
-    lib.docs = lib.docs.filter((d) => ix.formatById.has(d.format));
+    // Teams in a format this version doesn't offer are parked in the save, never deleted, and come back with the format.
+    const all = [...lib.docs, ...(Array.isArray(lib.parked) ? lib.parked : [])];
+    lib.docs = all.filter((d) => d && ix.formatById.has(d.format));
+    lib.parked = all.filter((d) => d && !ix.formatById.has(d.format));
+    if (!lib.parked.length) delete lib.parked;
     doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
     if (!doc) { doc = newDoc('team', ix.tb.formats[0].id); lib.docs.push(doc); }
     lib.current = doc.id;
