@@ -795,7 +795,7 @@ export function mountDraft(root, ctx) {
   // Opponent scouting: the same type chart, speed and role checks, for anyone's picks.
   function openScout(name, picks) {
     openDialog(`Scout · ${name}`, (body) => {
-      body.appendChild(el('p', 'tb-hint', `${picks.length} picks: ${picks.map((e) => e.label).join(', ')}.`));
+      body.appendChild(el('p', 'tb-hint', `${picks.length} ${picks.length === 1 ? 'pick' : 'picks'}: ${picks.map((e) => e.label).join(', ')}.`));
       body.appendChild(el('h4', 'dr-h dr-h--small', 'Type chart'));
       renderTypes(picks, body);
       body.appendChild(el('h4', 'dr-h dr-h--small', 'Speed'));

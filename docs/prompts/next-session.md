@@ -1,9 +1,9 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: Teambuilder tab (v1.14.0) and Draft tab (v1.15.0): league board for Reg M-D with the 95-point preset, budget planner, one-variant and Mega stone rules, share link, plans A/B/C, partners / synergy / type chart / speed / gaps, send picks to the Teambuilder.
-- Next step: Draft extras (popular set fill, wishlist order, best available, opponent scouting, roster export), stacked on the Draft PR.
-- Waiting on Vin: review and merge the Teambuilder PR, then the Draft PR; confirm the 5 league name mappings (Mega Tatsugiri, Mega Meowstic, Tauros-Aqua / -Blaze / -Paldea).
+- This session: Teambuilder tab (v1.14.0), Draft tab (v1.15.0) and Draft extras (v1.16.0: most common sets when sending picks to the Teambuilder, Best available for you, Scout any player's picks, Copy roster / Copy Showdown text).
+- Next step: optional Draft extras if Vin wants them (wishlist order, compare 2-3 Pokémon, notes, point list import, draft order helper).
+- Waiting on Vin: review and merge the Teambuilder PR, then the Draft PR, then the Draft extras PR (stacked in that order).
 
 Continue work on **MetaLens VGC** (repo `vincentwesley/MetaLensVGC`, live at https://metalensvgc.pages.dev).
 Handover updated 2026-10-12 after v1.3.1 (smoke-test fixes). Everything is live and tests are green. Only do what the owner asks.

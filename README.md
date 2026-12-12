@@ -55,7 +55,9 @@ instead of guessing; an empty state appears only when there is truly nothing, an
   and 10 (or 9) picks. Take or give picks, undo, paste a list of taken names, a read-only share link, a sticky budget bar
   with the most the next pick can cost, and league rules (one variant per species per player; a drafted Mega holds its
   stone, a base form can't). My team shows real partners from Reg M-D sheets, synergy reasons quoted from the game data,
-  a type chart, speed tiers and a gap checklist; Plans A/B/C compare planned teams. Boards are saved only in this browser.
+  a type chart, speed tiers and a gap checklist; Plans A/B/C compare planned teams. "Best available for you" lists open picks
+  within budget, most used first; Scout shows any player's type chart, speed and roles; picks copy as a roster or as
+  Showdown text and go to the Teambuilder with their most common item, ability and moves. Boards are saved only in this browser.
 - **Two skins, green palettes:** Pro (default: JetBrains Mono and Inter, the palette of vwesley.dev) and Retro
   (Press Start 2P, Silkscreen, VT323, CRT scanlines, pixel borders, Game Boy greens). Each comes in light and dark;
   dark is the default. A faint animated pixel field sits behind the page (still under reduced motion).

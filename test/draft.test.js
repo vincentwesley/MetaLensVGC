@@ -67,6 +67,9 @@ test('league rules: one variant per species, other players unaffected, taken and
   assert.equal(statusOf(b, g('megacharizardy'), 'b', E).state, 'taken');
   assert.equal(statusOf(b, g('megacharizardy'), 'a', E).state, 'mine');
   assert.equal(blockReason([g('indeedeef')], g('indeedee')) !== null, true);
+  // Vin, 2026-12-12: "No u cant own 2 tauros": every Tauros breed shares one group
+  for (const t of ['taurosaqua', 'taurosblaze', 'taurospaldea']) assert.notEqual(blockReason([g('tauros')], g(t)), null);
+  assert.notEqual(blockReason([g('taurosaqua')], g('taurosblaze')), null);
   const rich = board(['incineroar', 'rillaboom', 'sneasler', 'megagengar'].map((e) => ({ e, p: 'a' })));
   // 80 spent, 15 left, 6 slots: the next pick can cost at most 10
   assert.equal(statusOf(rich, g('basculegion'), 'a', E).state, 'over');
