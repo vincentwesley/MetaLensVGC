@@ -6,6 +6,7 @@
 // ctx.sprite / ctx.spriteUrl in main.js bind `dex` so section modules call sprite(key, opts) only.
 
 const PS = 'https://play.pokemonshowdown.com/sprites';
+const RETRY_MS = 3000;
 
 let TYPE_COLORS = {};
 try {
@@ -73,8 +74,16 @@ export function sprite(key, dex, { size = 'sm', animated = false } = {}) {
       + `padding:${padY}px ${px - w - padX}px ${px - h - padY}px ${padX}px;`
       + `image-rendering:${s >= 1 ? 'pixelated' : 'auto'}`; // nearest-neighbour shimmers when a GIF is shrunk by a fraction
   });
-  let i = 0;
+  // A failed remote sprite gets one retry after a short wait before the next fallback: the sprite host sometimes
+  // drops requests for a moment (2026-12-12: Sneasler showed its placeholder while others loaded).
+  let i = 0, retried = false;
   img.addEventListener('error', () => {
+    if (!retried && chain[i].startsWith('http')) {
+      retried = true;
+      setTimeout(() => { img.src = chain[i]; }, RETRY_MS);
+      return;
+    }
+    retried = false;
     i += 1;
     if (i < chain.length) img.src = chain[i];
   });

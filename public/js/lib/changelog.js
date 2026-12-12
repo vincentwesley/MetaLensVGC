@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.18.1', date: '2026-12-12', title: 'Draft polish',
+    notes: [
+      { tag: 'FIX', text: 'Counts read correctly in the singular: "1 plan", "1 pick away", "1 unknown item was left out" (restore, share link, Board, roster text, Teambuilder fill).' },
+      { tag: 'FIX', text: 'A sprite that fails to load is tried once more after a few seconds before its letter placeholder shows. The sprite host sometimes drops a request for a moment (Sneasler showed its placeholder while others loaded); every one of the 365 league entries maps to a real sprite.' },
+    ],
+  },
+  {
     version: '1.18.0', date: '2026-12-12', title: 'Draft day',
     notes: [
       { tag: 'NEW', text: 'Backup: save the whole draft board (players, picks, plans, wishlist, notes, draft order) as a file and restore it on another phone or computer. Unknown entries in a file are left out and counted.' },

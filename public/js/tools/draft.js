@@ -1,5 +1,6 @@
 // Draft tab (header tool): a points draft board for Reg M-D. One board per browser (localStorage), nothing leaves the
 // device except a read-only snapshot link the user chooses to share. Rules and analysis live in lib/draft.js.
+import { plural } from '../lib/plural.js';
 import { indexData, toID } from '../lib/teambuilder.js';
 import {
   resolveEntries, ownerOf, picksOf, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard,
@@ -227,7 +228,7 @@ export function mountDraft(root, ctx) {
   function renderBanner() {
     banner.innerHTML = '';
     if (!shared) return;
-    banner.append(el('p', null, `Shared board, read only: ${shared.picks.length} picks by ${shared.players.length} players.${shared.dropped ? ` ${shared.dropped} unknown picks were left out.` : ''}`));
+    banner.append(el('p', null, `Shared board, read only: ${plural(shared.picks.length, 'pick')} by ${plural(shared.players.length, 'player')}.${shared.dropped ? ` ${plural(shared.dropped, 'unknown pick was', 'unknown picks were')} left out.` : ''}`));
     const row = el('div', 'tb-row');
     const copy = btn('Copy to my board', 'tb-btn tb-btn--primary');
     copy.addEventListener('click', () => {
@@ -309,7 +310,7 @@ export function mountDraft(root, ctx) {
         info.appendChild(w);
       } else if (st.wishlist.length) info.appendChild(el('p', 'dr-nextwish tb-muted', 'Nothing on your wishlist is still open to you.'));
       const bud = budgetOf(b, me(), byId);
-      if (bud.over) info.appendChild(el('p', 'tb-bad dr-small', `You have ${bud.count} picks but the roster is now ${b.roster}. Release ${bud.over} to fit, or switch back to ${bud.count} picks.`));
+      if (bud.over) info.appendChild(el('p', 'tb-bad dr-small', `You have ${plural(bud.count, 'pick')} but the roster is now ${b.roster}. Release ${bud.over} to fit, or switch back to ${plural(bud.count, 'pick')}.`));
       if (info.children.length) bar.appendChild(info);
       const acts = barActs;
       const players = btn('Players');
@@ -741,12 +742,12 @@ export function mountDraft(root, ctx) {
         if (file.size > 2_000_000) { out.textContent = 'That file is too big to be a draft backup.'; return; }
         const r = readBackup(await file.text(), byId);
         if (!r) { out.textContent = 'That file is not a MetaLens draft backup.'; return; }
-        const summary = `${r.board.players.length} players, ${r.board.picks.length} picks, ${r.plans.length} plans, ${r.wishlist.length} on the wishlist, ${Object.keys(r.notes).length} notes`;
+        const summary = `${plural(r.board.players.length, 'player')}, ${plural(r.board.picks.length, 'pick')}, ${plural(r.plans.length, 'plan')}, ${r.wishlist.length} on the wishlist, ${plural(Object.keys(r.notes).length, 'note')}`;
         if (!confirm(`Replace this board with the backup${r.saved ? ` from ${r.saved.slice(0, 10)}` : ''}?\n${summary}.`)) return;
         Object.assign(st, { board: r.board, plans: r.plans.length ? r.plans : [{ id: uid(), name: 'Plan A', ids: [] }], wishlist: r.wishlist, notes: r.notes, order: r.order, history: [] });
         st.activePlan = st.plans.some((p) => p.id === r.activePlan) ? r.activePlan : st.plans[0].id;
         save(); renderAll();
-        toast(`Restored: ${summary}.${r.dropped ? ` ${r.dropped} unknown items were left out.` : ''}`, { duration: 7000 });
+        toast(`Restored: ${summary}.${r.dropped ? ` ${plural(r.dropped, 'unknown item was', 'unknown items were')} left out.` : ''}`, { duration: 7000 });
         dlg.close();
       });
       row.append(save1, load, input);
@@ -809,7 +810,7 @@ export function mountDraft(root, ctx) {
     lab.append(el('span', 'tb-field__label', 'Most often on the same team as'), sel);
     body.appendChild(lab);
     const p = partnersOf(teams, byId.get(partnerOf), entries, 10);
-    body.appendChild(el('p', 'tb-hint', `${dataLine(teams.length)} % = share of the ${p.n} teams with ${byId.get(partnerOf).label}.`));
+    body.appendChild(el('p', 'tb-hint', `${dataLine(teams.length)} % = share of the ${plural(p.n, 'team')} with ${byId.get(partnerOf).label}.`));
     const ul = el('div', 'dr-list');
     for (const r of p.rows) ul.appendChild(poolRow(r.entry, { compact: true, reason: `${pctTxt(r.pct)} together` }));
     body.appendChild(ul);
@@ -1041,7 +1042,7 @@ export function mountDraft(root, ctx) {
       for (const x of next) ul.appendChild(el('li', x === clock.cur ? 'dr-order__cur' : null, `Pick ${x.n} (round ${x.round}): ${playerName(x.pid)}${x.pid === me() ? ' (you)' : ''}`));
       side.appendChild(ul);
       const mine = clock.order.slice(clock.i).find((x) => x.pid === me());
-      if (mine) side.appendChild(el('p', 'tb-muted', mine === clock.cur ? 'You are on the clock.' : `Your next pick: pick ${mine.n}, ${mine.n - clock.cur.n} picks away.`));
+      if (mine) side.appendChild(el('p', 'tb-muted', mine === clock.cur ? 'You are on the clock.' : `Your next pick: pick ${mine.n}, ${plural(mine.n - clock.cur.n, 'pick')} away.`));
     }
   }
 
@@ -1099,7 +1100,7 @@ export function mountDraft(root, ctx) {
     sourceLine.append(`League list: ${preset.source}, ${entries.length} entries, ${preset.budget}-point budget. Legal data: Pokémon Showdown (MIT). Usage and partners: MetaLens Reg M-D tournament team sheets. Boards are saved only in this browser.`);
     if (unmatched.length || illegal.length) {
       const d = el('details', 'dr-unmatched');
-      d.appendChild(el('summary', null, `${unmatched.length} names not matched, ${illegal.length} not legal in Reg M-D`));
+      d.appendChild(el('summary', null, `${plural(unmatched.length, 'name')} not matched, ${illegal.length} not legal in Reg M-D`));
       if (unmatched.length) d.appendChild(el('p', null, `Not matched (left out, never guessed): ${unmatched.map((u) => `${u.label} (${u.points})`).join(', ')}`));
       if (illegal.length) d.appendChild(el('p', null, `Not legal in Reg M-D: ${illegal.map((u) => u.label).join(', ')}`));
       sourceLine.appendChild(d);
@@ -1231,7 +1232,7 @@ export function mountDraft(root, ctx) {
             if (st.board.me === p.id) st.board.me = st.board.players[0].id;
             save(); renderAll(); draw();
           });
-          row.append(inp, el('span', 'tb-muted', `${count} picks`), rm);
+          row.append(inp, el('span', 'tb-muted', plural(count, 'pick')), rm);
           body.appendChild(row);
         }
         const add = el('div', 'tb-row');

@@ -6,6 +6,7 @@ import {
   indexData, legalPool, legalMoves, legalItems, legalAbilities, megaOfSet, STAPLES, filterPool, bstOf, blankSet,
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS,
 } from '../lib/teambuilder.js';
+import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
 import { TYPES } from '../lib/types.js';
 import { usage } from '../lib/aggregate.js';
@@ -342,7 +343,7 @@ export function mountTeambuilder(root, ctx) {
           if (pop.ability) set.ability = pop.ability;
           set.moves = [...pop.moves];
           touch(); renderRoster(); renderEditor(); renderList();
-          toast(`Filled from ${su.n} Reg ${f.reg} sheets. Stat Points and nature are yours to set.`);
+          toast(`Filled from ${plural(su.n, `Reg ${f.reg} sheet`)}. Stat Points and nature are yours to set.`);
         });
         actions.appendChild(fill);
       }

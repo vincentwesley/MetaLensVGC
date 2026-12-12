@@ -1,9 +1,9 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: Teambuilder and Draft tabs (v1.14.0 to v1.17.0) merged and live. Draft day PR (v1.18.0): QA fixes (next-pick limit counts the cheapest open picks, 10 to 9 picks flagged, honest undo), backup and restore as a file, coverage filters (super effective vs a type, answers a Pokémon), team card PNG, Mega Floette usage includes "Floette" + Floettite sheets.
+- This session: v1.18.0 (Draft day) merged and smoke-tested live (phone + desktop, all pass). v1.18.1 Draft polish: singular count wording ("1 plan"), one delayed retry for a sprite that fails to load (all 365 league entries map to real sprites).
 - Next step: only fixes Vin's league finds after the draft (feature list done).
-- Waiting on Vin: review and merge the Draft day PR (v1.18.0).
+- Waiting on Vin: nothing (Vin approved merging v1.18.1).
 
 Continue work on **MetaLens VGC** (repo `vincentwesley/MetaLensVGC`, live at https://metalensvgc.pages.dev).
 Handover updated 2026-10-12 after v1.3.1 (smoke-test fixes). Everything is live and tests are green. Only do what the owner asks.
