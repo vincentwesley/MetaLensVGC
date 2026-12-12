@@ -165,6 +165,12 @@ export function mountTeambuilder(root, ctx) {
     return su.n ? su : null;
   }
   // A new slot starts on the ability most players run, when the sheets say (Showdown starts on the first one).
+  // Items a set may hold: the legal list, narrowed by Draft league locks (lock = must hold, ban = can't hold).
+  function itemsFor(s, set) {
+    const all = legalItems(ix, s, fmt());
+    if (set.lock) return all.filter((i) => i.name === set.lock);
+    return set.ban?.length ? all.filter((i) => !set.ban.includes(i.name)) : all;
+  }
   function newSet(s) {
     const set = blankSet(s, fmt(), ix);
     const su = s && setsFor(s.name);
@@ -364,12 +370,13 @@ export function mountTeambuilder(root, ctx) {
 
     const grid = el('div', 'tb-ed__grid');
     // item
-    const items = legalItems(ix, s, f);
+    const items = itemsFor(s, set);
     const itemIn = fieldInput(set.item, 'Item (none)', () => { focus = 'item'; listQuery = ''; renderList(); },
       (v) => { set.item = v; touch(); renderRoster(); renderEditor(); renderList(); },
       (v) => { if (!v.trim()) return ''; const it = items.find((i) => toID(i.name) === toID(v)); return it ? it.name : undefined; });
     itemIn.setAttribute('aria-label', 'Item');
-    grid.appendChild(lbl('Item', itemIn));
+    if (set.lock) { itemIn.disabled = true; itemIn.title = `League rule: drafted as a Mega, it holds ${set.lock}`; }
+    grid.appendChild(lbl(set.lock ? 'Item (league: locked)' : 'Item', itemIn));
     // ability
     const abSel = el('select', 'tb-select');
     abSel.setAttribute('aria-label', 'Ability');
@@ -745,7 +752,7 @@ export function mountTeambuilder(root, ctx) {
     body.appendChild(q);
     const rowsEl = el('div', 'tb-rows');
     body.appendChild(rowsEl);
-    const items = legalItems(ix, s, f);
+    const items = itemsFor(s, set);
     const draw = () => {
       const qq = toID(q.value);
       let rows = items.filter((i) => !qq || toID(i.name).includes(qq));
@@ -967,7 +974,17 @@ export function mountTeambuilder(root, ctx) {
   });
 
   return {
-    show() { if (ix) renderAll(); },
+    // Re-read the saved library: the Draft tab may have added a box since this tab was last open.
+    show() {
+      if (!ix) return;
+      lib = loadLib();
+      lib.docs = lib.docs.filter((d) => ix.formatById.has(d.format));
+      if (!lib.docs.length) lib.docs.push(newDoc('team', ix.tb.formats[0].id));
+      doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
+      lib.current = doc.id;
+      sel = doc.sets.length ? 0 : -1;
+      renderAll();
+    },
   };
 }
 

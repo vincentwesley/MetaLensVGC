@@ -153,6 +153,9 @@ export function checkSet(ix, set, f) {
     else if (it.mega && !it.mega[name]) out.push(`${name} can't Mega Evolve with ${it.name}.`);
   }
   if (s.reqItem && set.item !== s.reqItem) out.push(`${name} must hold ${s.reqItem}.`);
+  // Draft league rules (sets sent from the Draft tab): a drafted Mega holds its stone; a drafted base form can't.
+  if (set.lock && set.item !== set.lock) out.push(`League rule: drafted as a Mega, ${name} must hold ${set.lock}.`);
+  if (set.item && (set.ban || []).includes(set.item)) out.push(`League rule: ${name} was drafted without its Mega, so it can't hold ${set.item}.`);
   const mv = ix.movesOf.get(name);
   const seen = new Set();
   for (const m of set.moves) {

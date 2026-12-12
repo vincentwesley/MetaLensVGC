@@ -1,6 +1,15 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.15.0', date: '2026-12-12', title: 'Draft board',
+    notes: [
+      { tag: 'NEW', text: 'Draft tab (header: VGC | Showdown | Teambuilder | Draft): a points draft board for Reg M-D with the league\u2019s 365-entry list, a 95-point budget and 10 picks (9 with one tap). Take a Pok\u00e9mon for yourself or give it to another player; taken ones grey out with the owner\u2019s name, with Undo and a pick history. The budget bar shows points and slots left and the most your next pick can cost while still filling the roster.' },
+      { tag: 'NEW', text: 'League rules: Megas are their own entries and hold their stone; a base Pok\u00e9mon can\u2019t hold its stone; no player owns two forms of the same species (shown as \u201cBlocked for you\u201d with the reason). Sent to the Teambuilder, Mega items are locked.' },
+      { tag: 'NEW', text: 'My team: partners from real Reg M-D tournament teams, synergy picks (weather, terrain, Trick Room, Tailwind, setup support) with the reason from the game text, type chart, Lv50 speed tiers against the most used Pok\u00e9mon, and missing roles. Plans A, B and C sketch rosters within the budget and compare side by side.' },
+      { tag: 'NEW', text: 'Paste a list to mark many picks at once (unknown names are listed back, never guessed). Share board copies a read-only link; boards are otherwise saved only in this browser.' },
+    ],
+  },
+  {
     version: '1.14.0', date: '2026-12-12', title: 'Teambuilder',
     notes: [
       { tag: 'NEW', text: 'Teambuilder (header: VGC | Showdown | Teambuilder): build a team of 6, or a box of any size for a draft pool, in VGC 2026 Reg M-D (default), BSS Reg M-D or Reg M-C. Only Pok\u00e9mon, moves, items and abilities legal in that format are offered, read from Pok\u00e9mon Showdown\u2019s own data. Stat Points (66, max 32 per stat), nature and Level 50 stats, Mega preview, and Showdown\u2019s checks (Species Clause, Item Clause, illegal moves).' },

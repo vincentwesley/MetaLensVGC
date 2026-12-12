@@ -1,4 +1,4 @@
-// Header "VGC | Showdown | Teambuilder" switch. Teambuilder is a tool (state.tool), not a regulation family. The mode is derived from state.reg's family, so it round-trips
+// Header "VGC | Showdown | Teambuilder | Draft" switch. Teambuilder and Draft are tools (state.tool), not a regulation family. The mode is derived from state.reg's family, so it round-trips
 // through the URL; switching jumps to that family's default regulation and clears the chips.
 import { regFamily } from '../lib/state-core.js';
 
@@ -9,17 +9,17 @@ export function mountModeSwitch(host, store, manifest) {
   wrap.setAttribute('role', 'radiogroup');
   wrap.setAttribute('aria-label', 'Mode');
   const btns = {};
-  for (const [fam, label] of [['vgc', 'VGC'], ['showdown', 'Showdown'], ['teambuilder', 'Teambuilder']]) {
+  for (const [fam, label] of [['vgc', 'VGC'], ['showdown', 'Showdown'], ['teambuilder', 'Teambuilder'], ['draft', 'Draft']]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
     b.dataset.mode = fam;
     b.addEventListener('click', () => {
       const s = store.get();
-      if (fam === 'teambuilder') {
-        if (s.tool === 'teambuilder') return;
-        // The Teambuilder uses Champions data: from Showdown mode it opens on the current VGC regulation.
-        store.set(regFamily(s.reg) === 'showdown' ? { tool: 'teambuilder', reg: defaults.vgc, source: 'tournaments', chips: [], from: '', to: '' } : { tool: 'teambuilder' });
+      if (fam === 'teambuilder' || fam === 'draft') {
+        if (s.tool === fam) return;
+        // The tools use Champions data: from Showdown mode they open on the current VGC regulation.
+        store.set(regFamily(s.reg) === 'showdown' ? { tool: fam, reg: defaults.vgc, source: 'tournaments', chips: [], from: '', to: '' } : { tool: fam });
         return;
       }
       if (s.tool) { // leaving a tool: back to the dashboard (same regulation when it is the asked family)
