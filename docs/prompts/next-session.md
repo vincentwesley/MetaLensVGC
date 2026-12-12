@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-12
-- This session: v1.22.1 (old boards never show the code) and v1.23.0: Teambuilder Stat Points rows get Showdown-style stat bars (length and hue from the Lv 50 stat), and typing + or − after a number ("32+") sets the nature (`parseSpInput`, `markNature` in lib/teambuilder.js, tested). Draft board untouched.
+- This session: v1.23.0 (Teambuilder stat bars, 32+ nature marks) and v1.23.1 (Teambuilder links show a loading line before first paint: prefs-init.js sets data-tool from the hash; teambuilder.css shows the tool section). Draft board untouched.
 - Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
 - Waiting on Vin: nothing. (The old plain code is still in the public repo's git history; a new code would need only a new hash in league-templates.json.)
 

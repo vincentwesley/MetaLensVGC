@@ -21,3 +21,8 @@ try {
   if (c == null ? matchMedia('(max-width: 700px)').matches : c === '1') document.documentElement.setAttribute('data-filters-collapsed', '');
   if (localStorage.getItem('metalens.howtoDismissed') === '1') document.documentElement.setAttribute('data-howto-off', '');
 } catch { /* defaults */ }
+// A link straight to the Teambuilder: hide the dashboard and show the tool's loading line before first paint, so the
+// page never flashes the dashboard (or only the Credits card) while the data loads. state.js takes over once ready.
+try {
+  if (/(?:^#|&)tool=(?:teambuilder|draft)(?:&|$)/.test(location.hash)) document.documentElement.setAttribute('data-tool', 'teambuilder');
+} catch { /* defaults */ }

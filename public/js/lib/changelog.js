@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.1', date: '2026-12-12', title: 'Teambuilder links open cleanly',
+    notes: [
+      { tag: 'IMPROVED', text: 'A link straight to the Teambuilder now shows "Loading the Teambuilder…" right away, instead of a page with only the Credits card while the data loads.' },
+    ],
+  },
+  {
     version: '1.23.0', date: '2026-12-12', title: 'Stat bars and quick natures in the Teambuilder',
     notes: [
       { tag: 'NEW', text: 'Each stat in the Stat Points box has a coloured bar, like Pok\u00e9mon Showdown\'s: longer and greener for a higher Lv 50 stat, so a spread reads at a glance.' },
