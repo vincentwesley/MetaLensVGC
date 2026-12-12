@@ -184,7 +184,9 @@
   .dr-acts2 .tb-btn--icon { flex: none; width: 34px; }
 }
 @container pl (min-width: 720px) {
-  .tb[data-draft="on"] .pl-grid { grid-template-columns: 32px minmax(110px, 1.4fr) 74px minmax(90px, 1.2fr) minmax(70px, 1fr) repeat(6, 30px) 34px 46px 30px; }
+  /* draft rows carry one more column and a wider Pick, so the minimums are tighter or the row
+     spills under the Pick button on a laptop-width screen (seen on the preview, 1280px) */
+  .tb[data-draft="on"] .pl-grid { gap: 0 4px; grid-template-columns: 32px minmax(96px, 1.4fr) 70px minmax(72px, 1.2fr) minmax(60px, 1fr) repeat(6, 28px) 32px 44px 28px; }
 }
 
 /* row states in draft mode: taken = grey, blocked = striped, over budget = dimmed, yours / planned = marked */
@@ -257,8 +259,10 @@
 /* draft day: away from the Team tab the bar keeps only its two buttons */
 .tb-bar--slim { padding: var(--space-2); }
 .tb-bar--slim .tb-field { display: none; }
-.tb-bar--slim .tb-bar__acts { flex: 1 1 100%; }
-.tb-bar--slim .tb-bar__acts .tb-btn { flex: 1 1 0; min-height: 36px; }
+@media (max-width: 599px) {
+  .tb-bar--slim .tb-bar__acts { flex: 1 1 100%; }
+  .tb-bar--slim .tb-bar__acts .tb-btn { flex: 1 1 0; min-height: 36px; }
+}
 /* sort and show: each label stays with its buttons */
 .pl-ctl { gap: var(--space-2) var(--space-3); }
 .pl-ctl__grp { display: inline-flex; align-items: center; gap: var(--space-2); }

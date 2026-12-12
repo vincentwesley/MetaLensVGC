@@ -232,13 +232,13 @@ export function createDraft(ctx, host) {
   function ownerMenu(e, anchor) {
     const owner = ownerOf(st.board, e.id);
     const others = { ...st.board, picks: st.board.picks.filter((p) => p.e !== e.id) };
-    const items = [{ heading: `${e.label}: picked by ${owner === me() ? 'you' : playerName(owner)}` }, { heading: 'Change who picked it' }];
+    // Unpick sits first so nobody scrolls 13 names on a phone to find it (it still asks to confirm).
+    const items = [{ heading: `${e.label}: picked by ${owner === me() ? 'you' : playerName(owner)}` }, { label: 'Unpick (back to the pool)', danger: true, onClick: () => unpick(e) }, { divider: true }, { heading: 'Change who picked it' }];
     for (const p of [...st.board.players].sort((a, b) => (a.id === me() ? -1 : b.id === me() ? 1 : 0))) {
       if (p.id === owner) continue;
       const why = blockReason(picksOf(others, p.id, byId), e);
       items.push({ label: p.id === me() ? `${p.name} (you)` : p.name, sub: why ? why.replace(/^You have (.+?):.*/, 'has $1') : '', disabled: Boolean(why), onClick: () => reassign(e, p.id) });
     }
-    items.push({ divider: true }, { label: 'Unpick (back to the pool)', danger: true, onClick: () => unpick(e) });
     openMenu(anchor, items, { label: `${e.label} picked` });
   }
   function moreMenu(e, anchor) {
