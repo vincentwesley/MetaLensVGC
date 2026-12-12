@@ -553,6 +553,7 @@ These skills are available in every session. The user never types slash commands
   stop 150px short of the right edge so they never cover Pick.
 
 - v1.20.0 (owner, 2026-12-12): the draft board is locked until a league code is entered: `draft.on` needs `st.league`
+  While locked, `draft.renderJoin` fills a "Join a draft league" card (`.dr-join`, first in the tool) with the same code form as the dialog (`codeForm`); the Draft board button shows only once a league is unlocked. Never show or hint at a real code. >=900px: list left, panel right (grid-row 1, Showdown-style).
   (set only by a valid code), `enable()` opens the code dialog when locked, no custom-board path, and a `?board=` share
   link stays hidden until this browser has the code. In draft mode the team bar shows only on the Team tab
   (`bar.hidden`); the strip is the one header (league pill, "You: name" button, Undo, More ⋯ grouped menu; stats in

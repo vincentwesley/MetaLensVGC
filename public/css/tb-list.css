@@ -47,9 +47,12 @@
   /* the Team tab on a phone still shows the item / move chooser under the editor */
   .tb[data-ptab="team"] .tb-list.tb-list--chooser { display: block; }
 }
-/* wide: panel on the left, the list always shown; the "Pokémon" tab is not needed */
+/* wide: like Showdown's teambuilder, the Pokémon list on the left and the team / editor / draft panels on the right
+   (Vin, 2026-12-12); the "Pokémon" tab is not needed */
 @media (min-width: 900px) {
-  .tb-main { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+  .tb-main { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+  .tb-main > .tb-list { grid-column: 1; grid-row: 1; }
+  .tb-main > .tb-panel { grid-column: 2; grid-row: 1; }
   .tb-tab--list { display: none; }
   .tb[data-draft="off"] .tb-tabs { display: none; }
 }
@@ -317,3 +320,14 @@
 .dr-order-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dr-order-row--drag { position: relative; z-index: 2; box-shadow: 0 4px 16px rgb(0 0 0 / .35); border-color: var(--accent); }
 .dr-order-row--gap { border-color: var(--accent-2); }
+
+/* v1.20.0: the one way into a draft league while none is unlocked */
+.dr-join { display: grid; gap: var(--space-2); padding: var(--space-3); border-left: 3px solid var(--accent); }
+.dr-join[hidden] { display: none; }
+.dr-join__title { margin: 0; font-size: var(--fs-head-lg); text-transform: uppercase; letter-spacing: .04em; }
+.dr-join__text .tb-hint { margin: 2px 0 0; }
+.dr-join .dr-code { max-width: 460px; }
+@media (min-width: 900px) {
+  .dr-join { grid-template-columns: minmax(0, 1fr) minmax(280px, 420px); align-items: center; column-gap: var(--space-4); }
+  .dr-join .dr-code__msg { grid-column: 2; }
+}

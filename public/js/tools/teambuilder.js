@@ -121,6 +121,8 @@ export function mountTeambuilder(root, ctx) {
   barRow.append(lbl('Format', formatSel), lbl('Team or box', docSel), lbl('Name', nameIn), barActs);
   bar.append(barRow);
 
+  const join = el('section', 'card dr-join');
+  join.setAttribute('aria-label', 'Join a draft league');
   const strip = el('div', 'card dr-strip');
   const tabs = el('div', 'tb-tabs');
   tabs.setAttribute('role', 'tablist');
@@ -171,7 +173,7 @@ export function mountTeambuilder(root, ctx) {
     ix = indexData(tb);
     try { draft = createDraft(ctx, host); await draft.ready; } catch (err) { console.warn('[teambuilder] draft mode unavailable:', err); draft = null; }
     loading.remove();
-    wrap.append(bar, strip, tabs, main, sourceLine);
+    wrap.append(join, bar, strip, tabs, main, sourceLine);
     for (const f of tb.formats) {
       const o = el('option', null, f.label);
       o.value = f.id;
@@ -257,6 +259,9 @@ export function mountTeambuilder(root, ctx) {
     wrap.dataset.ptab = tab;
     wrap.dataset.draft = draftOn() ? 'on' : 'off';
     renderBar();
+    // locked: one obvious way in, on the page itself (never a hint at the code)
+    join.hidden = !draft || draft.unlocked;
+    if (!join.hidden && !join.contains(document.activeElement)) draft.renderJoin(join);
     strip.hidden = !draftOn();
     if (draftOn()) draft.renderStrip(strip);
     renderTabs(tab);
@@ -314,9 +319,9 @@ export function mountTeambuilder(root, ctx) {
     }
     docSel.value = doc.id;
     nameIn.value = doc.name;
-    bDraft.hidden = !draft;
+    bDraft.hidden = !draft || !draft.unlocked; // locked: the Join card above is the way in
     bDraft.setAttribute('aria-pressed', String(draftOn()));
-    bDraft.textContent = draftOn() ? 'Leave draft board' : draft?.unlocked ? 'Draft board' : 'Draft board (league code)';
+    bDraft.textContent = draftOn() ? 'Leave draft board' : 'Draft board';
     // draft day: the strip is the one header; the team bar shows only on the Team tab
     bar.hidden = draftOn() && curTab() !== 'team';
   }

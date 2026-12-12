@@ -908,43 +908,59 @@ export function createDraft(ctx, host) {
   }
 
   /** The only way in: a league code (any capitals) unlocks the draft board and loads the league's players and rules. */
+  /** The league-code form, used by the Join card on the page and by the dialog. Never hints at a real code. */
+  function codeForm({ onDone } = {}) {
+    const row = el('form', 'tb-row dr-code');
+    const inp = el('input', 'tb-input dr-code__in');
+    inp.placeholder = 'Type your league code';
+    inp.autocapitalize = 'characters';
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.setAttribute('aria-label', 'League code');
+    const go = el('button', 'tb-btn tb-btn--primary', 'Join');
+    go.type = 'submit';
+    row.append(inp, go);
+    const msg = el('p', 'dr-code__msg');
+    msg.setAttribute('role', 'status');
+    inp.addEventListener('input', () => { msg.textContent = ''; msg.className = 'dr-code__msg'; });
+    row.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const tpl = findTemplate(templates, inp.value);
+      if (!tpl) {
+        msg.textContent = inp.value.trim() ? 'That code isn\'t right. Check it with your league and try again.' : 'Type your league code first.';
+        msg.className = 'dr-code__msg tb-bad';
+        inp.focus();
+        inp.select();
+        return;
+      }
+      const same = st.league && st.league.code === tpl.code;
+      if (same) { st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
+      const hasStuff = st.board.picks.length > 0;
+      if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
+      const next = boardFromTemplate(tpl, () => uid());
+      st.enabled = true;
+      st.league = { code: tpl.code, name: tpl.name };
+      if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
+      else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
+      onDone?.();
+      openWhoAmI();
+    });
+    return { row, msg, inp };
+  }
+
+  /** On the page while no league is unlocked: the one obvious way in. */
+  function renderJoin(box) {
+    box.innerHTML = '';
+    const head = el('div', 'dr-join__text');
+    head.append(el('h3', 'dr-join__title', 'Join a draft league'), el('p', 'tb-hint', 'In a draft league? Type the code your league gave you to open the draft board. Not in one? You can ignore this.'));
+    const { row, msg } = codeForm();
+    box.append(head, row, msg);
+  }
+
   function openSetup({ intro = false } = {}) {
-    openDialog(intro ? 'Enter your league code' : 'League code', (body) => {
-      body.appendChild(el('p', 'tb-hint', 'Your league gives you a code. It opens the draft board with your league\'s players, points and rules.'));
-      const row = el('form', 'tb-row dr-code');
-      const inp = el('input', 'tb-input dr-code__in');
-      inp.placeholder = 'League code';
-      inp.autocapitalize = 'characters';
-      inp.autocomplete = 'off';
-      inp.spellcheck = false;
-      inp.setAttribute('aria-label', 'League code');
-      const go = el('button', 'tb-btn tb-btn--primary', 'Unlock');
-      go.type = 'submit';
-      row.append(inp, go);
-      const msg = el('p', 'dr-code__msg');
-      msg.setAttribute('role', 'status');
-      inp.addEventListener('input', () => { msg.textContent = ''; msg.className = 'dr-code__msg'; });
-      row.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        const tpl = findTemplate(templates, inp.value);
-        if (!tpl) {
-          msg.textContent = inp.value.trim() ? 'That code isn\'t right. Check it with your league and try again.' : 'Type your league code first.';
-          msg.className = 'dr-code__msg tb-bad';
-          inp.focus();
-          inp.select();
-          return;
-        }
-        const same = st.league && st.league.code === tpl.code;
-        if (same) { st.enabled = true; changed(); dlg.close(); if (!st.board.me) openWhoAmI(); return; }
-        const hasStuff = st.board.picks.length > 0;
-        if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
-        const next = boardFromTemplate(tpl, () => uid());
-        st.enabled = true;
-        st.league = { code: tpl.code, name: tpl.name };
-        if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
-        else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
-        openWhoAmI();
-      });
+    openDialog(intro ? 'Join a draft league' : 'League code', (body) => {
+      body.appendChild(el('p', 'tb-hint', 'Type the code your league gave you. It opens the draft board with your league\'s players, points and rules.'));
+      const { row, msg, inp } = codeForm({ onDone: () => dlg.close() });
       body.append(row, msg);
       setTimeout(() => inp.focus(), 0);
     });
@@ -1307,6 +1323,7 @@ export function createDraft(ctx, host) {
   }
 
   return {
+    renderJoin,
     ready,
     FORMAT,
     // Locked until this browser has entered a league code: no board, players or options before that, even from an old
