@@ -3,7 +3,7 @@
 - Updated: 2026-12-12
 - This session: v1.19.0 checked on the preview (phone 500px, desktop 1280px), tidy pass (slim bar in draft mode, one-line tip, grouped Sort / Show, quiet blocked note, toasts clear of Pick, Unpick first in its menu, desktop rows fit beside Pick), docs, after screenshots; PR #26 marked ready.
 - Next step: Vin reviews the preview and merges PR #26 before the draft on Sun 13 Dec.
-- Waiting on Vin: merge PR #26; say if the 14 first names in league-templates.json should be initials.
+- Waiting on Vin: merge PR #26. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
 
 ## Handover: v1.19.0 Teambuilder + Draft merge (2026-12-12, in review)
 Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (the production branch; no `main`). Preview: https://claude-project-thread-cg3wfg.metalensvgc.pages.dev (Cloudflare builds each push to the branch). Do NOT merge: Vin reviews first. The draft league is Sun 13 Dec.
@@ -24,7 +24,7 @@ Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagam
 ### Left to do
 1. Done 2026-12-12: preview check, cleanliness pass, after screenshots in `docs/ux/2026-12-12/`, docs (CLAUDE.md, SCHEMA.md, TESTING.md), PR marked ready. Friction list status is below.
 2. Vin merges PR #26 (no merge without his yes).
-3. Ask Vin: the 14 first names in league-templates.json are public; initials instead?
+3. Decided 2026-12-12: Vin keeps the 14 first names in league-templates.json (public) as they are.
 4. Not checked in a browser yet: Tauros limit, remove-player confirm, keyboard editor flow, backup round trip, a real phone.
 
 ### Vin's asks today (all in this one PR)
