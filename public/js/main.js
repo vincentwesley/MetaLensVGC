@@ -172,7 +172,7 @@ async function boot() {
     loadLearnsets: (family) => data.loadLearnsetsFile(family || 'vgc'), // lazy: only when a Pokédex move filter first needs it
     loadTeambuilder: () => data.loadTeambuilder(), // Teambuilder tool: legal data per format
     loadDraftLeague: () => data.loadDraftLeague(), // Draft tool: league preset
-    loadLeagueTemplates: () => data.loadLeagueTemplates(), // Teambuilder draft mode: league codes (SMUDLS3)
+    loadLeagueTemplates: () => data.loadLeagueTemplates(), // Teambuilder draft mode: league codes
     loadTeams: (reg) => ensureReg(reg), // decoded tournament teams of a regulation (Teambuilder usage)
     generated: manifest.generated?.slice(0, 10),
     // Deep dive from a tool: the drawer reads the dashboard's view, so it first moves to that regulation (VGC, tournaments).
