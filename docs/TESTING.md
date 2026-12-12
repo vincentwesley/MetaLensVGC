@@ -654,6 +654,6 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Draft order dialog: drag handles and ↑ ↓ per player, ↑ disabled on the first row, Done button.
 - League list: 365 entries, no usage % column, gold BST, points and Pick per row.
 - 1280 px: league list on the left, Team and Set panels on the right.
-- Not checked in a browser yet: dragging a row in the order dialog (unit logic only), landing on the league list right after
-  joining (`host.joined`, added after the check above).
+- Joining from the Team tab (More ⋯ > Use a different league code) lands on the league list (`host.joined`, 8ebe46a).
+- Not checked in a browser yet: dragging a row in the order dialog (the ↑ ↓ buttons and the order logic are what was checked).
 - Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).
