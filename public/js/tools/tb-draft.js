@@ -95,15 +95,21 @@ export function createDraft(ctx, host) {
     });
   });
 
-  /** Boards saved before v1.22.0 kept the typed league code: keep the board unlocked, swap the code for the league's id. */
+  /**
+   * Boards saved before v1.22.0 kept the typed league code, and 1.19 saved the code as the league's name too. Keep the
+   * board unlocked, keep neither string, and look the league up by hash to store its id instead.
+   */
   function forgetSavedCode() {
     const lg = st?.league;
-    if (!lg || typeof lg.code !== 'string') return;
-    const code = lg.code;
-    st.league = { id: lg.id ?? null, name: lg.name || 'League draft' };
-    save();
-    findTemplate(templates, code).then((tpl) => {
-      if (tpl && st.league && !st.league.id) { st.league = { id: tpl.id, name: tpl.name }; save(); }
+    if (!lg || !templates?.templates?.length || templateById(templates, lg.id)) return; // no list loaded: try next time
+    const old = typeof lg.code === 'string' ? lg.code : (typeof lg.name === 'string' ? lg.name : '');
+    if (lg.code !== undefined || lg.name !== 'League draft' || lg.id !== null) {
+      st.league = { id: null, name: 'League draft' };
+      save();
+    }
+    if (!old) return;
+    findTemplate(templates, old).then((tpl) => {
+      if (tpl && st.league && !st.league.id) { st.league = { id: tpl.id, name: tpl.name }; save(); host.refresh(); }
     }).catch(() => {});
   }
 
@@ -379,8 +385,8 @@ export function createDraft(ctx, host) {
     }
     const b = st.board;
     const top = el('div', 'dr-strip__row');
-    // Name from the current template (boards saved by 1.19/1.20 stored the old name, which was the code itself).
-    const title = el('span', 'dr-strip__title', st.league ? (templateById(templates, st.league.id)?.name || st.league.name || 'League draft') : 'Draft board');
+    // Name from the current template only: never a saved name (boards saved by 1.19 stored the code as their name).
+    const title = el('span', 'dr-strip__title', st.league ? (templateById(templates, st.league.id)?.name || 'League draft') : 'Draft board');
     top.appendChild(title);
     // One obvious control for "who am I": a button that opens the name grid (no dropdown to hunt through).
     const meName = b.me ? playerName(b.me) : '';
@@ -983,8 +989,9 @@ export function createDraft(ctx, host) {
         inp.select();
         return;
       }
-      const same = Boolean(st.league?.id) && st.league.id === tpl.id;
-      if (same) { host.joined?.(); st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
+      // A board from before v1.22.0 that couldn't be matched yet has no id: the right code adopts it, nothing is cleared.
+      const same = Boolean(st.league) && (!st.league.id || st.league.id === tpl.id);
+      if (same) { st.league = { id: tpl.id, name: tpl.name }; host.joined?.(); st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
       const hasStuff = st.board.picks.length > 0;
       if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
       const next = boardFromTemplate(tpl, () => uid());

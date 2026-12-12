@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.22.1', date: '2026-12-12', title: 'Old draft boards keep the code private',
+    notes: [
+      { tag: 'FIX', text: 'A draft board saved by an earlier version no longer shows the league code in its header: it reads "League draft" and stays unlocked. Typing the code again keeps every pick.' },
+    ],
+  },
+  {
     version: '1.22.0', date: '2026-12-12', title: 'Saved progress is kept safe',
     notes: [
       { tag: 'IMPROVED', text: 'The league code is no longer stored in the site\'s files: only a scrambled check of it is, so the code can\'t be read from them. The same code still opens the board, in any capitals.' },
