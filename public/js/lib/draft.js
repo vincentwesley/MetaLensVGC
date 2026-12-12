@@ -5,6 +5,7 @@
 import { toID, legalPool, legalAbilities, STAPLES, blankSet, popularSet, exportTeam } from './teambuilder.js';
 import { TYPES, effectiveness } from './types.js';
 import { calcStat } from './stats.js';
+import { plural } from './plural.js';
 
 // League spellings that differ from Showdown names. Each is a known Showdown rename, listed so it can be checked.
 export const LEAGUE_ALIASES = {
@@ -396,7 +397,7 @@ export function showdownText(ix, list, f, teams) {
 export function rosterText(name, list, budget) {
   const spent = list.reduce((a, e) => a + e.points, 0);
   const lines = list.map((e) => `${e.label} (${e.points})`);
-  return `${name}: ${list.length} picks, ${spent}${budget ? ` of ${budget}` : ''} points\n${lines.join('\n')}\n`;
+  return `${name}: ${plural(list.length, 'pick')}, ${spent}${budget ? ` of ${budget}` : ''} points\n${lines.join('\n')}\n`;
 }
 
 /** Entries a player can still take right now, most used first (Best available). */

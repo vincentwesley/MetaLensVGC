@@ -539,6 +539,8 @@ These skills are available in every session. The user never types slash commands
   `entrySetUsage`). `fixUsageKeys(ix, f, teams)` remaps sheets naming a species that isn't legal, holding a stone with a
   single user of that base (Floette + Floettite -> Floette-Mega). Team card = `teamCardData` + `tools/draft-card.js`
   (canvas, text only: sprites are never copied into a file).
+- v1.18.1: count wording goes through `lib/plural.js#plural(n, one, many?)` ("1 plan", "2 plans"). `ui/sprites.js` retries a
+  failed remote sprite once after `RETRY_MS` (3 s) before the next fallback (the sprite host drops requests at times).
 
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

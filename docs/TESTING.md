@@ -533,6 +533,15 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   player unable to fill); 10 to 9 picks showed "0 slots left" with no warning; undo said "Undone" when nothing changed.
 - Timing (Node, 70 picks on the board): `statusOf` over all 365 entries 1.2 ms; coverage filters over the pool 5 ms warm.
 
+### v1.18.1 (Draft polish), 2026-12-12
+- Live smoke test of v1.18.0 at 1280 and 500 px: Teambuilder (format picker, add, fill, import, export), Draft (preset 365,
+  take / undo, budget bar, blocked variants, Mega stone lock, backup save / restore, coverage filters, team card, share link,
+  Plans), VGC and Showdown tabs: all pass.
+- Sprites: every one of the 365 league entries (371 keys, Mega formes included) resolves to a dex species with a gen5 sprite
+  (resolveEntries + dex.json). Sneasler's placeholder came from play.pokemonshowdown.com dropping requests (it answered 521
+  during the check), not from a mapping; `ui/sprites.js` now retries a failed remote sprite once after 3 s.
+- Unit (`test/plural.test.js`): `plural` singular only at 1; `rosterText` says "1 pick".
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only
