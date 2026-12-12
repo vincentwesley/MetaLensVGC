@@ -265,6 +265,11 @@ Usage is always counted by `k` (so `Charizard-Mega-Y` and `Floette-Mega` are sep
 - Every ladder mon gains `teraTypes`: top 12 `"Tera Types"` as fractions of that mon's total (`{}` for Champions files).
 - `dex-natdex.json`: same shape as dex.json, built from the base (non-Champions) Showdown `Dex` for species/moves/items seen in the ND/NDD ladders. The app does not load it yet (`data.js` only reads `data/dex.json`); B3 should load it for showdown regs.
 
+## draft-league.json (v1.15.0)
+League preset for the Draft tab: `{ name, source, format: "M-D", budget: 95, roster: 10, entries: [[label, points], ...] }`.
+Labels are the league sheet's spellings ("Mega Charizard Y", "Tauros-Aqua"); `lib/draft.js#resolveEntries` maps them to
+Showdown names and reports anything it can't match. Points are whole numbers 1-20. Edit by hand when the league changes.
+
 ## teambuilder.json (v1.14.0, Teambuilder legal pools)
 Built by `node scripts/build-teambuilder.js <pokemon-showdown checkout> <commit> <date>` from Pokémon Showdown's data files
 (MIT), parsed as TypeScript literals by `scripts/lib/ts-data.js` (functions dropped, no Showdown code runs). Not built by

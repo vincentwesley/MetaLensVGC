@@ -15,7 +15,7 @@ export const DEFAULT_STATE = {
   theme: 'dark',
   anim: false,
   palette: 'grass',
-  tool: '', // '' = the dashboard; 'teambuilder' = the Teambuilder tool (header mode)
+  tool: '', // '' = the dashboard; 'teambuilder' | 'draft' = a header tool
 };
 
 // Showdown-ladder regulations (the "Showdown" mode); every other reg is VGC. Mirrors scripts/lib/regs.js.
@@ -75,7 +75,7 @@ const ENUMS = {
   skin: ['pro', 'retro', 'glass', 'paper', 'terminal', 'soft'],
   theme: ['dark', 'light', 'auto'],
   palette: ['grass', 'ghost', 'water', 'fire', 'fairy', 'electric', 'steel'],
-  tool: ['', 'teambuilder'],
+  tool: ['', 'teambuilder', 'draft'],
 };
 const TIER_IDS = DEFAULT_STATE.tiers;
 export const MIN_N_MAX = 200;

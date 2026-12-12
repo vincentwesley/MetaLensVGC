@@ -507,7 +507,22 @@ These skills are available in every session. The user never types slash commands
   deep-dive drawer (`ctx.openDetails(name, reg)`). New slots start on the most-used ability. Sheets have no Stat Points or
   natures, so "Fill popular set" leaves those to the user and says so.
 
-## Progress notes (every session)
+## v1.15.0: Draft tab (header tool, 2026-12-12)
+- Fourth header button **Draft** (`state.tool = 'draft'`), `js/tools/draft.js` + `css/draft.css`, logic in `lib/draft.js` (pure, tested in
+  `test/draft.test.js`). Reg M-D only. League preset `public/data/draft-league.json` (Vin's league sheet: 365 entries, 1-20 points,
+  budget 95, roster 10; SCHEMA.md). Entries resolve to Showdown data by fixed rules: exact name, "Mega X [Y]" -> `X-Mega[-Y]`,
+  per-forme Megas (Mega Tatsugiri / Mega Meowstic = any forme's Mega), `LEAGUE_ALIASES` (Tauros-Aqua/-Blaze/-Paldea). Never fuzzy:
+  unmatched names are listed in the UI. Mega entries carry the Mega's types / stats / ability for all analysis.
+- League rules: one variant per base species per player (`group` = data `base` || name; "Blocked for you" + reason, also for plans
+  and giving to others); a Mega entry holds its stone, a base entry can't (Teambuilder sets get `lock` / `ban`, item list narrowed,
+  `checkSet` warns). Budget planner: max next pick = left - (slotsLeft - 1).
+- Board in localStorage `metalens.draft.v1` (players, me, picks, history, plans). Share = `?board=<base64url JSON>` read-only snapshot,
+  validated by `decodeBoard` (unknown entries dropped). "Send to Teambuilder" writes a box into `metalens.teambuilder.v1` and the
+  Teambuilder re-reads its library on `show()`.
+- Synergy (`SYNERGY_RULES`): weather / terrain setters by ability only; abusers by ability or signature move; Trick Room / Tailwind
+  by base stats; setup support (Intimidate, Follow Me, Rage Powder, Fake Out) -> setup movers with base Atk or SpA 100+. Reasons quote
+  the data's ability / move text. Partners = real co-usage by display key `k` from Reg M-D sheets.
+
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:
 

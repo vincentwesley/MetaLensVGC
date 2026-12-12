@@ -19,6 +19,8 @@ export function loadManifest() { return fetchJSON('data/manifest.json'); }
 export function loadDex() { return fetchJSON('data/dex.json'); }
 /** Teambuilder legal data per format (scripts/build-teambuilder.js, from Pokémon Showdown's data). */
 export function loadTeambuilder() { return fetchJSON('data/teambuilder.json'); }
+/** League preset for the Draft tab (draft-league.json). */
+export function loadDraftLeague() { return fetchJSON('data/draft-league.json'); }
 /** Base-game dex for the Showdown family (dex-natdex.json); the Champions one is data/dex.json. */
 export function loadDexFile(family) { return fetchJSON(`data/dex-${family}.json`); }
 export function loadTeamsFile(reg) { return fetchJSON(`data/teams-${reg}.json`); }
