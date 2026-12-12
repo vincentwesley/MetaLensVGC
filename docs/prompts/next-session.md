@@ -1,9 +1,9 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-12
-- This session: v1.20.0 and v1.20.1 (code gate, league code kept off the page) live. v1.21.0: draft board boxes show each pick's sprite and typing; Pokémon names in the draft list, player boxes, wishlist and Compare open the deep dive; the deep dive's Moves card has a folded "Full movepool" (learnsets file, A-Z with type); your picks stay in view (`.dr-mybar`) above All teams, Plans and Wishlist.
+- This session: v1.21.0 (pick sprites, names open details, full movepool, picks bar) live. v1.22.0: league-templates.json holds only a PBKDF2-SHA-256 hash of the code (`leagueCodeHash`, async `findTemplate`, `templateById`; boards keep `league.id`, old saves with `league.code` are switched over on load); `migrateDraft` parks unknown picks / plan ids / wishes / notes in `st.parked` and restores them, and the Teambuilder parks docs of a dropped format in `lib.parked`; a test pins the storage keys.
 - Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
-- Waiting on Vin: nothing. (Note: the code still sits in public/data/league-templates.json, which anyone can open; storing only a hash of it would hide it there too.)
+- Waiting on Vin: nothing. (The old plain code is still in the public repo's git history; a new code would need only a new hash in league-templates.json.)
 
 ## Handover: v1.20.0 (2026-12-12, in review)
 Branch `claude/draft-code-gate` from the merged v1.19.0, PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (production). Preview: https://claude-draft-code-gate.metalensvgc.pages.dev. Merge only on Vin's yes. What changed: see CLAUDE.md "v1.20.0" bullet and the changelog.
@@ -14,7 +14,7 @@ Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagam
 ### Done (committed, unit tests pass: `node --test test/draft.test.js test/pokelist.test.js test/persist.test.js test/filter-suggest.test.js test/changelog.test.js test/teambuilder.test.js`)
 - One tool: the Draft header button is gone (`ui/modeswitch.js`), `tools/draft.js` deleted, draft mode is a layer in `tools/teambuilder.js` built by `tools/tb-draft.js` (`createDraft(ctx, host)`). `#tool=draft` links land in the Teambuilder with draft mode on (`main.js` `ctx.consumeDraftLink`). Saved `metalens.draft.v1` boards migrate via `lib/draft.js#migrateDraft` (tested).
 - Showdown-style list `lib/pokelist.js` (rows, filters, sort, usage / point sections, suggestion groups) + `ui/chipsearch.js` (search bar, suggestions become filter tags, Backspace removes the last). Sortable headers: name, types, abilities, each stat, BST, use, pts. Hidden ability column. Draft sorts: Points / Usage / A–Z; Show: All / Not taken / Open to me.
-- League code SMUDLS3 (case-insensitive, SMUDL invalid): `public/data/league-templates.json`, `findTemplate`, `boardFromTemplate` (14 players in roster order), unknown-code error, confirm before replacing a board with picks, then "Who are you?".
+- League code (case-insensitive; the files hold only its hash, Vin has the code): `public/data/league-templates.json`, `findTemplate`, `boardFromTemplate` (14 players in roster order), unknown-code error, confirm before replacing a board with picks, then "Who are you?".
 - Pick ▾ per row (`ui/menu.js`): players with you first, blocked / can't afford disabled with the reason; picked rows show "Name ▾" (change picker / unpick with confirm). Undo covers take / release / move / board changes.
 - Confirms (`ui/confirm.js`, Cancel focused): remove player (names pick count), clear board, league code / backup / shared board replace, unpick, delete plan, delete team (undo toast).
 - Persistence: `lib/persist.js` (safe read/write, versioned defaults, debounced saver) + `ui/page-leave.js` flush on pagehide / hidden. UI state saved too (tab, filters, sort, selected slot, focus field).
@@ -35,7 +35,7 @@ Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagam
 - More intuitive, less awkward; phone first; friction list + before/after screenshots; no features removed, no data changes.
 - Teambuilder at least as convenient as Pokémon Showdown's and easier to read: chip filters, sortable columns, one compact row per Pokémon (sprite, name, type badges, abilities, hidden ability column, labelled stats, BST greyed), section headers, search-as-you-type editor with Enter to the next field, legal-only lists with usage %.
 - Search bar like Showdown's / our VGC Pokédex: suggestions for ability, move, type, Pokémon become tags.
-- League templates: code SMUDLS3 (not SMUDL) loads the league with the 14 players from the Rosters tab: Karyl, Woody, Nanda, Jasper, Joshua, Chester, Xin Liang, Reuben, Jeron, Wai Chun, Darren, Russell, Vincent, Jordan.
+- League templates: the league code loads the league with the 14 players from the Rosters tab: Karyl, Woody, Nanda, Jasper, Joshua, Chester, Xin Liang, Reuben, Jeron, Wai Chun, Darren, Russell, Vincent, Jordan.
 - "Are you sure?" on Remove player (and other destructive actions), undo still works.
 - Players card was stuck hovering: fixed. Merge Teambuilder and Draft: sort by draft points, usage or A–Z; the code unlocks draft mode in the Teambuilder.
 - Pick button opens a dropdown of names (me first) to choose who is picking.

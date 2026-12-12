@@ -7,7 +7,7 @@ import {
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
   fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
-  findTemplate, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
+  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
 
@@ -384,26 +384,74 @@ test('next-pick limit counts the cheapest entries still open, not 1 point a slot
 });
 
 const tpl = JSON.parse(readFileSync(new URL('../public/data/league-templates.json', import.meta.url)));
-const SMUDLS3 = ['Karyl', 'Woody', 'Nanda', 'Jasper', 'Joshua', 'Chester', 'Xin Liang', 'Reuben', 'Jeron', 'Wai Chun', 'Darren', 'Russell', 'Vincent', 'Jordan'];
+const LEAGUE = ['Karyl', 'Woody', 'Nanda', 'Jasper', 'Joshua', 'Chester', 'Xin Liang', 'Reuben', 'Jeron', 'Wai Chun', 'Darren', 'Russell', 'Vincent', 'Jordan'];
 
-test('league code SMUDLS3: case and spaces ignored, SMUDL and unknown codes are not valid', () => {
-  for (const c of ['SMUDLS3', 'smudls3', ' SmUdLs3 ', 'SMUD LS3']) assert.equal(findTemplate(tpl, c)?.code, 'SMUDLS3', c);
-  for (const c of ['SMUDL', 'smudl', 'SMUDLS', 'SMUDLS33', '', null, undefined]) assert.equal(findTemplate(tpl, c), null, String(c));
-  assert.equal(findTemplate(null, 'SMUDLS3'), null);
-  const t = findTemplate(tpl, 'smudls3');
+test('league templates hold only a hash of each code, never the code', () => {
+  for (const t of tpl.templates) {
+    assert.match(t.hash, /^[0-9a-f]{64}$/);
+    assert.equal('code' in t, false);
+    assert.ok(t.id);
+  }
+});
+
+test('findTemplate: matches by hash, case and spaces ignored, other codes are not valid', async () => {
+  const kdf = { salt: 'test', iterations: 1000 };
+  const h = await leagueCodeHash('Ab C1', kdf);
+  assert.equal(h, await leagueCodeHash('abc1', kdf));
+  assert.notEqual(h, await leagueCodeHash('ABC', kdf));
+  assert.equal(await leagueCodeHash('', kdf), null);
+  const real = await leagueCodeHash('TESTCODE9');
+  const file = { templates: [{ id: 'x', hash: real, name: 'T', players: ['A'] }] };
+  for (const c of ['TESTCODE9', 'testcode9', ' TestCode9 ', 'TEST CODE9']) assert.equal((await findTemplate(file, c))?.id, 'x', c);
+  for (const c of ['TESTCODE', 'TESTCODE99', '', null, undefined]) assert.equal(await findTemplate(file, c), null, String(c));
+  assert.equal(await findTemplate(null, 'TESTCODE9'), null);
+  assert.equal(templateById(file, 'x').name, 'T');
+  assert.equal(templateById(file, 'nope'), null);
+});
+
+test('the league template: Reg M-D, the league budget and roster', () => {
+  const t = templateById(tpl, 'league-1');
   assert.equal(t.format, 'M-D');
   assert.equal(t.budget, lg.budget);
   assert.equal(t.roster, lg.roster);
 });
 
-test('boardFromTemplate: the 14 SMUDLS3 players in roster order, no picks, nobody chosen as me', () => {
-  const b = boardFromTemplate(findTemplate(tpl, 'SMUDLS3'), (i) => `p${i + 1}`);
-  assert.deepEqual(b.players.map((p) => p.name), SMUDLS3);
+test('boardFromTemplate: the 14 league players in roster order, no picks, nobody chosen as me', () => {
+  const b = boardFromTemplate(templateById(tpl, 'league-1'), (i) => `p${i + 1}`);
+  assert.deepEqual(b.players.map((p) => p.name), LEAGUE);
   assert.equal(new Set(b.players.map((p) => p.id)).size, 14);
   assert.deepEqual(b.picks, []);
   assert.equal(b.me, '');
   assert.equal(b.budget, 95);
   assert.equal(b.roster, 10);
+});
+
+test('migrateDraft never loses saved progress: unknown entries are parked and come back with their entry', () => {
+  const ids = (() => { let n = 0; return () => `id${++n}`; })();
+  const save = {
+    v: 1, enabled: true, league: { id: 'league-1', name: 'League draft' },
+    board: { players: [{ id: 'p1', name: 'Me' }, { id: 'p2', name: 'Sam' }], me: 'p1', roster: 10, budget: 95,
+      picks: [{ e: 'incineroar', p: 'p1' }, { e: 'gone', p: 'p2' }] },
+    plans: [{ id: 'x', name: 'Plan A', ids: ['rillaboom', 'gone'] }], activePlan: 'x',
+    wishlist: ['kingambit', 'gone'], notes: { kingambit: { text: 'hi' }, gone: { text: 'x' } },
+  };
+  const m = migrateDraft(save, lg, E, ids);
+  assert.deepEqual(m.board.picks, [{ e: 'incineroar', p: 'p1' }]);
+  assert.deepEqual(m.parked, { picks: [{ e: 'gone', p: 'p2' }], plans: { x: ['gone'] }, wishlist: ['gone'], notes: { gone: { text: 'x' } } });
+  assert.deepEqual(m.league, save.league);
+  // saved again and read by a version that knows the entry: everything is back where it was
+  const back = migrateDraft(JSON.parse(JSON.stringify(m)), lg, new Map([...E, ['gone', { id: 'gone' }]]), ids);
+  assert.deepEqual(back.board.picks, save.board.picks);
+  assert.deepEqual(back.plans[0].ids, ['rillaboom', 'gone']);
+  assert.deepEqual(back.wishlist, ['kingambit', 'gone']);
+  assert.deepEqual(Object.keys(back.notes).sort(), ['gone', 'kingambit']);
+  assert.equal('parked' in back, false);
+});
+
+test('saved progress keeps its storage keys (changing one would look like lost progress)', () => {
+  const src = (f) => readFileSync(new URL(`../public/js/${f}`, import.meta.url), 'utf8');
+  assert.match(src('tools/tb-draft.js'), /DRAFT_KEY = 'metalens\.draft\.v1'/);
+  assert.match(src('tools/teambuilder.js'), /STORE_KEY = 'metalens\.teambuilder\.v1'/);
 });
 
 test('removePlayer: their picks go back to the pool, me is cleared when it was them', () => {
@@ -418,7 +466,7 @@ test('removePlayer: their picks go back to the pool, me is cleared when it was t
   assert.equal(removePlayer(board, 'a').board.me, 'b');
 });
 
-test('migrateDraft: v1.18 saves keep every pick, plan, wish and note; draft mode turns on; junk is dropped', () => {
+test('migrateDraft: v1.18 saves keep every pick, plan, wish and note; draft mode turns on; unknown entries are parked', () => {
   const ids = (() => { let n = 0; return () => `id${++n}`; })();
   const fresh = migrateDraft(null, lg, E, ids);
   assert.equal(fresh.enabled, false);
@@ -449,5 +497,5 @@ test('migrateDraft: v1.18 saves keep every pick, plan, wish and note; draft mode
   assert.deepEqual(again.ui.chips, [{ kind: 'type', value: 'Fire' }]);
   // a one-player board with no picks (never used) stays off
   assert.equal(migrateDraft({ v: 1, board: { players: [{ id: 'p1', name: 'Me' }], picks: [] } }, lg, E, ids).enabled, false);
-  assert.deepEqual(Object.keys(draftDefaults(lg, ids)).sort(), Object.keys(m).sort());
+  assert.deepEqual(Object.keys(draftDefaults(lg, ids)).sort(), Object.keys(m).filter((k) => k !== 'parked').sort());
 });

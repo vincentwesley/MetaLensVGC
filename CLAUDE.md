@@ -547,7 +547,7 @@ These skills are available in every session. The user never types slash commands
   sits first in the picked menu), confirms (`ui/confirm.js`, Cancel focused) and the My picks / Board / Plans / Wishlist tabs.
   List = `lib/pokelist.js` + `ui/chipsearch.js` (suggestions become filter tags, Backspace removes the last); container query
   `pl` switches rows to aligned sortable columns at 720px (draft rows use tighter minimums so they fit beside Pick).
-  League codes: `public/data/league-templates.json` (SMUDLS3, case-insensitive) -> `boardFromTemplate`. Saving:
+  League codes: `public/data/league-templates.json` (only a PBKDF2 hash of each code, `findTemplate` is async, case-insensitive; boards keep `league.id`, never the code) -> `boardFromTemplate`. Saving:
   `lib/persist.js` + `ui/page-leave.js` (flush on pagehide / hidden; UI state too). In draft mode the bar hides the team fields
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.

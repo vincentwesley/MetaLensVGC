@@ -1,5 +1,5 @@
 // Draft mode of the Teambuilder (v1.19.0): a points draft board for Reg M-D layered on the Teambuilder's Pokémon
-// list. Off by default and locked: only a league code (league-templates.json, any capitals) unlocks it.
+// list. Off by default and locked: only a league code (any capitals; league-templates.json holds only its hash) unlocks it.
 // One board per browser (localStorage metalens.draft.v1), saved on every change and on leaving the page; nothing
 // leaves the device except a read-only snapshot link or a backup file the user chooses to make. Rules and analysis:
 // lib/draft.js. The Teambuilder (tools/teambuilder.js) owns the list and the layout; this module gives it the
@@ -11,7 +11,7 @@ import {
   typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
   wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder, blockReason,
   fixUsageKeys, backupOf, readBackup, hitsType, answers, entrySetUsage, teamCardData,
-  findTemplate, boardFromTemplate, removePlayer, migrateDraft, HISTORY_MAX,
+  findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, HISTORY_MAX,
 } from '../lib/draft.js';
 import { readJSON, writeJSON, makeSaver } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
@@ -73,6 +73,7 @@ export function createDraft(ctx, host) {
     ({ entries, unmatched, illegal } = resolveEntries(ix, lg.entries, f));
     byId = new Map(entries.map((e) => [e.id, e]));
     st = migrateDraft(readJSON(localStorage, DRAFT_KEY), preset, byId, uid);
+    forgetSavedCode();
     const q = new URLSearchParams(location.search).get('board');
     if (q) {
       shared = decodeBoard(q, byId);
@@ -88,10 +89,23 @@ export function createDraft(ctx, host) {
     window.addEventListener('storage', (ev) => {
       if (ev.key !== DRAFT_KEY || !ev.newValue) return;
       st = migrateDraft(readJSON(localStorage, DRAFT_KEY), preset, byId, uid);
+      forgetSavedCode();
       host.refresh();
       toast('The draft board was updated in another tab.');
     });
   });
+
+  /** Boards saved before v1.22.0 kept the typed league code: keep the board unlocked, swap the code for the league's id. */
+  function forgetSavedCode() {
+    const lg = st?.league;
+    if (!lg || typeof lg.code !== 'string') return;
+    const code = lg.code;
+    st.league = { id: lg.id ?? null, name: lg.name || 'League draft' };
+    save();
+    findTemplate(templates, code).then((tpl) => {
+      if (tpl && st.league && !st.league.id) { st.league = { id: tpl.id, name: tpl.name }; save(); }
+    }).catch(() => {});
+  }
 
   // ---- state helpers -------------------------------------------------------------------------------------------
   const board = () => shared || st.board;
@@ -366,7 +380,7 @@ export function createDraft(ctx, host) {
     const b = st.board;
     const top = el('div', 'dr-strip__row');
     // Name from the current template (boards saved by 1.19/1.20 stored the old name, which was the code itself).
-    const title = el('span', 'dr-strip__title', st.league ? (findTemplate(templates, st.league.code)?.name || 'League draft') : 'Draft board');
+    const title = el('span', 'dr-strip__title', st.league ? (templateById(templates, st.league.id)?.name || st.league.name || 'League draft') : 'Draft board');
     top.appendChild(title);
     // One obvious control for "who am I": a button that opens the name grid (no dropdown to hunt through).
     const meName = b.me ? playerName(b.me) : '';
@@ -959,7 +973,9 @@ export function createDraft(ctx, host) {
     inp.addEventListener('input', () => { msg.textContent = ''; msg.className = 'dr-code__msg'; });
     row.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const tpl = findTemplate(templates, inp.value);
+      go.disabled = true;
+      const tpl = await findTemplate(templates, inp.value).catch(() => null);
+      go.disabled = false;
       if (!tpl) {
         msg.textContent = inp.value.trim() ? 'That code isn\'t right. Check it with your league and try again.' : 'Type your league code first.';
         msg.className = 'dr-code__msg tb-bad';
@@ -967,13 +983,13 @@ export function createDraft(ctx, host) {
         inp.select();
         return;
       }
-      const same = st.league && st.league.code === tpl.code;
+      const same = Boolean(st.league?.id) && st.league.id === tpl.id;
       if (same) { host.joined?.(); st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
       const hasStuff = st.board.picks.length > 0;
       if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
       const next = boardFromTemplate(tpl, () => uid());
       st.enabled = true;
-      st.league = { code: tpl.code, name: tpl.name };
+      st.league = { id: tpl.id, name: tpl.name };
       if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
       else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
       host.joined?.();

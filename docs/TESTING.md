@@ -637,7 +637,7 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 ### v1.19.0 (Teambuilder + Draft in one tool), 2026-12-12
 - Unit: draft, pokelist, persist, filter-suggest, changelog, teambuilder suites green (55 after the tidy pass). Full `node --test`
   in a cloud session without node_modules: 493 pass, 7 fail, all "Cannot find package 'pokemon-showdown'" (data-build tests).
-- Preview (remote browser, 500px and 1280px, real reloads): SMUDLS3 typed lower-case loads 14 players in order, Who are you,
+- Preview (remote browser, 500px and 1280px, real reloads): the league code typed lower-case loads 14 players in order, Who are you,
   95 points / 0 of 10 / 86 max next; Pick ▾ lists you first with points and slots; Mega Charizard Y picked -> Mega Charizard X
   and Charizard show "Blocked: you have Mega Charizard Y"; unpick asks first and the undo toast sits bottom-left clear of Pick;
   full reload keeps the board, who you are, the tab and the search. Desktop: rows spilled under Pick at 1280px (fixed with
@@ -670,3 +670,8 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   form (Mega entries open the Mega). The Teambuilder's normal list rows still add the Pokémon on click (the "i" button opens details).
 - Deep dive Moves card: "Full movepool (N)" `<details>` loads `learnsets-<family>.json` on first open; Mega keys fall back to the base form.
 - `.dr-mybar` (your picks, sm sprites, n/roster) sits in the flow at the top of the All teams, Plans and Wishlist panels; tapping a sprite opens details.
+
+## v1.22.0 (2026-12-12): league code hash, saved progress
+- Unit: templates hold only a 64-hex hash, no `code`; `findTemplate` by hash ignores case and spaces, rejects near misses;
+  `migrateDraft` parks picks / plan ids / wishes / notes of unknown entries and restores them; storage keys pinned.
+- Locally: the real code (any capitals, spaces) finds `league-1`; shorter and longer variants don't (about 40 ms each in Node).

@@ -635,13 +635,36 @@ export function teamCardData(name, list, budget) {
   return { name: String(name || 'My team').slice(0, 40), rows, spent: rows.reduce((a, r) => a + r.points, 0), budget, count: rows.length };
 }
 
-// ---------- league codes and saved state (v1.19.0) ----------
-/** A league template by its code (case and spaces ignored), or null. */
-export function findTemplate(file, code) {
-  const c = String(code ?? '').replace(/\s+/g, '').toUpperCase();
-  if (!c) return null;
-  return (Array.isArray(file?.templates) ? file.templates : []).find((t) => String(t.code).toUpperCase() === c) || null;
+// ---------- league codes and saved state (v1.19.0; codes hashed since v1.22.0) ----------
+// The site's files never hold a league code, only a slow salted hash of it (PBKDF2-SHA-256), so reading the files
+// does not reveal the code. A short code can still be guessed by trying many: the slow hash only makes that slower.
+export const LEAGUE_CODE_KDF = Object.freeze({ salt: 'metalens-vgc/league-code/v1', iterations: 300000 });
+
+/** A typed code the way it is compared: spaces dropped, capitals. */
+export const normCode = (code) => String(code ?? '').replace(/\s+/g, '').toUpperCase();
+
+/** The hash a template stores for a code (hex), or null for an empty code or no Web Crypto. */
+export async function leagueCodeHash(code, kdf = LEAGUE_CODE_KDF, subtle = globalThis.crypto?.subtle) {
+  const c = normCode(code);
+  if (!c || !subtle) return null;
+  const enc = new TextEncoder();
+  const key = await subtle.importKey('raw', enc.encode(c), 'PBKDF2', false, ['deriveBits']);
+  const bits = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: kdf.iterations, salt: enc.encode(kdf.salt) }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+const templateList = (file) => (Array.isArray(file?.templates) ? file.templates : []);
+
+/** The league template a typed code unlocks (case and spaces ignored), or null. Async: the code is hashed first. */
+export async function findTemplate(file, code) {
+  const list = templateList(file);
+  if (!list.length) return null;
+  const h = await leagueCodeHash(code);
+  return h ? list.find((t) => t.hash === h) || null : null;
+}
+
+/** A league template by its id (what a saved board keeps), or null. */
+export const templateById = (file, id) => (id ? templateList(file).find((t) => t.id === id) || null : null);
 
 /** A fresh board from a template: every player, no picks; `me` stays empty until the user says who they are. */
 export function boardFromTemplate(tpl, makeId) {
@@ -663,7 +686,7 @@ export const HISTORY_MAX = 200;
 export const draftDefaults = (preset, makeId) => ({
   v: 1,
   enabled: false,
-  league: null, // {code, name} of the template the board came from
+  league: null, // {id, name} of the template the board came from (never the code; saves before v1.22.0 had {code, name})
   board: { players: [{ id: 'p1', name: 'Me' }], me: 'p1', picks: [], roster: preset.roster, budget: preset.budget },
   history: [], plans: [{ id: makeId(), name: 'Plan A', ids: [] }], activePlan: null,
   howto: true, wishlist: [], notes: {}, order: { snake: true, offset: 0 },
@@ -679,15 +702,38 @@ export function migrateDraft(raw, preset, byId, makeId) {
   if (!raw || raw.v !== 1 || !Array.isArray(raw.board?.players) || !raw.board.players.length) return d;
   const st = { ...d, ...raw };
   st.board = { ...d.board, ...raw.board };
-  st.board.picks = (Array.isArray(st.board.picks) ? st.board.picks : []).filter((p) => byId.has(p.e));
+  // Nothing a user saved is thrown away when the league list changes: picks, plan entries, wishes and notes for
+  // entries this version doesn't know are parked in the save and come back if the entry returns.
+  const pk = raw.parked && typeof raw.parked === 'object' && !Array.isArray(raw.parked) ? raw.parked : {};
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const parked = { picks: [], plans: {}, wishlist: [], notes: {} };
+  const picks = [], taken = new Set();
+  for (const p of [...arr(st.board.picks), ...arr(pk.picks)]) {
+    if (!p || typeof p.e !== 'string' || taken.has(p.e)) continue;
+    taken.add(p.e);
+    (byId.has(p.e) ? picks : parked.picks).push(p);
+  }
+  st.board.picks = picks;
   if (st.board.me && !st.board.players.some((p) => p.id === st.board.me)) st.board.me = '';
   if (typeof raw.enabled !== 'boolean') st.enabled = st.board.picks.length > 0 || st.board.players.length > 1;
-  st.plans = (Array.isArray(st.plans) ? st.plans : []).map((p) => ({ ...p, ids: (p.ids || []).filter((id) => byId.has(id)) }));
+  const pkPlans = pk.plans && typeof pk.plans === 'object' ? pk.plans : {};
+  st.plans = arr(st.plans).map((p) => {
+    const all = [...new Set([...arr(p.ids), ...arr(pkPlans[p.id])])];
+    const gone = all.filter((id) => !byId.has(id));
+    if (gone.length) parked.plans[p.id] = gone;
+    return { ...p, ids: all.filter((id) => byId.has(id)) };
+  });
   if (!st.plans.length) st.plans = d.plans;
   if (!st.plans.some((p) => p.id === st.activePlan)) st.activePlan = st.plans[0].id;
-  st.wishlist = (Array.isArray(st.wishlist) ? st.wishlist : []).filter((id) => byId.has(id));
-  st.notes = st.notes && typeof st.notes === 'object' && !Array.isArray(st.notes) ? { ...st.notes } : {};
-  for (const id of Object.keys(st.notes)) if (!byId.has(id)) delete st.notes[id];
+  const wishes = [...new Set([...arr(st.wishlist), ...arr(pk.wishlist)])];
+  st.wishlist = wishes.filter((id) => byId.has(id));
+  parked.wishlist = wishes.filter((id) => !byId.has(id));
+  const notes = { ...(pk.notes && typeof pk.notes === 'object' ? pk.notes : {}),
+    ...(st.notes && typeof st.notes === 'object' && !Array.isArray(st.notes) ? st.notes : {}) };
+  st.notes = {};
+  for (const [id, n] of Object.entries(notes)) (byId.has(id) ? st.notes : parked.notes)[id] = n;
+  if (parked.picks.length || Object.keys(parked.plans).length || parked.wishlist.length || Object.keys(parked.notes).length) st.parked = parked;
+  else delete st.parked;
   st.order = { snake: st.order?.snake !== false, offset: Number(st.order?.offset) || 0 };
   st.history = (Array.isArray(st.history) ? st.history : []).slice(-HISTORY_MAX);
   const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
