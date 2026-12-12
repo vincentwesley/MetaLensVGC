@@ -8,7 +8,7 @@ export const CHANGELOG = [
       { tag: 'IMPROVED', text: 'On wider screens the Pok\u00e9mon list is on the left and the team, editor and draft panels on the right, like Pok\u00e9mon Showdown\'s teambuilder.' },
       { tag: 'IMPROVED', text: 'One header for the draft: the league, a "You: name" button, Undo and More. Your points left, picks and most you can spend next sit under it in three columns. The More menu is grouped (Your league, Save and share, Other), and the Board tab is now called All teams.' },
       { tag: 'NEW', text: 'Draft order: drag a player by the handle or tap the up and down arrows (More \u22ef \u2192 Draft order, or Change the order in All teams). One Undo puts the old order back.' },
-      { tag: 'IMPROVED', text: 'The Pok\u00e9mon list no longer shows a usage % column; the Usage sort still puts the most used first. BST stands out in gold.' },
+      { tag: 'IMPROVED', text: 'The Teambuilder no longer shows usage %: not in the Pok\u00e9mon list, the ability choices, or the item and move lists. They are still sorted most used first, and the Usage sort stays. BST stands out in gold.' },
     ],
   },
   {

@@ -41,8 +41,6 @@ const btn = (label, cls = 'tb-btn', title) => {
   return b;
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
-const pct = (x) => (x == null ? '' : x > 0 && x < 0.001 ? '<0.1%' : `${(x * 100).toFixed(1)}%`); // x = fraction
-const pctP = (x) => (x == null ? '' : x > 0 && x < 0.1 ? '<0.1%' : `${x.toFixed(1)}%`); // x = percent
 const phone = () => matchMedia('(max-width: 899px)').matches;
 
 function natureLabel(n) {
@@ -250,7 +248,7 @@ export function mountTeambuilder(root, ctx) {
   }
   function usageLine() {
     if (!usageNow) return 'Usage: no MetaLens tournament data for this regulation yet.';
-    return `Use = share of ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
+    return `Most used first, from ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
   }
 
   // ---- render --------------------------------------------------------------------------------------------------
@@ -527,7 +525,7 @@ export function mountTeambuilder(root, ctx) {
     for (const a of legalAbilities(s, f)) {
       const su = setsFor(s.name);
       const share = su?.abilities.get(a);
-      const o = el('option', null, share ? `${a} · ${pct(share)}` : a);
+      const o = el('option', null, a);
       o.value = a;
       abSel.appendChild(o);
     }
@@ -871,7 +869,7 @@ export function mountTeambuilder(root, ctx) {
   function renderItems(set, s) {
     const f = fmt();
     const su = setsFor(s.name);
-    listHead(`Items for ${s.name}`, su ? `% = share of ${su.n} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
+    listHead(`Items for ${s.name}`, su ? `Most used first, from ${su.n.toLocaleString('en-US')} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
     const body = el('div', 'card__body');
     list.appendChild(body);
     const q = searchBox('Search items…');
@@ -895,7 +893,7 @@ export function mountTeambuilder(root, ctx) {
         if (it.name === set.item) r.setAttribute('aria-current', 'true');
         const name = el('span', 'tb-irow__name', it.name);
         if (it.mega) name.appendChild(el('span', 'tb-badge', `Mega: ${it.mega[s.name]}`));
-        r.append(name, el('span', 'tb-irow__desc', it.desc || ''), el('span', 'tb-prow__use', pct(su?.items.get(it.name))));
+        r.append(name, el('span', 'tb-irow__desc', it.desc || ''));
         r.addEventListener('click', () => choose(it.name));
         rowsEl.appendChild(r);
       }
@@ -914,7 +912,7 @@ export function mountTeambuilder(root, ctx) {
   function renderMoves(set, s, slot) {
     const f = fmt();
     const su = setsFor(s.name);
-    listHead(`Moves ${s.name} can learn (slot ${slot + 1})`, su ? `% = share of ${su.n} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
+    listHead(`Moves ${s.name} can learn (slot ${slot + 1})`, su ? `Most used first, from ${su.n.toLocaleString('en-US')} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
     const body = el('div', 'card__body');
     list.appendChild(body);
     const q = searchBox('Search moves…');
@@ -923,7 +921,7 @@ export function mountTeambuilder(root, ctx) {
     body.appendChild(rowsEl);
     const moves = legalMoves(ix, s, f);
     const head = el('div', 'tb-mrow tb-mrow--head');
-    for (const h of ['Move', 'Type', 'Cat', 'Pow', 'Acc', 'PP', 'Use']) head.appendChild(el('span', null, h));
+    for (const h of ['Move', 'Type', 'Cat', 'Pow', 'Acc', 'PP']) head.appendChild(el('span', null, h));
     const draw = () => {
       const qq = toID(q.value);
       let rows = moves.filter((m) => !qq || toID(m.name).includes(qq) || toID(m.type) === qq);
@@ -939,7 +937,7 @@ export function mountTeambuilder(root, ctx) {
         const cat = el('span', `tb-cat tb-cat--${m.cat.toLowerCase()}`, m.cat === 'Physical' ? 'Phys' : m.cat === 'Special' ? 'Spec' : 'Status');
         r.append(name, typeCell(m.type), cat,
           el('span', 'num', m.bp ? String(m.bp) : '—'), el('span', 'num', m.acc == null ? '—' : `${m.acc}%`), el('span', 'num', String(m.pp)),
-          el('span', 'num tb-prow__use', pct(su?.moves.get(m.name))), el('span', 'tb-mrow__desc', `${m.prio ? `Priority ${m.prio > 0 ? '+' : ''}${m.prio}. ` : ''}${m.desc || ''}`));
+          el('span', 'tb-mrow__desc', `${m.prio ? `Priority ${m.prio > 0 ? '+' : ''}${m.prio}. ` : ''}${m.desc || ''}`));
         r.addEventListener('click', () => {
           const mv = [...set.moves];
           const existing = mv.indexOf(m.name);

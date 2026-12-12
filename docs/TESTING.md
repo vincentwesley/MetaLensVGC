@@ -655,5 +655,6 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - League list: 365 entries, no usage % column, gold BST, points and Pick per row.
 - 1280 px: league list on the left, Team and Set panels on the right.
 - Joining from the Team tab (More ⋯ > Use a different league code) lands on the league list (`host.joined`, 8ebe46a).
+- Set editor: abilities, items and moves show no usage %; still sorted most used first, header says "Most used first, from N Reg M-D tournament sheets".
 - Not checked in a browser yet: dragging a row in the order dialog (the ↑ ↓ buttons and the order logic are what was checked).
 - Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).
