@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { indexData } from '../public/js/lib/teambuilder.js';
 import {
   resolveEntries, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard, typeChart, gapCheck,
-  speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES,
+  speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
+  rosterText, bestAvailable,
 } from '../public/js/lib/draft.js';
 
 const tb = JSON.parse(readFileSync(new URL('../public/data/teambuilder.json', import.meta.url)));
@@ -66,6 +67,9 @@ test('league rules: one variant per species, other players unaffected, taken and
   assert.equal(statusOf(b, g('megacharizardy'), 'b', E).state, 'taken');
   assert.equal(statusOf(b, g('megacharizardy'), 'a', E).state, 'mine');
   assert.equal(blockReason([g('indeedeef')], g('indeedee')) !== null, true);
+  // Vin, 2026-12-12: "No u cant own 2 tauros": every Tauros breed shares one group
+  for (const t of ['taurosaqua', 'taurosblaze', 'taurospaldea']) assert.notEqual(blockReason([g('tauros')], g(t)), null);
+  assert.notEqual(blockReason([g('taurosaqua')], g('taurosblaze')), null);
   const rich = board(['incineroar', 'rillaboom', 'sneasler', 'megagengar'].map((e) => ({ e, p: 'a' })));
   // 80 spent, 15 left, 6 slots: the next pick can cost at most 10
   assert.equal(statusOf(rich, g('basculegion'), 'a', E).state, 'over');
@@ -124,4 +128,44 @@ test('synergy: weather setter to abuser both ways, with reasons from the data', 
   const back = synergy(ix, [g('venusaur')], [g('megacharizardy')], F);
   assert.equal(back[0].reasons.find((r) => r.rule.id === 'sun').role, 'setter');
   assert.ok(SYNERGY_RULES.length >= 10);
+});
+
+test('drafted sets: Mega stone locked, base stones banned, sheet sets by display key', () => {
+  const T = [
+    { mons: [{ s: 'Charizard', k: 'Charizard-Mega-Y', item: 'Charizardite Y', ability: 'Solar Power', moves: ['Heat Wave', 'Solar Beam', 'Protect', 'Weather Ball'] }] },
+    { mons: [{ s: 'Charizard', k: 'Charizard-Mega-Y', item: 'Charizardite Y', ability: 'Solar Power', moves: ['Heat Wave', 'Protect', 'Overheat', 'Solar Beam'] }] },
+    { mons: [{ s: 'Charizard', k: 'Charizard', item: 'Charizardite Y', ability: 'Blaze', moves: ['Heat Wave'] }] },
+  ];
+  const su = entrySetUsage(T, g('megacharizardy'));
+  assert.equal(su.n, 2);
+  assert.equal(su.abilities.get('Solar Power'), 1);
+  const y = draftSet(ix, g('megacharizardy'), F, T);
+  assert.equal(y.set.species, 'Charizard');
+  assert.equal(y.set.item, 'Charizardite Y');
+  assert.equal(y.set.lock, 'Charizardite Y');
+  assert.equal(y.set.ability, 'Solar Power');
+  assert.equal(y.set.moves.length, 4);
+  assert.ok(y.set.moves.includes('Heat Wave') && y.set.moves.includes('Protect'));
+  assert.equal(y.filled, true);
+  // the base entry's sheet holds a stone it can't hold in this league: never filled in
+  const base = draftSet(ix, g('charizard'), F, T);
+  assert.notEqual(base.set.item, 'Charizardite Y');
+  assert.ok(base.set.ban.includes('Charizardite Y'));
+  // no sheets: blank set, still with the league item rule
+  const none = draftSet(ix, g('megacharizardy'), F, []);
+  assert.equal(none.filled, false);
+  assert.equal(none.set.lock, 'Charizardite Y');
+  assert.deepEqual(none.set.moves, []);
+  const txt = showdownText(ix, [g('megacharizardy')], F, T);
+  assert.match(txt, /^Charizard @ Charizardite Y\nAbility: Solar Power\nLevel: 50\n/);
+});
+
+test('roster text and best available', () => {
+  assert.equal(rosterText('Vin', [g('megacharizardy'), g('incineroar')], 95), `Vin: 2 picks, ${g('megacharizardy').points + g('incineroar').points} of 95 points\nMega Charizard Y (${g('megacharizardy').points})\nIncineroar (${g('incineroar').points})\n`);
+  const byId = E;
+  const board = { players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], me: 'a', picks: [{ e: 'megacharizardy', p: 'a' }, { e: 'incineroar', p: 'b' }], roster: 10, budget: 95 };
+  const usage = new Map([['incineroar', { pct: 50 }], ['charizard', { pct: 40 }], ['rillaboom', { pct: 30 }], ['megacharizardx', { pct: 20 }]]);
+  const best = bestAvailable(R.entries, board, 'a', byId, usage, 3).map((e) => e.id);
+  assert.equal(best[0], 'rillaboom'); // Incineroar taken, both Charizard forms blocked for A
+  assert.ok(!best.includes('charizard') && !best.includes('megacharizardx') && !best.includes('incineroar'));
 });

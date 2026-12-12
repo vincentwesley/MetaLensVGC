@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.16.0', date: '2026-12-12', title: 'Draft extras',
+    notes: [
+      { tag: 'NEW', text: 'Send to Teambuilder now starts each pick on its most common Reg M-D set (ability, moves and, for non-Mega picks, item, read from the sheets of that exact form). Mega stones stay locked and a base Pok\u00e9mon is never given its stone; Stat Points and natures are left to you.' },
+      { tag: 'NEW', text: 'Best available for you (My team): the most used Pok\u00e9mon you can still take right now, not taken, not blocked and within budget.' },
+      { tag: 'NEW', text: 'Board: Scout any player (type chart, Lv50 speed tiers and roles of their picks), Copy roster (picks with points, for chat) and Copy Showdown text (most common sets). The same copy buttons are on My team.' },
+    ],
+  },
+  {
     version: '1.15.0', date: '2026-12-12', title: 'Draft board',
     notes: [
       { tag: 'NEW', text: 'Draft tab (header: VGC | Showdown | Teambuilder | Draft): a points draft board for Reg M-D with the league\u2019s 365-entry list, a 95-point budget and 10 picks (9 with one tap). Take a Pok\u00e9mon for yourself or give it to another player; taken ones grey out with the owner\u2019s name, with Undo and a pick history. The budget bar shows points and slots left and the most your next pick can cost while still filling the roster.' },

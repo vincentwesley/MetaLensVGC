@@ -509,6 +509,15 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   Tailwind with quoted text); Send to Teambuilder opens a "Draft: Me" box with Charizardite Y locked. Fixed after the look:
   sticky budget bar was see-through (now solid, shorter on phones); 0-usage rows said "0.0% of teams".
 
+### v1.16.0 (Draft extras), 2026-12-12
+- Vin confirmed the mappings: Mega Tatsugiri / Mega Meowstic apply to every forme; the Tauros breeds are separate entries
+  but one Tauros per player (all share the group "Tauros"; unit-tested).
+- Unit (`test/draft.test.js`, 11): `draftSet` (Mega stone locked, base entry never gets a banned stone, sheet sets by the
+  entry's own display keys, no-sheet case), Showdown text, roster text, `bestAvailable` (skips taken and blocked).
+- Browser (Cloudflare preview, 500 px): after Take Mega Charizard Y, My team shows Send to Teambuilder, Copy roster and Copy
+  Showdown text (toast "Showdown text copied ...") and "Best available for you" (Rillaboom 64.4%, Heatran, Sneasler, ...;
+  Charizard forms left out); Board card has Scout, whose dialog shows type chart, speed and roles. Fixed: "1 picks".
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only
