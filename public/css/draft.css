@@ -161,3 +161,4 @@
 .dr-order .tb-btn { min-height: 32px; }
 .dr-order__cur { color: var(--accent); font-weight: 600; }
 .dr-upnext { font-size: var(--fs-small); }
+.dr-tagsin { width: 100%; box-sizing: border-box; }
