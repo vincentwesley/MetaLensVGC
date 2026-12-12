@@ -531,6 +531,14 @@ These skills are available in every session. The user never types slash commands
   `compareRows` (up to 4, selection not saved); notes `{text, tags}` per entry (`parseTags`, `allTags`, `noteMatches`; tag
   filter + search); draft order from `draftOrder(players, roster, snake)`, current pick = picks on the board + `order.offset`.
   "Bargains (a guide)" = usage / points. Pure helpers in lib/draft.js, tested in test/draft.test.js.
+- v1.18.0 draft day: `budgetOf().maxNext` = left minus `fillCost` (cheapest entries still open to that player for the other
+  slots; falls back to 1 a slot only when the pool can't fill them), `statusOf` uses the same with the entry left out;
+  `over` = picks past the roster size. Backup file = `backupOf` / `readBackup` (kind `metalens-draft-backup`, v 1; validated
+  like decodeBoard, unknowns dropped and counted, history not kept). Coverage: `superEffective` / `hitsType` / `answers`
+  (move type vs defender types, damaging moves with bp > 0 only, only-ability immunities; sheet moves named first via
+  `entrySetUsage`). `fixUsageKeys(ix, f, teams)` remaps sheets naming a species that isn't legal, holding a stone with a
+  single user of that base (Floette + Floettite -> Floette-Mega). Team card = `teamCardData` + `tools/draft-card.js`
+  (canvas, text only: sprites are never copied into a file).
 
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

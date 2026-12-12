@@ -308,6 +308,7 @@ export function mountDraft(root, ctx) {
         w.appendChild(tk);
         info.appendChild(w);
       } else if (st.wishlist.length) info.appendChild(el('p', 'dr-nextwish tb-muted', 'Nothing on your wishlist is still open to you.'));
+      const bud = budgetOf(b, me(), byId);
       if (bud.over) info.appendChild(el('p', 'tb-bad dr-small', `You have ${bud.count} picks but the roster is now ${b.roster}. Release ${bud.over} to fit, or switch back to ${bud.count} picks.`));
       if (info.children.length) bar.appendChild(info);
       const acts = barActs;
@@ -391,6 +392,24 @@ export function mountDraft(root, ctx) {
     }
     head.appendChild(hide);
     pool.appendChild(head);
+    // Coverage filters: "super effective vs a type" and "answers a Pokémon", from real movepools and types.
+    const cov = el('div', 'dr-pool__head dr-cov');
+    const hitSel = el('select', 'tb-select');
+    hitSel.setAttribute('aria-label', 'Has a move super effective vs');
+    hitSel.appendChild(Object.assign(el('option', null, 'Super effective vs…'), { value: '' }));
+    for (const t of Object.keys(TYPE_COLORS)) hitSel.appendChild(Object.assign(el('option', null, `Super effective vs ${t}`), { value: t }));
+    hitSel.value = hitType;
+    const ans = el('input', 'tb-input dr-ans');
+    ans.type = 'search';
+    ans.placeholder = 'Answers… (a Pokémon)';
+    ans.setAttribute('aria-label', 'Answers this Pokémon: resists its STAB types or hits it super effectively');
+    ans.setAttribute('list', 'dr-ans-list');
+    ans.value = byId.get(answerOf)?.label || '';
+    const dl = el('datalist');
+    dl.id = 'dr-ans-list';
+    for (const e of [...entries].sort((a, b) => a.label.localeCompare(b.label))) dl.appendChild(Object.assign(el('option'), { value: e.label }));
+    cov.append(hitSel, ans, dl);
+    pool.appendChild(cov);
     if (cmp.length) {
       const cb = el('div', 'tb-row dr-cmpbar');
       cb.append(el('span', 'dr-small', `Compare: ${cmp.map((id) => byId.get(id).label).join(', ')}`));
@@ -417,13 +436,30 @@ export function mountDraft(root, ctx) {
         && (!typeFilter || e.types.includes(typeFilter))
         && (!tagFilter || (notes[e.id]?.tags || []).includes(tagFilter)));
       if (st.hideTaken) rows = rows.filter((e) => !ownerOf(board(), e.id) || ownerOf(board(), e.id) === me());
+      const reasons = new Map();
+      const target = byId.get(answerOf);
+      let both = 0;
+      if (hitType || target) {
+        rows = rows.filter((e) => {
+          const why = [];
+          if (hitType) { const h = hitsType(ix, e, f, hitType, usedOf(e)); if (!h) return false; why.push(h.reason); }
+          if (target) {
+            const a = answers(ix, e, target, f, usedOf(e));
+            if (!a) return false;
+            if (a.resists && a.hit) both++;
+            why.push(a.reason);
+          }
+          reasons.set(e.id, why.join(' · '));
+          return true;
+        });
+      }
       const u = (e) => usePct(e) || 0;
       if (st.sort === 'usage') rows.sort((a, b) => u(b) - u(a) || b.points - a.points);
       else if (st.sort === 'value') rows.sort((a, b) => u(b) / b.points - u(a) / a.points || a.points - b.points);
       else if (st.sort === 'az') rows.sort((a, b) => a.label.localeCompare(b.label));
       else rows.sort((a, b) => b.points - a.points || u(b) - u(a) || a.label.localeCompare(b.label));
       const open = rows.filter((e) => !ownerOf(board(), e.id)).length;
-      count.textContent = `${rows.length} shown · ${open} still available`;
+      count.textContent = `${rows.length} shown · ${open} still available${target ? ` · ${both} both resist ${target.label}'s STAB types and hit it super effectively` : ''}`;
       hint.hidden = st.sort !== 'value';
       hint.textContent = st.sort === 'value' ? `A guide only: share of Reg M-D tournament teams divided by points. It ignores roles, sets and your own team${teams.length ? '' : ' (usage is still loading)'}.` : '';
       let tier = null;
@@ -434,10 +470,19 @@ export function mountDraft(root, ctx) {
           h.setAttribute('role', 'presentation');
           list.appendChild(h);
         }
-        list.appendChild(poolRow(e));
+        list.appendChild(poolRow(e, { reason: reasons.get(e.id) || '' }));
       }
-      if (!rows.length) list.appendChild(el('p', 'tb-empty', 'Nothing matches. Clear the search or type filter.'));
+      if (!rows.length) list.appendChild(el('p', 'tb-empty', 'Nothing matches. Clear the search or a filter.'));
     };
+    hitSel.addEventListener('change', () => { hitType = hitSel.value; draw(); });
+    const pickAnswer = () => {
+      const v = toID(ans.value);
+      const e = v ? entries.find((x) => toID(x.label) === v || x.id === v) : null;
+      if (!v) { if (answerOf) { answerOf = ''; draw(); } return; }
+      if (e && e.id !== answerOf) { answerOf = e.id; draw(); }
+    };
+    ans.addEventListener('input', pickAnswer);
+    ans.addEventListener('change', pickAnswer);
     search.addEventListener('input', () => { query = search.value; draw(); });
     typeSel.addEventListener('change', () => { typeFilter = typeSel.value; draw(); });
     tagSel?.addEventListener('change', () => { tagFilter = tagSel.value; draw(); });
@@ -632,8 +677,81 @@ export function mountDraft(root, ctx) {
     sd.addEventListener('click', async () => {
       toast((await copyText(showdownText(ix, list, f, teams))) ? 'Showdown text copied: most common item, ability and moves from Reg M-D sheets. Add Stat Points and natures yourself.' : 'Copy failed.', { duration: 6000 });
     });
-    wrap.append(roster, sd);
+    const card = btn('Team card', 'tb-btn', 'A picture of these picks to post in the group chat');
+    card.textContent = 'Team card';
+    card.addEventListener('click', () => openTeamCard(name, list));
+    wrap.append(roster, sd, card);
     return wrap;
+  }
+
+  // Team card: a PNG of a roster (names, types, points, total). Text only: Pokémon sprites belong to their owners
+  // and are only shown from Showdown's server, never copied into a file.
+  function openTeamCard(name, list) {
+    openDialog(`Team card · ${name}`, (body) => {
+      const data = teamCardData(name, list, board().budget);
+      const cs = getComputedStyle(document.documentElement);
+      const canvas = drawTeamCard(data, (v, d) => cs.getPropertyValue(v).trim() || d, TYPE_COLORS, getComputedStyle(document.body).fontFamily);
+      const url = canvas.toDataURL('image/png');
+      const img = el('img', 'dr-cardimg');
+      img.src = url;
+      img.alt = `Team card: ${data.rows.map((r) => `${r.label} (${r.points})`).join(', ')}; ${data.spent} of ${data.budget} points`;
+      const file = `${toID(name) || 'team'}-draft.png`;
+      const row = el('div', 'tb-row');
+      const dl = btn('Download PNG', 'tb-btn tb-btn--primary');
+      dl.addEventListener('click', () => { const a = el('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); });
+      row.appendChild(dl);
+      if (navigator.canShare) {
+        canvas.toBlob((blob) => {
+          const f2 = blob && new File([blob], file, { type: 'image/png' });
+          if (!f2 || !navigator.canShare({ files: [f2] })) return;
+          const sh = btn('Share', 'tb-btn');
+          sh.addEventListener('click', () => navigator.share({ files: [f2], title: `${name}'s draft` }).catch(() => {}));
+          row.appendChild(sh);
+        }, 'image/png');
+      }
+      body.append(el('p', 'tb-hint', 'Names, types and points of the picks, most expensive first. On a phone you can also press and hold the picture to save it.'), img, row);
+    });
+  }
+
+  // Backup: the whole board (players, picks, roster, budget), plans, wishlist, notes and order as one file.
+  function openBackup() {
+    openDialog('Backup and restore', (body) => {
+      body.appendChild(el('p', 'tb-hint', 'Save this board as a file to move it to another phone or computer, then restore it there. The file holds your players, picks, plans, wishlist, notes and draft order. It stays on your device: nothing is uploaded.'));
+      const row = el('div', 'tb-row');
+      const save1 = btn('Download backup', 'tb-btn tb-btn--primary');
+      save1.addEventListener('click', () => {
+        const text = JSON.stringify(backupOf(st), null, 1);
+        const a = el('a');
+        a.href = `data:application/json;charset=utf-8,${encodeURIComponent(text)}`;
+        a.download = `metalens-draft-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        toast('Backup saved.');
+      });
+      const input = el('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.hidden = true;
+      const load = btn('Restore from file', 'tb-btn');
+      load.addEventListener('click', () => input.click());
+      const out = el('div', 'dr-paste-out');
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        if (file.size > 2_000_000) { out.textContent = 'That file is too big to be a draft backup.'; return; }
+        const r = readBackup(await file.text(), byId);
+        if (!r) { out.textContent = 'That file is not a MetaLens draft backup.'; return; }
+        const summary = `${r.board.players.length} players, ${r.board.picks.length} picks, ${r.plans.length} plans, ${r.wishlist.length} on the wishlist, ${Object.keys(r.notes).length} notes`;
+        if (!confirm(`Replace this board with the backup${r.saved ? ` from ${r.saved.slice(0, 10)}` : ''}?\n${summary}.`)) return;
+        Object.assign(st, { board: r.board, plans: r.plans.length ? r.plans : [{ id: uid(), name: 'Plan A', ids: [] }], wishlist: r.wishlist, notes: r.notes, order: r.order, history: [] });
+        st.activePlan = st.plans.some((p) => p.id === r.activePlan) ? r.activePlan : st.plans[0].id;
+        save(); renderAll();
+        toast(`Restored: ${summary}.${r.dropped ? ` ${r.dropped} unknown items were left out.` : ''}`, { duration: 7000 });
+        dlg.close();
+      });
+      row.append(save1, load, input);
+      body.append(row, out);
+    });
   }
 
   // Best available: what you could take right now, most used first.
@@ -811,7 +929,8 @@ export function mountDraft(root, ctx) {
     name.addEventListener('change', () => { plan.name = name.value.trim().slice(0, 30) || plan.name; save(); renderAll(); });
     const spent = list.reduce((a, e) => a + e.points, 0);
     const nameRow = el('div', 'tb-row');
-    nameRow.append(name, el('span', 'tb-muted', `${spent} / ${st.board.budget} points · ${list.length} / ${st.board.roster} slots`));
+    const planOver = list.length > st.board.roster || spent > st.board.budget;
+    nameRow.append(name, el('span', planOver ? 'tb-bad' : 'tb-muted', `${spent} / ${st.board.budget} points · ${list.length} / ${st.board.roster} slots${planOver ? ' (over: remove some)' : ''}`));
     side.appendChild(nameRow);
     const ul = el('div', 'dr-list');
     for (const e of list) {
@@ -935,7 +1054,7 @@ export function mountDraft(root, ctx) {
       const card = el('div', 'dr-player');
       const bud = budgetOf(b, p.id, byId);
       const h = el('div', 'dr-player__head');
-      h.append(el('strong', null, p.name + (p.id === me() ? ' (you)' : '')), el('span', 'tb-muted', `${bud.spent} pts · ${bud.count}/${b.roster} · ${bud.left} left`));
+      h.append(el('strong', null, p.name + (p.id === me() ? ' (you)' : '')), el('span', bud.over || bud.left < 0 ? 'tb-bad' : 'tb-muted', `${bud.spent} pts · ${bud.count}/${b.roster}${bud.over ? ` (${bud.over} over)` : ''} · ${bud.left} left`));
       card.appendChild(h);
       const ul = el('ul', 'dr-player__list');
       for (const e of picksOf(b, p.id, byId)) {

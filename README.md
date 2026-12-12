@@ -59,7 +59,9 @@ instead of guessing; an empty state appears only when there is truly nothing, an
   within budget, most used first; Scout shows any player's type chart, speed and roles; picks copy as a roster or as
   Showdown text and go to the Teambuilder with their most common item, ability and moves. An ordered wishlist marks the next
   pick still open to you; compare up to 4 Pokémon side by side; notes and tags per Pokémon; a snake or straight draft order
-  shows who is on the clock. Boards are saved only in this browser.
+  shows who is on the clock. Coverage filters find picks with a super-effective move against a type or that answer a
+  Pokémon (each row says why); Team card saves a picture of a roster; Backup moves the whole board to another device as
+  a file. Boards are saved only in this browser.
 - **Two skins, green palettes:** Pro (default: JetBrains Mono and Inter, the palette of vwesley.dev) and Retro
   (Press Start 2P, Silkscreen, VT323, CRT scanlines, pixel borders, Game Boy greens). Each comes in light and dark;
   dark is the default. A faint animated pixel field sits behind the page (still under reduced motion).

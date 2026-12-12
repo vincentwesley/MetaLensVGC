@@ -162,3 +162,10 @@
 .dr-order__cur { color: var(--accent); font-weight: 600; }
 .dr-upnext { font-size: var(--fs-small); }
 .dr-tagsin { width: 100%; box-sizing: border-box; }
+
+/* v1.18.0: coverage filters, team card, backup */
+.dr-cov { margin-top: calc(-1 * var(--space-1)); }
+.dr-cov .tb-select { flex: 1 1 180px; min-height: 40px; }
+.dr-ans { flex: 1 1 200px; min-height: 40px; }
+.dr-ans:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.dr-cardimg { display: block; width: 100%; max-width: 540px; height: auto; margin: var(--space-2) 0; border: 1px solid var(--border); }

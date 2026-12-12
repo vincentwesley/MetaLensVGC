@@ -85,12 +85,38 @@ function megaEntry(list) {
 export const ownerOf = (board, entryId) => board.picks.find((x) => x.e === entryId)?.p ?? null;
 export const picksOf = (board, pid, byId) => board.picks.filter((x) => x.p === pid).map((x) => byId.get(x.e)).filter(Boolean);
 
+const sortedCache = new WeakMap(); // byId -> entries cheapest first
+/**
+ * Cheapest way to fill `n` more slots with entries still open to `pid` (not taken, legal, one per species, not a
+ * species the player already has), leaving out `skip` and its species. Infinity when not enough are left.
+ */
+export function fillCost(board, pid, byId, n, skip = null) {
+  if (n <= 0) return 0;
+  let sorted = sortedCache.get(byId);
+  if (!sorted) { sorted = [...byId.values()].sort((a, b) => a.points - b.points); sortedCache.set(byId, sorted); }
+  const taken = new Set(board.picks.map((x) => x.e));
+  const groups = new Set(picksOf(board, pid, byId).map((e) => e.group));
+  if (skip) groups.add(skip.group);
+  let sum = 0, k = 0;
+  for (const e of sorted) {
+    if (k === n) break;
+    if (e === skip || taken.has(e.id) || !e.legal || groups.has(e.group)) continue;
+    groups.add(e.group);
+    sum += e.points;
+    k++;
+  }
+  return k < n ? Infinity : sum;
+}
+
 export function budgetOf(board, pid, byId) {
   const mine = picksOf(board, pid, byId);
   const spent = mine.reduce((a, e) => a + e.points, 0);
   const left = board.budget - spent;
   const slotsLeft = Math.max(0, board.roster - mine.length);
-  const maxNext = slotsLeft ? left - (slotsLeft - 1) * 1 : 0;
+  // Most for the next pick: what is left after filling the other slots with the cheapest entries still open to this
+  // player (1-pointers run out in an 8-player league); 1 point a slot when the pool can't fill them at all.
+  const rest = slotsLeft ? fillCost(board, pid, byId, slotsLeft - 1) : 0;
+  const maxNext = slotsLeft ? left - (Number.isFinite(rest) ? rest : slotsLeft - 1) : 0;
   // over = picks past the roster size (the size can drop from 10 to 9 mid-draft)
   return { spent, left, count: mine.length, slotsLeft, avg: slotsLeft ? left / slotsLeft : 0, maxNext, over: Math.max(0, mine.length - board.roster) };
 }
@@ -111,7 +137,10 @@ export function statusOf(board, entry, pid, byId) {
   if (why) return { state: 'blocked', reason: why };
   const b = budgetOf(board, pid, byId);
   if (!b.slotsLeft) return { state: 'over', reason: 'Roster is full' };
-  if (entry.points > b.maxNext) return { state: 'over', reason: `Costs ${entry.points}; you can spend ${Math.max(0, b.maxNext)} and still fill your roster` };
+  const rest = fillCost(board, pid, byId, b.slotsLeft - 1, entry);
+  if (entry.points + (Number.isFinite(rest) ? rest : b.slotsLeft - 1) > b.left) {
+    return { state: 'over', reason: `Costs ${entry.points}; you can spend ${Math.max(0, b.maxNext)} and still fill your roster with what is left` };
+  }
   return { state: 'open' };
 }
 

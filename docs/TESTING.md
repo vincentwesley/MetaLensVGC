@@ -523,6 +523,16 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   `noteMatches`, `compareRows` (real stats, single best, usage only when loaded, Rock x4 on Mega Charizard Y), `draftOrder`
   (snake abccba, straight abcabc).
 
+### v1.18.0 (Draft day), 2026-12-12
+- Unit (`test/draft.test.js`, 24): full mock draft (8 players x 10 picks, snake, 95 points: everyone fills, nobody over
+  budget, one variant per species), budget exactly 0 on the last pick, 10 to 9 picks mid-draft (`over`), share link
+  round-trip (roster 9, custom budget), backup round-trip + dropped unknowns (`readBackup`), coverage (`superEffective` from
+  the legal movepool, status / fixed-damage moves never count, `answers` reason, sheet moves named first), next-pick limit
+  with every 1-pointer gone (`fillCost`), Floette + Floettite sheets counted as Mega Floette (`fixUsageKeys`), team card rows.
+- QA found and fixed: the next-pick limit assumed 1 point a slot (an all-greedy 8-player draft ran out of 1-pointers and left a
+  player unable to fill); 10 to 9 picks showed "0 slots left" with no warning; undo said "Undone" when nothing changed.
+- Timing (Node, 70 picks on the board): `statusOf` over all 365 entries 1.2 ms; coverage filters over the pool 5 ms warm.
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only
