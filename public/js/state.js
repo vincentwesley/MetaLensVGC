@@ -49,6 +49,7 @@ function applyDom(s) {
   root.setAttribute('data-theme', s.theme);
   root.setAttribute('data-palette', s.palette);
   root.setAttribute('data-anim', s.anim ? 'on' : 'off');
+  if (s.tool) root.setAttribute('data-tool', s.tool); else root.removeAttribute('data-tool'); // header tool (Teambuilder) hides the dashboard
 }
 
 function pushHash(replace) {

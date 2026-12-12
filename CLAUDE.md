@@ -490,6 +490,23 @@ These skills are available in every session. The user never types slash commands
   tournament sheets (`moves-field.js#sheetMoves`, `view.monTeams`, rows add a move chip) when a VGC Source is
   Tournaments, the Smogon ladder for Ladder and Showdown, and says "not available" under Ranked.
 
+## v1.14.0: Teambuilder (header tab, 2026-12-12)
+- Header mode switch has a third button, **Teambuilder** (`state.tool = 'teambuilder'`, in the hash as `tool=`; `ENUMS.tool`;
+  cleared in Showdown regs). `<html data-tool>` hides the sticky bar, stale notice and every dashboard section except
+  `.tool` sections and Credits (`css/teambuilder.css`). `main.js#syncTool` lazy-imports `js/tools/<id>.js` and mounts it once
+  into `[data-tool-section] .tool__mount`. A tool module = `export default { id, mount(el, ctx) }`.
+- Data: `public/data/teambuilder.json` (SCHEMA.md) = legal pools per format, from Pokémon Showdown's data files (MIT) at a
+  pinned commit, parsed by `scripts/build-teambuilder.js` + `scripts/lib/ts-data.js` (no Showdown code runs). Formats: VGC
+  2026 Reg M-D (default), BSS Reg M-D, VGC 2026 Reg M-C. Rebuild by hand with a new commit; record it in THIRD_PARTY_NOTICES.
+- Logic in `lib/teambuilder.js` (pure, tested): legal species / moves / items / abilities per format, Mega preview
+  (`megaOfSet`), filters (`filterPool`: type, learns all of, ability, staples, weak to, resists, base stat min / max),
+  `checkSet` / `checkTeam` (Showdown wording), Showdown text export / import (Stat Points on the `EVs:` line; an EV spread with
+  any value > 32 is dropped whole with a warning; never guesses a name), `setUsage` / `popularSet` from MetaLens sheets.
+- UI `js/tools/teambuilder.js`: teams (max 6) and boxes, saved only in localStorage `metalens.teambuilder.v1`; usage % beside
+  every Pokémon, item, ability and move = share of the format's regulation tournament sheets; "Details" opens the existing
+  deep-dive drawer (`ctx.openDetails(name, reg)`). New slots start on the most-used ability. Sheets have no Stat Points or
+  natures, so "Fill popular set" leaves those to the user and says so.
+
 ## Progress notes (every session)
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

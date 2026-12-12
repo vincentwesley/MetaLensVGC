@@ -264,3 +264,14 @@ Usage is always counted by `k` (so `Charizard-Mega-Y` and `Floette-Mega` are sep
   games: [{id, date, rating, w: 0|1|null, p: [{u, name, six[], brought[], lead[], mega: {species, form}|null, tera: {species, type}|null} x2]}]}`.
 - Every ladder mon gains `teraTypes`: top 12 `"Tera Types"` as fractions of that mon's total (`{}` for Champions files).
 - `dex-natdex.json`: same shape as dex.json, built from the base (non-Champions) Showdown `Dex` for species/moves/items seen in the ND/NDD ladders. The app does not load it yet (`data.js` only reads `data/dex.json`); B3 should load it for showdown regs.
+
+## teambuilder.json (v1.14.0, Teambuilder legal pools)
+Built by `node scripts/build-teambuilder.js <pokemon-showdown checkout> <commit> <date>` from Pokémon Showdown's data files
+(MIT), parsed as TypeScript literals by `scripts/lib/ts-data.js` (functions dropped, no Showdown code runs). Not built by
+`npm run data` (no network there for GitHub); rebuild by hand when Showdown changes the Champions mod or a format.
+`{version, generated, source: {name, repo, licence, commit, date, files[]}, formats[], natures, species[], moves[], items[], abilities, problems[]}`
+- `formats[]`: `{id ('M-D' | 'M-D-BSS' | 'M-C'), label, showdown (format name), formatid, game ('doubles'|'singles'), reg, ruleset[], level 50, sp {total 66, max 32}, itemClause, banTags[], bans {species, items, moves, abilities}}` = the format's rules from `config/formats.ts` + `data/rulesets.ts` (Flat Rules: Species Clause, Item Clause, no Mythical / Restricted Legendary).
+- `species[]`: every species legal in at least one format: `{name, num, types, bs[6], abilities {0,1,H}, moves (indices into moves[]), tags[], reqItem, megas [{item, name, types, bs, ability}], base}`. Megas are not separate entries: a set holding the stone uses the Mega's types, stats and ability.
+- `moves[]`: `{id, name, type, cat, bp, acc, pp, prio, target, desc}`; `items[]`: `{id, name, desc, mega {Species: MegaName}}`; `abilities`: `{name: shortDesc}`.
+- `problems[]`: anything the builder could not resolve (empty at commit 24c80ee).
+- Usage beside each choice is not in this file: the Teambuilder computes it in the browser from `teams-<REG>.json` (`lib/teambuilder.js#speciesUsage`, `setUsage`).

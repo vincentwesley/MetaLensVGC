@@ -482,6 +482,20 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - Open: 8 Pokédex species have no move pool in pokemon-showdown 0.11.11 (Golisopod, Kecleon, Sirfetch'd, ...: "Past" in
   gen 9 with no Champions data); Smogon's first M-D month (early January) still to verify.
 
+### v1.14.0 (Teambuilder), 2026-12-12
+- Data: `teambuilder.json` from Showdown commit 24c80ee: 295 species / 520 moves / 178 items / 228 abilities, 0 problems.
+  Checked against the 533 real M-D sheets: every species on 5+ M-D sheets is in the M-D pool except plain "Floette"
+  (9 sheets, how some players write Floette-Eternal); every other mismatch was a sheet typo.
+- Unit (`test/teambuilder.test.js`, 13): format rules (M-D no Mythical / Restricted; M-C bans incl. Choice Band), species-own
+  moves / items / abilities (Champions Incineroar has no Knock Off; sheets agree), filters (type, learns AND, ability, staples,
+  weak / resist, base stats), `checkSet` / `checkTeam` (Species Clause by dex number, Item Clause, Stat Point caps), Mega
+  stats, export -> import round trip, import warnings (EV spreads > 32 dropped whole, Tera ignored, unknown names skipped,
+  Mega names -> base + stone), `setUsage` / `popularSet` / `speciesUsage`, the TS-literal parser.
+- Browser (Cloudflare preview, remote browser, 600 and 500 px): Teambuilder tab opens with M-D, 295 Pokémon sorted by usage
+  (Rillaboom 64.4%), add a Pokémon, item list with per-species share, Fill popular set (Assault Vest / Grassy Surge / Grassy
+  Glide, Fake Out, Wood Hammer, High Horsepower), Stat Point editor and Lv50 stats, chooser for slot 2. No console errors seen.
+- Local: no Chromium in the cloud session, so no e2e spec yet for the Teambuilder.
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only

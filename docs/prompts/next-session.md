@@ -1,3 +1,10 @@
+## Status
+- Status: In review
+- Updated: 2026-12-12
+- This session: Teambuilder tab (v1.14.0): Showdown-style team and box builder with legal Reg M-D / BSS M-D / M-C pools from Pokémon Showdown data, pool filters, usage beside every choice, import / export, local saving.
+- Next step: Draft tab for the league (Reg M-D, 95-point preset, league rules, plans, synergy), stacked on the Teambuilder PR.
+- Waiting on Vin: review and merge the Teambuilder PR.
+
 Continue work on **MetaLens VGC** (repo `vincentwesley/MetaLensVGC`, live at https://metalensvgc.pages.dev).
 Handover updated 2026-10-12 after v1.3.1 (smoke-test fixes). Everything is live and tests are green. Only do what the owner asks.
 

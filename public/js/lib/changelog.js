@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.14.0', date: '2026-12-12', title: 'Teambuilder',
+    notes: [
+      { tag: 'NEW', text: 'Teambuilder (header: VGC | Showdown | Teambuilder): build a team of 6, or a box of any size for a draft pool, in VGC 2026 Reg M-D (default), BSS Reg M-D or Reg M-C. Only Pok\u00e9mon, moves, items and abilities legal in that format are offered, read from Pok\u00e9mon Showdown\u2019s own data. Stat Points (66, max 32 per stat), nature and Level 50 stats, Mega preview, and Showdown\u2019s checks (Species Clause, Item Clause, illegal moves).' },
+      { tag: 'NEW', text: 'Find Pok\u00e9mon with filters: type, learns these moves, ability, Fake Out / Tailwind / Trick Room / Follow Me / Intimidate and other staples, base stat minimums, weak to or resists a type; sort by Reg M-D tournament usage. Items and moves show how often real tournament sheets use them on that Pok\u00e9mon, and \u201cFill popular set\u201d copies its most common item, ability and moves.' },
+      { tag: 'NEW', text: 'Import and export Showdown text (a team, a box or a whole backup). Teams and boxes are saved only in this browser. Details opens any Pok\u00e9mon in the MetaLens deep dive.' },
+    ],
+  },
+  {
     version: '1.13.4', date: '2026-12-10', title: 'Move and teammate shares',
     notes: [
       { tag: 'FIX', text: 'Smogon ladder move and teammate shares are now the share of a Pok\u00e9mon\u2019s sets, as Smogon reports them. They were divided by every move slot (four per set) and every teammate slot, so they read four to five times too low: in Reg M-C, Rillaboom\u2019s Grassy Glide showed 24.8% instead of 99.0% and its Incineroar teammate 10.3% instead of 47.8%. This fixes Moves & Tera, Pok\u00e9mon details (Moves, Teammates) and the ladder teammate heatmap, pairs and teammate rate, for every regulation and National Dex.' },
