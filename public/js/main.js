@@ -170,6 +170,15 @@ async function boot() {
     lookupPlayer: async (userid, format) => data.lookupShowdownUser(userid, format, { parseReplay: (await import('./lib/replays.js')).parseReplay }), // live Showdown lookup (players section)
     loadPokedex: (family) => data.loadPokedexFile(family || 'vgc'), // lazy: the Pokédex section loads its roster after first paint
     loadLearnsets: (family) => data.loadLearnsetsFile(family || 'vgc'), // lazy: only when a Pokédex move filter first needs it
+    loadTeambuilder: () => data.loadTeambuilder(), // Teambuilder tool: legal data per format
+    loadTeams: (reg) => ensureReg(reg), // decoded tournament teams of a regulation (Teambuilder usage)
+    generated: manifest.generated?.slice(0, 10),
+    // Deep dive from a tool: the drawer reads the dashboard's view, so it first moves to that regulation (VGC, tournaments).
+    openDetails: (key, reg) => {
+      const s = store.get();
+      if (reg && s.reg !== reg) store.set({ reg, source: 'tournaments', chips: [] }, { replace: true });
+      drawerApi.open(key);
+    },
     loadRanked: (reg) => getRanked(reg), // lazy: the deep dive's regulation shift loads the previous reg's ranked file
     prevReg: prevRegId,
     chip: (kind, value, event) => store.addChip({ kind, value, neg: !!(event && (event.shiftKey || event.altKey)) }),
@@ -495,6 +504,32 @@ async function boot() {
   }
 
   store.subscribe(scheduleRender);
+
+  // Header tools (state.tool): mounted on first use, the dashboard stays mounted underneath (hidden by CSS).
+  const tools = new Map();
+  async function syncTool(s) {
+    const id = s.tool;
+    for (const [tid, t] of tools) t.section.hidden = tid !== id;
+    if (!id) return;
+    if (!tools.has(id)) {
+      const section = document.querySelector(`[data-tool-section="${id}"]`);
+      if (!section) return;
+      tools.set(id, { section, api: null });
+      section.hidden = false;
+      try {
+        const mod = await import(`./tools/${id}.js`);
+        tools.get(id).api = mod.default.mount(section.querySelector('.tool__mount'), ctx);
+      } catch (err) { console.warn(`[main] tool "${id}" failed:`, err); toast(`Could not open the ${id}: ${err.message}`, { type: 'error' }); }
+    } else tools.get(id).api?.show?.();
+  }
+  let lastTool = store.get().tool;
+  store.subscribe((s) => {
+    if (s.tool === lastTool) return;
+    lastTool = s.tool;
+    syncTool(s);
+    window.scrollTo(0, 0);
+  });
+  syncTool(store.get());
 
   let lastSkin = store.get().skin, lastTheme = store.get().theme;
   store.subscribe((s) => {

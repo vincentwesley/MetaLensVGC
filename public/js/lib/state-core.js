@@ -15,6 +15,7 @@ export const DEFAULT_STATE = {
   theme: 'dark',
   anim: false,
   palette: 'grass',
+  tool: '', // '' = the dashboard; 'teambuilder' = the Teambuilder tool (header mode)
 };
 
 // Showdown-ladder regulations (the "Showdown" mode); every other reg is VGC. Mirrors scripts/lib/regs.js.
@@ -74,6 +75,7 @@ const ENUMS = {
   skin: ['pro', 'retro', 'glass', 'paper', 'terminal', 'soft'],
   theme: ['dark', 'light', 'auto'],
   palette: ['grass', 'ghost', 'water', 'fire', 'fairy', 'electric', 'steel'],
+  tool: ['', 'teambuilder'],
 };
 const TIER_IDS = DEFAULT_STATE.tiers;
 export const MIN_N_MAX = 200;
@@ -96,6 +98,7 @@ export function sanitizeState(state, { regs } = {}, defaults = DEFAULT_STATE) {
   for (const [key, allowed] of Object.entries(ENUMS)) if (!allowed.includes(s[key])) s[key] = defaults[key];
   if (regs?.length && !regs.includes(s.reg)) s.reg = regs.includes(defaults.reg) ? defaults.reg : regs[regs.length - 1];
   if (typeof s.reg !== 'string') s.reg = defaults.reg;
+  if (s.tool && regFamily(s.reg) === 'showdown') s.tool = ''; // the tools use Champions data (VGC family)
   if (regFamily(s.reg) === 'showdown') {
     s.source = 'ladder'; // Smogon ladder is the only source there
     s.from = ''; s.to = ''; // no date controls in Showdown: whole published months only
