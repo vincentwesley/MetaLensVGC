@@ -5,7 +5,7 @@ import { indexData } from '../public/js/lib/teambuilder.js';
 import {
   resolveEntries, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard, typeChart, gapCheck,
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
-  rosterText, bestAvailable,
+  rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
 } from '../public/js/lib/draft.js';
 
 const tb = JSON.parse(readFileSync(new URL('../public/data/teambuilder.json', import.meta.url)));
@@ -168,4 +168,52 @@ test('roster text and best available', () => {
   const best = bestAvailable(R.entries, board, 'a', byId, usage, 3).map((e) => e.id);
   assert.equal(best[0], 'rillaboom'); // Incineroar taken, both Charizard forms blocked for A
   assert.ok(!best.includes('charizard') && !best.includes('megacharizardx') && !best.includes('incineroar'));
+});
+
+test('wishlist: next = first entry still open to you, in order', () => {
+  const board = { players: [{ id: 'a' }, { id: 'b' }], picks: [{ e: 'megacharizardy', p: 'b' }], roster: 10, budget: 95 };
+  const wl = ['megacharizardy', 'charizard', 'rillaboom'];
+  assert.equal(wishNext(wl, board, 'a', E)?.id, 'charizard'); // taken by b is skipped
+  board.picks.push({ e: 'megacharizardx', p: 'a' }); // a now owns a Charizard: the base one is blocked for a
+  assert.equal(wishNext(wl, board, 'a', E)?.id, 'rillaboom');
+  assert.equal(wishNext([], board, 'a', E), null);
+  assert.equal(wishNext(['nope'], board, 'a', E), null);
+  assert.deepEqual(moveItem(['x', 'y', 'z'], 2, -1), ['x', 'z', 'y']);
+  assert.deepEqual(moveItem(['x', 'y'], 0, -1), ['x', 'y']);
+});
+
+test('notes and tags: parsed, collected, searchable', () => {
+  assert.deepEqual(parseTags(' Fast, trick  room,fast,, ' + 'x'.repeat(30)), ['fast', 'trick room', 'x'.repeat(20)]);
+  assert.equal(parseTags('a,b,c,d,e,f,g,h,i,j').length, 8);
+  const notes = { rillaboom: { text: 'Fake Out user', tags: ['support', 'fast'] }, heatran: { text: '', tags: ['backup'] } };
+  assert.deepEqual(allTags(notes), ['backup', 'fast', 'support']);
+  const id = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  assert.equal(noteMatches(notes.rillaboom, 'fakeout', id), true);
+  assert.equal(noteMatches(notes.heatran, 'back', id), true);
+  assert.equal(noteMatches(notes.heatran, 'fast', id), false);
+  assert.equal(noteMatches(undefined, 'x', id), false);
+});
+
+test('compare rows: real stats, single best marked, usage only when loaded', () => {
+  const list = [g('megacharizardy'), g('rillaboom')];
+  const rows = compareRows(list, new Map());
+  const row = (l) => rows.find((r) => r.label === l);
+  assert.deepEqual(row('Spe').cells, [String(g('megacharizardy').bs[5]), String(g('rillaboom').bs[5])]);
+  assert.equal(row('SpA').best, 0);
+  assert.equal(row('Types').cells[0], 'Fire / Flying');
+  assert.equal(rows.some((r) => r.label === 'Reg M-D teams'), false);
+  assert.match(row('Weak to').cells[0], /Rock ×4/);
+  const u = new Map([[list[1].id, { pct: 40 }]]);
+  const ur = compareRows(list, u).find((r) => r.label === 'Reg M-D teams');
+  assert.deepEqual(ur.cells, ['—', '40.0%']);
+  assert.equal(ur.best, 1);
+});
+
+test('draft order: snake reverses each round, straight repeats', () => {
+  const snake = draftOrder(['a', 'b', 'c'], 2).map((x) => x.pid).join('');
+  assert.equal(snake, 'abccba');
+  assert.equal(draftOrder(['a', 'b', 'c'], 2, false).map((x) => x.pid).join(''), 'abcabc');
+  const o = draftOrder(['a', 'b'], 10);
+  assert.equal(o.length, 20);
+  assert.deepEqual(o[2], { n: 3, round: 2, pickInRound: 1, pid: 'b' });
 });

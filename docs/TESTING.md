@@ -518,6 +518,11 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   Showdown text (toast "Showdown text copied ...") and "Best available for you" (Rillaboom 64.4%, Heatran, Sneasler, ...;
   Charizard forms left out); Board card has Scout, whose dialog shows type chart, speed and roles. Fixed: "1 picks".
 
+### v1.17.0 (Draft tools), 2026-12-12
+- Unit (`test/draft.test.js`, 15): `wishNext` skips taken and blocked entries, `moveItem`, `parseTags` / `allTags` /
+  `noteMatches`, `compareRows` (real stats, single best, usage only when loaded, Rock x4 on Mega Charizard Y), `draftOrder`
+  (snake abccba, straight abcabc).
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only

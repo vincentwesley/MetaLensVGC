@@ -57,7 +57,9 @@ instead of guessing; an empty state appears only when there is truly nothing, an
   stone, a base form can't). My team shows real partners from Reg M-D sheets, synergy reasons quoted from the game data,
   a type chart, speed tiers and a gap checklist; Plans A/B/C compare planned teams. "Best available for you" lists open picks
   within budget, most used first; Scout shows any player's type chart, speed and roles; picks copy as a roster or as
-  Showdown text and go to the Teambuilder with their most common item, ability and moves. Boards are saved only in this browser.
+  Showdown text and go to the Teambuilder with their most common item, ability and moves. An ordered wishlist marks the next
+  pick still open to you; compare up to 4 Pokémon side by side; notes and tags per Pokémon; a snake or straight draft order
+  shows who is on the clock. Boards are saved only in this browser.
 - **Two skins, green palettes:** Pro (default: JetBrains Mono and Inter, the palette of vwesley.dev) and Retro
   (Press Start 2P, Silkscreen, VT323, CRT scanlines, pixel borders, Game Boy greens). Each comes in light and dark;
   dark is the default. A faint animated pixel field sits behind the page (still under reduced motion).
