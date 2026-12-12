@@ -1,6 +1,6 @@
 // Teambuilder tool (header mode "Teambuilder"): Showdown-style team of 6 or box of any size, per format, with one
 // Showdown-style Pokémon list (chip search bar, sortable columns, one row per Pokémon) and an optional Draft mode
-// on top (tools/tb-draft.js: league code or custom board, draft points, Pick ▾ menu of players, budgets, plans).
+// on top (tools/tb-draft.js: unlocked by a league code; draft points, Pick ▾ menu of players, budgets, plans).
 // Legal data: data/teambuilder.json (Pokémon Showdown's own data, see scripts/build-teambuilder.js).
 // Usage beside each choice: MetaLens tournament sheets for the format's regulation (real counts only).
 // Teams, boxes and list settings are saved in this browser (localStorage) on every change and when the page is
@@ -41,8 +41,6 @@ const btn = (label, cls = 'tb-btn', title) => {
   return b;
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
-const pct = (x) => (x == null ? '' : x > 0 && x < 0.001 ? '<0.1%' : `${(x * 100).toFixed(1)}%`); // x = fraction
-const pctP = (x) => (x == null ? '' : x > 0 && x < 0.1 ? '<0.1%' : `${x.toFixed(1)}%`); // x = percent
 const phone = () => matchMedia('(max-width: 899px)').matches;
 
 function natureLabel(n) {
@@ -121,6 +119,8 @@ export function mountTeambuilder(root, ctx) {
   barRow.append(lbl('Format', formatSel), lbl('Team or box', docSel), lbl('Name', nameIn), barActs);
   bar.append(barRow);
 
+  const join = el('section', 'card dr-join');
+  join.setAttribute('aria-label', 'Join a draft league');
   const strip = el('div', 'card dr-strip');
   const tabs = el('div', 'tb-tabs');
   tabs.setAttribute('role', 'tablist');
@@ -143,6 +143,8 @@ export function mountTeambuilder(root, ctx) {
   const host = {
     get ix() { return ix; },
     refresh: () => renderAll(),
+    /** After a league code opens the board: land on the league list, not the Team tab. */
+    joined() { lib.ui.ptab = phone() ? 'list' : 'picks'; saveUi(); },
     selectedSlot: () => (doc?.sets[sel] ? sel : -1),
     addBox(name, sets) {
       const d = newDoc('box', 'M-D', sets, name);
@@ -171,14 +173,14 @@ export function mountTeambuilder(root, ctx) {
     ix = indexData(tb);
     try { draft = createDraft(ctx, host); await draft.ready; } catch (err) { console.warn('[teambuilder] draft mode unavailable:', err); draft = null; }
     loading.remove();
-    wrap.append(bar, strip, tabs, main, sourceLine);
+    wrap.append(join, bar, strip, tabs, main, sourceLine);
     for (const f of tb.formats) {
       const o = el('option', null, f.label);
       o.value = f.id;
       formatSel.appendChild(o);
     }
     adoptLib();
-    if (ctx.consumeDraftLink?.() && draft && !draftOn()) { draft.enable({ setup: true }); return; }
+    if (ctx.consumeDraftLink?.() && draft && !draftOn()) draft.enable(); // locked: asks for the code first
     renderAll();
   }).catch((err) => {
     loading.textContent = `Could not load the Teambuilder data: ${err.message}`;
@@ -246,7 +248,7 @@ export function mountTeambuilder(root, ctx) {
   }
   function usageLine() {
     if (!usageNow) return 'Usage: no MetaLens tournament data for this regulation yet.';
-    return `Use = share of ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
+    return `Most used first, from ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
   }
 
   // ---- render --------------------------------------------------------------------------------------------------
@@ -257,6 +259,9 @@ export function mountTeambuilder(root, ctx) {
     wrap.dataset.ptab = tab;
     wrap.dataset.draft = draftOn() ? 'on' : 'off';
     renderBar();
+    // locked: one obvious way in, on the page itself (never a hint at the code)
+    join.hidden = !draft || draft.unlocked;
+    if (!join.hidden && !join.contains(document.activeElement)) draft.renderJoin(join);
     strip.hidden = !draftOn();
     if (draftOn()) draft.renderStrip(strip);
     renderTabs(tab);
@@ -274,7 +279,7 @@ export function mountTeambuilder(root, ctx) {
     let t = lib.ui.ptab;
     const draftTabs = draftOn() ? draft.TABS.map(([id]) => id) : [];
     if (!['list', 'team', ...draftTabs].includes(t)) t = 'team';
-    if (draft?.shared && t === 'team') t = 'board';
+    if (draftOn() && draft.shared && t === 'team') t = 'board';
     return t;
   }
   function setTab(t) {
@@ -314,11 +319,11 @@ export function mountTeambuilder(root, ctx) {
     }
     docSel.value = doc.id;
     nameIn.value = doc.name;
-    bDraft.hidden = !draft;
+    bDraft.hidden = !draft || !draft.unlocked; // locked: the Join card above is the way in
     bDraft.setAttribute('aria-pressed', String(draftOn()));
-    bDraft.textContent = draftOn() ? 'Draft board: on' : 'Draft board';
-    // draft day: away from the Team tab the format / team / name fields aren't needed, so the bar shrinks to its buttons
-    bar.classList.toggle('tb-bar--slim', draftOn() && curTab() !== 'team');
+    bDraft.textContent = draftOn() ? 'Leave draft board' : 'Draft board';
+    // draft day: the strip is the one header; the team bar shows only on the Team tab
+    bar.hidden = draftOn() && curTab() !== 'team';
   }
 
   function renderRoster() {
@@ -520,7 +525,7 @@ export function mountTeambuilder(root, ctx) {
     for (const a of legalAbilities(s, f)) {
       const su = setsFor(s.name);
       const share = su?.abilities.get(a);
-      const o = el('option', null, share ? `${a} · ${pct(share)}` : a);
+      const o = el('option', null, a);
       o.value = a;
       abSel.appendChild(o);
     }
@@ -659,8 +664,9 @@ export function mountTeambuilder(root, ctx) {
     rowsNow = dm
       ? entryRows(ix, draft.entries, (e) => draft.usePct(e) ?? null)
       : speciesRows(ix, f, pool, (n) => (usageNow ? (usageNow.bySpecies.get(n)?.pct || 0) * 100 : null));
-    const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow);
-    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, hasUsage ? (dm ? false : usageLine()) : 'No tournament usage loaded yet.');
+    const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow); // still drives the Usage sort's sections
+    // Vin (2026-12-12): no usage % in the list. The Usage sort stays (most used first, from the same sheets).
+    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, false);
     const body = el('div', 'card__body pl');
     list.appendChild(body);
     const cs = csFor();
@@ -708,7 +714,7 @@ export function mountTeambuilder(root, ctx) {
     const headRow = el('div', 'pl-row pl-row--head');
     const hgrid = el('div', 'pl-grid');
     const cols = [['', '', 'pl-c-sprite'], ['name', 'Pokémon', 'pl-c-name'], ['type', 'Types', 'pl-c-types'], ['ability', 'Abilities', 'pl-c-ab'], ['', 'Hidden', 'pl-c-hid'],
-      ...STAT_COLS.map(([k, l]) => [k, l, 'pl-c-st']), ['bst', 'BST', 'pl-c-bst'], ['use', 'Use', 'pl-c-use'], ...(dm ? [['pts', 'Pts', 'pl-c-pts']] : [])];
+      ...STAT_COLS.map(([k, l]) => [k, l, 'pl-c-st']), ['bst', 'BST', 'pl-c-bst'], ...(dm ? [['pts', 'Pts', 'pl-c-pts']] : [])];
     for (const [k, l, cls] of cols) {
       const c = el('span', `pl-h ${cls}`);
       if (k) {
@@ -788,9 +794,8 @@ export function mountTeambuilder(root, ctx) {
     });
     const b = el('span', 'pl-c-bst');
     b.append(el('small', null, 'BST'), String(r.bst));
-    const use = el('span', 'pl-c-use', r.use == null ? '' : r.use > 0 ? pctP(r.use) : '—');
-    if (r.use != null) use.title = r.use > 0 ? `On ${pctP(r.use)} of tournament teams` : 'On no tournament team yet';
-    grid.append(b, use);
+    b.title = `Base stat total ${r.bst}`;
+    grid.append(b);
     if (r.points != null) {
       const p = el('span', 'pl-c-pts', String(r.points));
       p.title = `${r.points} draft points`;
@@ -864,7 +869,7 @@ export function mountTeambuilder(root, ctx) {
   function renderItems(set, s) {
     const f = fmt();
     const su = setsFor(s.name);
-    listHead(`Items for ${s.name}`, su ? `% = share of ${su.n} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
+    listHead(`Items for ${s.name}`, su ? `Most used first, from ${su.n.toLocaleString('en-US')} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
     const body = el('div', 'card__body');
     list.appendChild(body);
     const q = searchBox('Search items…');
@@ -888,7 +893,7 @@ export function mountTeambuilder(root, ctx) {
         if (it.name === set.item) r.setAttribute('aria-current', 'true');
         const name = el('span', 'tb-irow__name', it.name);
         if (it.mega) name.appendChild(el('span', 'tb-badge', `Mega: ${it.mega[s.name]}`));
-        r.append(name, el('span', 'tb-irow__desc', it.desc || ''), el('span', 'tb-prow__use', pct(su?.items.get(it.name))));
+        r.append(name, el('span', 'tb-irow__desc', it.desc || ''));
         r.addEventListener('click', () => choose(it.name));
         rowsEl.appendChild(r);
       }
@@ -907,7 +912,7 @@ export function mountTeambuilder(root, ctx) {
   function renderMoves(set, s, slot) {
     const f = fmt();
     const su = setsFor(s.name);
-    listHead(`Moves ${s.name} can learn (slot ${slot + 1})`, su ? `% = share of ${su.n} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
+    listHead(`Moves ${s.name} can learn (slot ${slot + 1})`, su ? `Most used first, from ${su.n.toLocaleString('en-US')} Reg ${f.reg} tournament sheets with ${s.name}` : 'No tournament sheets with it in this regulation');
     const body = el('div', 'card__body');
     list.appendChild(body);
     const q = searchBox('Search moves…');
@@ -916,7 +921,7 @@ export function mountTeambuilder(root, ctx) {
     body.appendChild(rowsEl);
     const moves = legalMoves(ix, s, f);
     const head = el('div', 'tb-mrow tb-mrow--head');
-    for (const h of ['Move', 'Type', 'Cat', 'Pow', 'Acc', 'PP', 'Use']) head.appendChild(el('span', null, h));
+    for (const h of ['Move', 'Type', 'Cat', 'Pow', 'Acc', 'PP']) head.appendChild(el('span', null, h));
     const draw = () => {
       const qq = toID(q.value);
       let rows = moves.filter((m) => !qq || toID(m.name).includes(qq) || toID(m.type) === qq);
@@ -932,7 +937,7 @@ export function mountTeambuilder(root, ctx) {
         const cat = el('span', `tb-cat tb-cat--${m.cat.toLowerCase()}`, m.cat === 'Physical' ? 'Phys' : m.cat === 'Special' ? 'Spec' : 'Status');
         r.append(name, typeCell(m.type), cat,
           el('span', 'num', m.bp ? String(m.bp) : '—'), el('span', 'num', m.acc == null ? '—' : `${m.acc}%`), el('span', 'num', String(m.pp)),
-          el('span', 'num tb-prow__use', pct(su?.moves.get(m.name))), el('span', 'tb-mrow__desc', `${m.prio ? `Priority ${m.prio > 0 ? '+' : ''}${m.prio}. ` : ''}${m.desc || ''}`));
+          el('span', 'tb-mrow__desc', `${m.prio ? `Priority ${m.prio > 0 ? '+' : ''}${m.prio}. ` : ''}${m.desc || ''}`));
         r.addEventListener('click', () => {
           const mv = [...set.moves];
           const existing = mv.indexOf(m.name);
@@ -985,12 +990,12 @@ export function mountTeambuilder(root, ctx) {
     if (!draft) return;
     if (draftOn()) {
       draft.disable();
-      toast('Draft board turned off. It stays saved: press Draft board to open it again.');
+      toast('Left the draft board. Your picks stay saved: press Draft board to open it again.');
       return;
     }
     lib.ui.ptab = phone() ? 'list' : 'picks';
     saveUi();
-    draft.enable({ setup: true });
+    draft.enable();
   });
   async function deleteDoc() {
     const gone = doc;
@@ -1119,7 +1124,7 @@ export function mountTeambuilder(root, ctx) {
     // Back on the tab: an old #tool=draft link turns the draft board on.
     show() {
       if (!ix) return;
-      if (ctx.consumeDraftLink?.() && draft && !draftOn()) { lib.ui.ptab = phone() ? 'list' : 'picks'; draft.enable({ setup: true }); return; }
+      if (ctx.consumeDraftLink?.() && draft && !draftOn()) { lib.ui.ptab = phone() ? 'list' : 'picks'; draft.enable(); }
       renderAll();
     },
   };

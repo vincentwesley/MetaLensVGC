@@ -644,3 +644,17 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   tighter draft column minimums).
 - Not checked in a browser: Tauros limit, remove-player confirm, keyboard editor flow, backup file round trip, real phones.
 
+
+### v1.20.0 (draft board locked by code, new header, draft order, list left), 2026-12-12
+Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvgc.pages.dev) in a real browser:
+- 500 px (phone): first load shows the "Join a draft league" card and no Draft board button; a wrong code shows "That code isn't
+  right..."; the right code in lower case opens the board, loads 14 players and opens "Who are you?" with the names in league order.
+- After choosing a name: header strip reads "You: <name> ▾", Undo, More ⋯; 95 points left, 0/10 picked, 86 max next pick,
+  "On the clock: Karyl · pick 1". More ⋯ shows the grouped menu (Your league / Save and share / Other / Clear / Leave).
+- Draft order dialog: drag handles and ↑ ↓ per player, ↑ disabled on the first row, Done button.
+- League list: 365 entries, no usage % column, gold BST, points and Pick per row.
+- 1280 px: league list on the left, Team and Set panels on the right.
+- Joining from the Team tab (More ⋯ > Use a different league code) lands on the league list (`host.joined`, 8ebe46a).
+- Set editor: abilities, items and moves show no usage %; still sorted most used first, header says "Most used first, from N Reg M-D tournament sheets".
+- Not checked in a browser yet: dragging a row in the order dialog (the ↑ ↓ buttons and the order logic are what was checked).
+- Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).

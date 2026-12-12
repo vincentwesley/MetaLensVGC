@@ -1,5 +1,5 @@
 // Draft mode of the Teambuilder (v1.19.0): a points draft board for Reg M-D layered on the Teambuilder's Pokémon
-// list. Off by default; a league code (league-templates.json, e.g. SMUDLS3) or "Start a custom draft" turns it on.
+// list. Off by default and locked: only a league code (league-templates.json, e.g. SMUDLS3, any capitals) unlocks it.
 // One board per browser (localStorage metalens.draft.v1), saved on every change and on leaving the page; nothing
 // leaves the device except a read-only snapshot link or a backup file the user chooses to make. Rules and analysis:
 // lib/draft.js. The Teambuilder (tools/teambuilder.js) owns the list and the layout; this module gives it the
@@ -361,20 +361,16 @@ export function createDraft(ctx, host) {
     const top = el('div', 'dr-strip__row');
     const title = el('span', 'dr-strip__title', st.league ? st.league.name : 'Draft board');
     top.appendChild(title);
-    const who = el('select', 'tb-select dr-strip__who');
-    who.setAttribute('aria-label', 'You are');
-    if (!b.me) who.appendChild(Object.assign(el('option', null, 'Who are you?'), { value: '' }));
-    for (const p of b.players) who.appendChild(Object.assign(el('option', null, p.name), { value: p.id }));
-    who.value = b.me || '';
-    who.addEventListener('change', () => { st.board.me = who.value; changed(); });
-    const lab = el('label', 'dr-strip__field');
-    lab.append(el('span', 'tb-field__label', 'You are'), who);
-    top.appendChild(lab);
+    // One obvious control for "who am I": a button that opens the name grid (no dropdown to hunt through).
+    const meName = b.me ? playerName(b.me) : '';
+    const who = btn(meName ? `You: ${meName} ▾` : 'Choose your name', `tb-btn tb-btn--small dr-strip__who${meName ? '' : ' tb-btn--primary'}`, meName ? 'Change who you are' : 'Pick your name from the players');
+    who.addEventListener('click', openWhoAmI);
+    top.appendChild(who);
     const acts = el('div', 'dr-strip__acts');
     const und = btn('Undo', 'tb-btn tb-btn--small', 'Undo the last change to the board');
     und.disabled = !st.history.length;
     und.addEventListener('click', undo);
-    const menuB = btn('Board ⋯', 'tb-btn tb-btn--small', 'Players, share, backup, league code, clear the board');
+    const menuB = btn('More ⋯', 'tb-btn tb-btn--small', 'Players, share, backup, clear, leave the draft board');
     menuB.setAttribute('aria-haspopup', 'menu');
     menuB.addEventListener('click', () => boardMenu(menuB));
     acts.append(und, menuB);
@@ -392,9 +388,7 @@ export function createDraft(ctx, host) {
       );
       if (bud.over) line.appendChild(stat(bud.over, `over the ${b.roster}-pick roster`, true));
     } else {
-      const ask = btn('Tell me who you are', 'tb-btn tb-btn--small tb-btn--primary');
-      ask.addEventListener('click', openWhoAmI);
-      line.append(el('span', 'dr-s', `${plural(b.players.length, 'player')} · ${b.budget} points and ${b.roster} picks each.`), ask);
+      line.append(el('span', 'dr-s', `${plural(b.players.length, 'player')} · ${b.budget} points and ${b.roster} picks each. Choose your name to see your budget.`));
     }
     const clock = clockOf();
     if (clock) {
@@ -422,17 +416,21 @@ export function createDraft(ctx, host) {
   }
   function boardMenu(anchor) {
     openMenu(anchor, [
-      { label: 'Players and roster size', sub: `${plural(st.board.players.length, 'player')} · ${st.board.roster} picks each`, onClick: openPlayers },
-      { label: 'Tell me who you are', sub: st.board.me ? `Now: ${playerName(st.board.me)}` : 'Not set yet', onClick: openWhoAmI },
-      { label: 'League code', sub: st.league ? `Now: ${st.league.code}` : 'Load your league\'s players', onClick: () => openSetup() },
-      { label: 'Paste a list of picks', onClick: openPaste },
-      { label: 'Share a read-only link', onClick: shareLink },
-      { label: 'Backup and restore', sub: 'Move the board to another device', onClick: openBackup },
-      { label: 'Show tips', onClick: () => { st.howto = true; changed(); } },
+      { heading: 'Your league' },
+      { label: 'Change my name', sub: st.board.me ? `Now: ${playerName(st.board.me)}` : 'Not chosen yet', onClick: openWhoAmI },
+      { label: 'Draft order', sub: 'Drag or tap ↑ ↓ to move players', onClick: openOrder },
+      { label: 'Players and picks each', sub: `${plural(st.board.players.length, 'player')} · ${st.board.roster} picks each`, onClick: openPlayers },
+      { heading: 'Save and share' },
+      { label: 'Share a read-only link', sub: 'Friends see the picks; nobody can change them', onClick: shareLink },
+      { label: 'Back up or restore', sub: 'Move the board to another phone', onClick: openBackup },
+      { heading: 'Other' },
+      { label: 'Paste a list of picks', sub: 'Catch up from a group chat', onClick: openPaste },
+      { label: 'Show the tips again', onClick: () => { st.howto = true; changed(); } },
+      { label: 'Use a different league code', onClick: () => openSetup() },
       { divider: true },
       { label: 'Clear every pick', danger: true, disabled: !st.board.picks.length, onClick: clearBoard },
-      { label: 'Leave draft mode', sub: 'The board stays saved', onClick: () => { st.enabled = false; changed(); } },
-    ], { label: 'Board' });
+      { label: 'Leave the draft board', sub: 'Your picks stay saved', onClick: () => { st.enabled = false; changed(); } },
+    ], { label: 'More' });
   }
   async function clearBoard() {
     const n = st.board.picks.length;
@@ -454,7 +452,7 @@ export function createDraft(ctx, host) {
   }
 
   // ---- side panels -------------------------------------------------------------------------------------------------
-  const TABS = [['picks', 'My picks'], ['board', 'Board'], ['plans', 'Plans'], ['wish', 'Wishlist']];
+  const TABS = [['picks', 'My picks'], ['board', 'All teams'], ['plans', 'Plans'], ['wish', 'Wishlist']];
   function renderPanel(tab, side) {
     side.innerHTML = '';
     if (readOnly()) return renderBoard(side);
@@ -774,7 +772,7 @@ export function createDraft(ctx, host) {
   function renderOrder(side) {
     const clock = clockOf();
     sub(side, 'Draft order');
-    if (!clock) { side.appendChild(el('p', 'tb-hint', 'Add your league mates (Board ⋯ → Players, or a league code) to set a draft order.')); return; }
+    if (!clock) { side.appendChild(el('p', 'tb-hint', 'Add your league mates (More ⋯ → Players and picks each) to set a draft order.')); return; }
     side.appendChild(el('p', 'tb-hint', `${st.order.snake ? 'Snake: the order reverses every round.' : 'Straight: the same order every round.'} The clock counts the picks on this board; use Back or Skip if picks were entered out of order.`));
     const row = el('div', 'tb-row');
     const seg = el('div', 'segmented');
@@ -790,7 +788,9 @@ export function createDraft(ctx, host) {
     const skip = btn('Skip', 'tb-btn tb-btn--small');
     skip.disabled = !clock.cur;
     skip.addEventListener('click', () => { st.order.offset++; changed(); });
-    row.append(seg, back, skip);
+    const ord = btn('Change the order', 'tb-btn tb-btn--small tb-btn--primary', 'Move players up or down the draft order');
+    ord.addEventListener('click', openOrder);
+    row.append(ord, seg, back, skip);
     if (st.order.offset) {
       const rs = btn('Count from the picks again', 'tb-btn tb-btn--small');
       rs.addEventListener('click', () => { st.order.offset = 0; changed(); });
@@ -907,49 +907,69 @@ export function createDraft(ctx, host) {
     if (!dlg.open) dlg.showModal();
   }
 
-  /** Turn draft mode on: a league code (loads its players) or a custom board. */
+  /** The only way in: a league code (any capitals) unlocks the draft board and loads the league's players and rules. */
+  /** The league-code form, used by the Join card on the page and by the dialog. Never hints at a real code. */
+  function codeForm({ onDone } = {}) {
+    const row = el('form', 'tb-row dr-code');
+    const inp = el('input', 'tb-input dr-code__in');
+    inp.placeholder = 'Type your league code';
+    inp.autocapitalize = 'characters';
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.setAttribute('aria-label', 'League code');
+    const go = el('button', 'tb-btn tb-btn--primary', 'Join');
+    go.type = 'submit';
+    row.append(inp, go);
+    const msg = el('p', 'dr-code__msg');
+    msg.setAttribute('role', 'status');
+    inp.addEventListener('input', () => { msg.textContent = ''; msg.className = 'dr-code__msg'; });
+    row.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const tpl = findTemplate(templates, inp.value);
+      if (!tpl) {
+        msg.textContent = inp.value.trim() ? 'That code isn\'t right. Check it with your league and try again.' : 'Type your league code first.';
+        msg.className = 'dr-code__msg tb-bad';
+        inp.focus();
+        inp.select();
+        return;
+      }
+      const same = st.league && st.league.code === tpl.code;
+      if (same) { host.joined?.(); st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
+      const hasStuff = st.board.picks.length > 0;
+      if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
+      const next = boardFromTemplate(tpl, () => uid());
+      st.enabled = true;
+      st.league = { code: tpl.code, name: tpl.name };
+      if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
+      else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
+      host.joined?.();
+      onDone?.();
+      openWhoAmI();
+    });
+    return { row, msg, inp };
+  }
+
+  /** On the page while no league is unlocked: the one obvious way in. */
+  function renderJoin(box) {
+    box.innerHTML = '';
+    const head = el('div', 'dr-join__text');
+    head.append(el('h3', 'dr-join__title', 'Join a draft league'), el('p', 'tb-hint', 'In a draft league? Type the code your league gave you to open the draft board. Not in one? You can ignore this.'));
+    const { row, msg } = codeForm();
+    box.append(head, row, msg);
+  }
+
   function openSetup({ intro = false } = {}) {
-    openDialog(intro ? 'Draft mode' : 'League code', (body) => {
-      body.appendChild(el('p', 'tb-hint', 'Draft mode adds draft points, picks and budgets to the Pokémon list. Have a league code? It loads your league\'s players, budget and rules.'));
-      const row = el('form', 'tb-row dr-code');
-      const inp = el('input', 'tb-input dr-code__in');
-      inp.placeholder = 'League code, e.g. ABC123';
-      inp.autocapitalize = 'characters';
-      inp.autocomplete = 'off';
-      inp.spellcheck = false;
-      inp.setAttribute('aria-label', 'League code');
-      const go = el('button', 'tb-btn tb-btn--primary', 'Use code');
-      go.type = 'submit';
-      row.append(inp, go);
-      const msg = el('p', 'dr-code__msg');
-      msg.setAttribute('role', 'status');
-      row.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        const tpl = findTemplate(templates, inp.value);
-        if (!tpl) { msg.textContent = inp.value.trim() ? `"${inp.value.trim()}" isn't a league code we know. Check the spelling with your league.` : 'Type your league code first.'; msg.className = 'dr-code__msg tb-bad'; return; }
-        const hasStuff = st.board.picks.length || st.board.players.length > 1;
-        if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
-        const next = boardFromTemplate(tpl, () => uid());
-        st.enabled = true;
-        st.league = { code: tpl.code, name: tpl.name };
-        if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
-        else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
-        openWhoAmI();
-      });
+    openDialog(intro ? 'Join a draft league' : 'League code', (body) => {
+      body.appendChild(el('p', 'tb-hint', 'Type the code your league gave you. It opens the draft board with your league\'s players, points and rules.'));
+      const { row, msg, inp } = codeForm({ onDone: () => dlg.close() });
       body.append(row, msg);
-      const alt = el('div', 'dr-code__alt');
-      alt.appendChild(el('p', 'tb-hint', 'No code? Start a custom board and add players yourself.'));
-      const custom = btn(st.enabled ? 'Keep my current board' : 'Start a custom draft', 'tb-btn');
-      custom.addEventListener('click', () => { st.enabled = true; changed(); dlg.close(); });
-      alt.appendChild(custom);
-      body.appendChild(alt);
       setTimeout(() => inp.focus(), 0);
     });
   }
 
   function openWhoAmI() {
     openDialog('Who are you?', (body) => {
-      body.appendChild(el('p', 'tb-hint', 'Pick your name. Your budget, picks, plans and checks follow you, and you show first when you tap Pick. You can change it later in the bar above the list.'));
+      body.appendChild(el('p', 'tb-hint', 'Tap your name. Your budget and picks show at the top, and you come first when you tap Pick.'));
       const grid = el('div', 'dr-who-grid');
       for (const p of st.board.players) {
         const b = btn(p.name, `tb-btn${p.id === st.board.me ? ' tb-btn--primary' : ''}`);
@@ -958,6 +978,88 @@ export function createDraft(ctx, host) {
       }
       body.appendChild(grid);
     });
+  }
+
+  /** Draft order = the order of board.players. Touch-friendly: drag the handle, or tap Up / Down. One Undo for the lot. */
+  function openOrder() {
+    let saved = false;
+    const remember = () => { if (!saved) { pushHistory({ op: 'board', prev: clone(st.board), label: 'Changed the player order', t: Date.now() }); saved = true; } };
+    const move = (from, to) => {
+      const ps = st.board.players;
+      if (to < 0 || to >= ps.length || to === from) return;
+      remember();
+      const [p] = ps.splice(from, 1);
+      ps.splice(to, 0, p);
+      changed();
+    };
+    openDialog('Draft order', (body) => {
+      const draw = (focusId, focusDir) => {
+        body.innerHTML = '';
+        body.appendChild(el('p', 'tb-hint', 'Drag a name by its handle, or tap ↑ and ↓. Pick 1 goes to the top name. It saves as you go.'));
+        const ol = el('ol', 'dr-order-list');
+        const ps = st.board.players;
+        ps.forEach((p, i) => {
+          const li = el('li', 'dr-order-row');
+          li.dataset.id = p.id;
+          const handle = btn('⠿', 'tb-btn tb-btn--icon dr-order-handle', `Drag ${p.name}`);
+          handle.setAttribute('aria-label', `Drag ${p.name} to a new place`);
+          const num = el('span', 'dr-order-num', String(i + 1));
+          const name = el('span', 'dr-order-name', `${p.name}${p.id === st.board.me ? ' (you)' : ''}`);
+          const up = btn('↑', 'tb-btn tb-btn--icon', `Move ${p.name} up`);
+          up.setAttribute('aria-label', `Move ${p.name} up`);
+          up.disabled = i === 0;
+          up.addEventListener('click', () => { move(i, i - 1); draw(p.id, 'up'); });
+          const down = btn('↓', 'tb-btn tb-btn--icon', `Move ${p.name} down`);
+          down.setAttribute('aria-label', `Move ${p.name} down`);
+          down.disabled = i === ps.length - 1;
+          down.addEventListener('click', () => { move(i, i + 1); draw(p.id, 'down'); });
+          // drag: pointer events, so it works by touch and mouse; the row follows the finger, drop = new place
+          handle.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault();
+            handle.setPointerCapture(ev.pointerId);
+            const rows = [...ol.children];
+            const startY = ev.clientY;
+            li.classList.add('dr-order-row--drag');
+            let target = i;
+            const onMove = (e2) => {
+              li.style.transform = `translateY(${e2.clientY - startY}px)`;
+              target = i;
+              rows.forEach((r, j) => {
+                if (r === li) return;
+                const b = r.getBoundingClientRect();
+                const mid = b.top + b.height / 2;
+                if (j < i && e2.clientY < mid) target = Math.min(target, j);
+                if (j > i && e2.clientY > mid) target = Math.max(target, j);
+              });
+              rows.forEach((r, j) => r.classList.toggle('dr-order-row--gap', r !== li && j === target));
+            };
+            const onUp = () => {
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onUp);
+              move(i, target);
+              draw(p.id);
+            };
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+          });
+          li.append(handle, num, name, up, down);
+          ol.appendChild(li);
+        });
+        body.appendChild(ol);
+        const done = btn('Done', 'tb-btn tb-btn--primary');
+        done.addEventListener('click', () => dlg.close());
+        body.appendChild(done);
+        if (focusId && focusDir) {
+          const r = ol.querySelector(`[data-id="${CSS.escape(focusId)}"]`);
+          const b = r && [...r.querySelectorAll('button')][focusDir === 'up' ? 1 : 2];
+          (b && !b.disabled ? b : r?.querySelector('button'))?.focus();
+        }
+      };
+      draw();
+    });
+    dlg.addEventListener('close', () => { if (saved) toast('Player order changed.', { duration: 6000, action: { label: 'Undo', onClick: undo } }); }, { once: true });
   }
 
   function openPlayers() {
@@ -1222,18 +1324,23 @@ export function createDraft(ctx, host) {
   }
 
   return {
+    renderJoin,
     ready,
     FORMAT,
-    get on() { return Boolean(st?.enabled || shared); },
+    // Locked until this browser has entered a league code: no board, players or options before that, even from an old
+    // #tool=draft link, a share link or a board saved by an older version.
+    get on() { return Boolean(st?.league && (st.enabled || shared)); },
+    get unlocked() { return Boolean(st?.league); },
     get shared() { return Boolean(shared); },
     get ui() { return st.ui; },
     get entries() { return entries; },
     get pending() { return saver.pending; },
     usePct,
-    enable({ setup = true } = {}) {
+    enable() {
+      if (!st.league) { openSetup({ intro: true }); return; }
       st.enabled = true;
       changed();
-      if (setup && !st.league && st.board.players.length < 2 && !st.board.picks.length) openSetup({ intro: true });
+      if (!st.board.me && !shared) openWhoAmI();
     },
     disable() { st.enabled = false; changed(); },
     save, flush: () => saver.flush(),

@@ -552,6 +552,14 @@ These skills are available in every session. The user never types slash commands
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.
 
+- v1.20.0 (owner, 2026-12-12): the draft board is locked until a league code is entered: `draft.on` needs `st.league`
+  While locked, `draft.renderJoin` fills a "Join a draft league" card (`.dr-join`, first in the tool) with the same code form as the dialog (`codeForm`); the Draft board button shows only once a league is unlocked. Never show or hint at a real code. >=900px: list left, panel right (grid-row 1, Showdown-style).
+  (set only by a valid code), `enable()` opens the code dialog when locked, no custom-board path, and a `?board=` share
+  link stays hidden until this browser has the code. In draft mode the team bar shows only on the Team tab
+  (`bar.hidden`); the strip is the one header (league pill, "You: name" button, Undo, More ⋯ grouped menu; stats in
+  three columns). Tab "Board" is labelled "All teams" (id stays `board`). Draft order = `board.players` order, edited in
+  `openOrder()` (drag handle with pointer events + up / down, one history entry per dialog). No usage % column in the
+  Pokémon list (owner); the Usage sort stays. BST is `--warn` gold, bold.
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:
 
