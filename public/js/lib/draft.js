@@ -91,7 +91,8 @@ export function budgetOf(board, pid, byId) {
   const left = board.budget - spent;
   const slotsLeft = Math.max(0, board.roster - mine.length);
   const maxNext = slotsLeft ? left - (slotsLeft - 1) * 1 : 0;
-  return { spent, left, count: mine.length, slotsLeft, avg: slotsLeft ? left / slotsLeft : 0, maxNext };
+  // over = picks past the roster size (the size can drop from 10 to 9 mid-draft)
+  return { spent, left, count: mine.length, slotsLeft, avg: slotsLeft ? left / slotsLeft : 0, maxNext, over: Math.max(0, mine.length - board.roster) };
 }
 
 /** Why a player can't add an entry (league rules), or null. Used for picks, plans and best available. */
@@ -190,10 +191,14 @@ export function gapCheck(ix, entries, f) {
   }));
 }
 
+const moveCache = new WeakMap(); // entry -> {f, set}: the pool, synergy and coverage ask for the same sets every render
 function movesOfEntry(ix, e, f) {
+  const hit = moveCache.get(e);
+  if (hit && hit.f === f && hit.ix === ix) return hit.set;
   const out = new Set();
   for (const n of e.species) for (const m of ix.movesOf.get(n) || []) out.add(m);
   for (const b of f.bans.moves) out.delete(toID(b));
+  moveCache.set(e, { f, ix, set: out });
   return out;
 }
 export function entryHas(ix, e, st, f) {
@@ -450,4 +455,152 @@ export function draftOrder(players, rounds, snake = true) {
     ids.forEach((pid, i) => out.push({ n: out.length + 1, round: r + 1, pickInRound: i + 1, pid }));
   }
   return out;
+}
+
+// ---- v1.18.0: usage keys, backup / restore, coverage, team card ------------------------------------------------
+
+/**
+ * Sheets that name a species the format doesn't allow, holding a Mega stone that only one forme of that species can
+ * use, count as that Mega. Data-confirmed case: "Floette" + Floettite. Floettite's only user is Floette-Eternal
+ * (teambuilder.json item data) and plain Floette isn't legal in Reg M-D, so those sheets are Mega Floette.
+ * Returns the same array when nothing changes; changed teams are shallow copies (decoded teams are shared).
+ */
+export function fixUsageKeys(ix, f, teams) {
+  if (!teams?.length) return teams || [];
+  const legal = new Set(legalPool(ix, f.id).map((s) => s.name));
+  const map = new Map(); // `${base}|${stone}` -> Mega key
+  for (const it of ix.tb.items) {
+    const users = it.mega ? Object.keys(it.mega) : [];
+    if (users.length !== 1) continue;
+    const s = ix.byId.get(toID(users[0]));
+    if (!s?.base || s.base === s.name || legal.has(s.base)) continue;
+    map.set(`${s.base}|${it.name}`, it.mega[users[0]]);
+  }
+  if (!map.size) return teams;
+  let changed = false;
+  const out = teams.map((t) => {
+    if (!t.mons.some((m) => map.has(`${m.k}|${m.item}`))) return t;
+    changed = true;
+    return { ...t, mons: t.mons.map((m) => (map.has(`${m.k}|${m.item}`) ? { ...m, k: map.get(`${m.k}|${m.item}`) } : m)) };
+  });
+  return changed ? out : teams;
+}
+
+// Backup file: the whole board (players, picks, roster, budget), plans, wishlist, notes and draft order.
+export const BACKUP_KIND = 'metalens-draft-backup';
+export function backupOf(st, now = new Date()) {
+  return {
+    kind: BACKUP_KIND, v: 1, saved: now.toISOString(),
+    board: st.board, plans: st.plans, activePlan: st.activePlan, wishlist: st.wishlist, notes: st.notes, order: st.order,
+  };
+}
+
+/**
+ * Read a backup file's text. Returns null when it isn't a MetaLens draft backup; otherwise the state pieces, with
+ * every unknown entry, unknown player or duplicate dropped and counted (like decodeBoard). History starts empty.
+ */
+export function readBackup(text, byId) {
+  let d;
+  try { if (typeof text !== 'string' || text.length > 2_000_000) return null; d = JSON.parse(text); } catch { return null; }
+  if (d?.kind !== BACKUP_KIND || d.v !== 1 || !Array.isArray(d.board?.players)) return null;
+  const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const int = (v, lo, hi, dflt) => (Number.isInteger(v) && v >= lo && v <= hi ? v : dflt);
+  let dropped = 0;
+  const players = [];
+  for (const p of d.board.players.slice(0, 24)) {
+    const id = str(p?.id, 24);
+    if (!/^[\w-]+$/.test(id) || players.some((x) => x.id === id)) { dropped++; continue; }
+    players.push({ id, name: str(p.name, 40).trim() || `Player ${players.length + 1}` });
+  }
+  if (!players.length) return null;
+  const ids = new Set(players.map((p) => p.id));
+  const picks = [];
+  for (const x of Array.isArray(d.board.picks) ? d.board.picks : []) {
+    if (!byId.has(x?.e) || !ids.has(x.p) || picks.some((y) => y.e === x.e)) { dropped++; continue; }
+    picks.push({ e: x.e, p: x.p, t: Number.isFinite(x.t) ? x.t : 0 });
+  }
+  const known = (list) => {
+    const out = [];
+    for (const id of Array.isArray(list) ? list : []) {
+      if (byId.has(id) && !out.includes(id)) out.push(id); else dropped++;
+    }
+    return out;
+  };
+  const plans = (Array.isArray(d.plans) ? d.plans : []).slice(0, 20).filter((p) => p && typeof p === 'object')
+    .map((p, i) => ({ id: str(p.id, 24) || `r${i}`, name: str(p.name, 40).trim() || `Plan ${String.fromCharCode(65 + (i % 26))}`, ids: known(p.ids) }));
+  const notes = {};
+  if (d.notes && typeof d.notes === 'object') {
+    for (const [id, n] of Object.entries(d.notes)) {
+      if (!byId.has(id)) { dropped++; continue; }
+      const text = str(n?.text, 1000);
+      const tags = parseTags(Array.isArray(n?.tags) ? n.tags.map((t) => str(t, 40)).join(',') : '');
+      if (text || tags.length) notes[id] = { text, tags };
+    }
+  }
+  const board = {
+    players, me: ids.has(d.board.me) ? d.board.me : players[0].id, picks,
+    roster: int(d.board.roster, 1, 20, 10), budget: int(d.board.budget, 1, 1000, 95),
+  };
+  const order = { snake: d.order?.snake !== false, offset: int(d.order?.offset, -999, 999, 0) };
+  const activePlan = plans.some((p) => p.id === d.activePlan) ? d.activePlan : plans[0]?.id ?? null;
+  return { board, plans, activePlan, wishlist: known(d.wishlist), notes, order, saved: str(d.saved, 40), dropped };
+}
+
+const XTXT = new Map([[0, 'no damage'], [0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']]);
+const xTxt = (x) => XTXT.get(x) || `${x}×`;
+const onlyAbility = (e) => (e.abilities?.length === 1 ? e.abilities[0] : null);
+
+// Moves that charge, recharge, faint the user or need a set-up turn: still counted, but named last in a reason.
+const SITUATIONAL = new Set(['focuspunch', 'blastburn', 'hydrocannon', 'frenzyplant', 'gigaimpact', 'hyperbeam', 'rockwrecker',
+  'prismaticlaser', 'eternabeam', 'solarbeam', 'solarblade', 'skyattack', 'meteorbeam', 'electroshot', 'lastresort', 'belch',
+  'futuresight', 'explosion', 'selfdestruct', 'mistyexplosion', 'steelbeam', 'mindblown', 'finalgambit', 'shelltrap', 'dreameater']);
+
+/**
+ * Damaging moves an entry can learn (legal in the format) that are super effective against `defTypes`, best first:
+ * multiplier, then moves real sheets use (`used`, a Set of move names), then not situational, then base power.
+ * Judged by the move's type; an immunity counts only as the defender's only ability. [{move, type, x, bp}]
+ */
+export function superEffective(ix, e, f, defTypes, defAbility = null, used = null) {
+  const out = [];
+  for (const id of movesOfEntry(ix, e, f)) {
+    const md = ix.moveById.get(id);
+    if (!md || md.cat === 'Status' || !(md.bp > 0)) continue;
+    if (defAbility && ABILITY_IMMUNE[defAbility] === md.type) continue;
+    const x = effectiveness(md.type, defTypes);
+    if (x > 1) out.push({ move: md.name, type: md.type, x, bp: md.bp, rank: (used?.has(md.name) ? 0 : 1) + (SITUATIONAL.has(id) ? 2 : 0) });
+  }
+  return out.sort((a, b) => b.x - a.x || a.rank - b.rank || b.bp - a.bp || a.move.localeCompare(b.move))
+    .map(({ rank, ...m }) => m);
+}
+
+/** Coverage filter "hits type X super effectively": null, or {moves, reason} naming the best move. */
+export function hitsType(ix, e, f, type, used = null) {
+  const se = superEffective(ix, e, f, [type], null, used);
+  if (!se.length) return null;
+  const types = [...new Set(se.map((m) => m.type))];
+  return { moves: se, reason: `${types.join(', ')} moves hit ${type} 2×, e.g. ${se[0].move}` };
+}
+
+/**
+ * "Answers this Pokémon": the entry resists (or is immune to) every STAB type of `target`, or has a damaging move
+ * that hits `target` super effectively. null, or {resists, hit, reason} with the reason in plain words.
+ */
+export function answers(ix, e, target, f, used = null) {
+  if (!target || e.id === target.id) return null;
+  const mine = onlyAbility(e);
+  const stabs = target.types.map((t) => ({ t, x: mine && ABILITY_IMMUNE[mine] === t ? 0 : effectiveness(t, e.types) }));
+  const resists = stabs.every((s) => s.x < 1);
+  const hit = superEffective(ix, e, f, target.types, onlyAbility(target), used)[0] || null;
+  if (!resists && !hit) return null;
+  const parts = [];
+  if (resists) parts.push(`Takes ${stabs.map((s) => `${xTxt(s.x)} from ${s.t}`).join(', ')}`);
+  if (hit) parts.push(`${hit.move} hits it ${xTxt(hit.x)}`);
+  return { resists, hit, reason: parts.join(' · ') };
+}
+
+/** What the team card image shows: picks most expensive first, with types, points and the total. */
+export function teamCardData(name, list, budget) {
+  const rows = [...list].sort((a, b) => b.points - a.points || a.label.localeCompare(b.label))
+    .map((e) => ({ label: e.label, types: [...e.types], points: e.points, stone: e.mega ? e.stone : null }));
+  return { name: String(name || 'My team').slice(0, 40), rows, spent: rows.reduce((a, r) => a + r.points, 0), budget, count: rows.length };
 }
