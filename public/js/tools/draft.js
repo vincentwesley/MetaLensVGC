@@ -379,7 +379,7 @@ export function mountDraft(root, ctx) {
     info.appendChild(line);
     const sub = el('div', 'dr-row__sub');
     const u = usePct(e);
-    if (u != null) sub.appendChild(el('span', 'dr-use', `${pctTxt(u)} of teams`));
+    if (u != null) sub.appendChild(el('span', 'dr-use', u > 0 ? `${pctTxt(u)} of teams` : 'Not on any Reg M-D team yet'));
     if (s.state === 'taken') sub.appendChild(el('span', 'dr-flag dr-flag--taken', `Taken · ${playerName(s.by)}`));
     if (s.state === 'mine') sub.appendChild(el('span', 'dr-flag dr-flag--mine', 'Yours'));
     if (s.state === 'blocked') sub.appendChild(el('span', 'dr-flag dr-flag--blocked', `Blocked for you · ${s.reason}`));

@@ -51,6 +51,11 @@ instead of guessing; an empty state appears only when there is truly nothing, an
   `public/data/teambuilder.json`). Filters (type, learns moves, ability, VGC staples, weak to / resists, base stats), MetaLens
   usage beside every choice, Stat Points + nature + Lv50 stats, Mega preview, Showdown text import / export. Teams are saved
   only in your browser (localStorage); nothing is sent anywhere.
+- **Draft tab** (header switch, Reg M-D): a league draft board with the league's 365-entry point list, 95-point budget
+  and 10 (or 9) picks. Take or give picks, undo, paste a list of taken names, a read-only share link, a sticky budget bar
+  with the most the next pick can cost, and league rules (one variant per species per player; a drafted Mega holds its
+  stone, a base form can't). My team shows real partners from Reg M-D sheets, synergy reasons quoted from the game data,
+  a type chart, speed tiers and a gap checklist; Plans A/B/C compare planned teams. Boards are saved only in this browser.
 - **Two skins, green palettes:** Pro (default: JetBrains Mono and Inter, the palette of vwesley.dev) and Retro
   (Press Start 2P, Silkscreen, VT323, CRT scanlines, pixel borders, Game Boy greens). Each comes in light and dark;
   dark is the default. A faint animated pixel field sits behind the page (still under reduced motion).

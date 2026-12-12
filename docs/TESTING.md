@@ -496,6 +496,19 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
   Glide, Fake Out, Wood Hammer, High Horsepower), Stat Point editor and Lv50 stats, chooser for slot 2. No console errors seen.
 - Local: no Chromium in the cloud session, so no e2e spec yet for the Teambuilder.
 
+### v1.15.0 (Draft tab), 2026-12-12
+- League preset: all 365 entries of Vin's sheet resolve to Showdown names and all are legal in M-D (0 unmatched, 0 illegal).
+  Noted mappings: Mega Tatsugiri / Mega Meowstic = any forme's Mega; Tauros-Aqua / -Blaze / -Paldea = Tauros-Paldea-Aqua /
+  -Blaze / -Combat.
+- Unit (`test/draft.test.js`, 9): preset loads, name rules, budget planner (max next pick = left - (slots left - 1)),
+  one-variant rule + Mega / base blocking, paste matching (unknown names listed, never guessed), share link round trip and
+  junk rejection, type chart / gaps / speed, usage and partners from sheets, synergy reasons (weather by ability only).
+- Browser (Cloudflare preview, remote browser, 500 px): Draft tab loads with the preset (95 / 10 / 9.5 / 86); Take Mega
+  Charizard Y -> budget 75 / 9 / 8.3 / 67, Undo enabled, Mega Charizard X and Charizard show "Blocked for you" with the
+  reason and a disabled Take; My team partners (Whimsicott 71.6% together, 74 teams), synergy (Whimsicott: Chlorophyll +
+  Tailwind with quoted text); Send to Teambuilder opens a "Draft: Me" box with Charizardite Y locked. Fixed after the look:
+  sticky budget bar was see-through (now solid, shorter on phones); 0-usage rows said "0.0% of teams".
+
 ## Not yet tested (candidates for the next pass)
 - **M-D, after 2026-12-02** (partly done in v1.12.0: format ids verified, real `end` set, Limitless lag handled): `manifest.regs` lists M-D, `current` stays M-C until 50 M-D teams,
   ranked M7 stays in `ranked-M-C.json` (it started before 2 Dec; seasons file by start date), the next season lands in M-D; the refresh log has no "could not resolve" species. New M-D Pokémon/Megas resolve only
