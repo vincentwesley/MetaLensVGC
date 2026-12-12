@@ -669,3 +669,4 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Name buttons (`.dr-namelink`) in the draft list, player boxes, wishlist rows and Compare open the deep dive for the entry's
   form (Mega entries open the Mega). The Teambuilder's normal list rows still add the Pokémon on click (the "i" button opens details).
 - Deep dive Moves card: "Full movepool (N)" `<details>` loads `learnsets-<family>.json` on first open; Mega keys fall back to the base form.
+- `.dr-mybar` (your picks, sm sprites, n/roster) sits in the flow at the top of the All teams, Plans and Wishlist panels; tapping a sprite opens details.

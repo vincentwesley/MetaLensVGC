@@ -5,6 +5,7 @@ export const CHANGELOG = [
     notes: [
       { tag: 'NEW', text: 'Each player\'s box on the draft board shows every pick with its picture and typing.' },
       { tag: 'NEW', text: 'Tap a Pokémon\'s name in the draft list, a player\'s box, the wishlist or Compare to open its details.' },
+      { tag: 'NEW', text: 'Your picks stay in view as a row of small pictures above All teams, Plans and Wishlist.' },
       { tag: 'NEW', text: 'Details list the full movepool (every move it can learn, with its type) under the most-used moves.' },
     ],
   },

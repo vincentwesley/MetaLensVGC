@@ -463,12 +463,33 @@ export function createDraft(ctx, host) {
   function renderPanel(tab, side) {
     side.innerHTML = '';
     if (readOnly()) return renderBoard(side);
+    if (tab !== 'picks') myPicksBar(side);
     if (tab === 'picks') renderMine(side);
     else if (tab === 'wish') renderWish(side);
     else if (tab === 'plans') renderPlans(side);
     else renderBoard(side);
   }
   const sub = (side, label) => side.appendChild(el('h3', 'dr-h', label));
+
+  /** Your picks as a row of small pictures at the top of the All teams, Plans and Wishlist panels, so they stay in view. */
+  function myPicksBar(side) {
+    if (!me()) return;
+    const mine = picksOf(st.board, me(), byId);
+    const bar = el('div', 'dr-mybar');
+    bar.setAttribute('aria-label', 'Your picks');
+    bar.appendChild(el('span', 'dr-mybar__label', `My picks ${mine.length}/${board().roster}`));
+    const row = el('div', 'dr-mybar__mons');
+    if (!mine.length) row.appendChild(el('span', 'tb-hint', 'None yet'));
+    for (const e of mine) {
+      const b = btn('', 'dr-mybar__mon', `${e.label} (${e.points} pts): details`);
+      b.setAttribute('aria-label', `${e.label}, ${e.points} points. Details`);
+      b.appendChild(ctx.sprite(spriteKey(e), { size: 'sm' }));
+      b.addEventListener('click', () => ctx.openDetails(spriteKey(e), FORMAT));
+      row.appendChild(b);
+    }
+    bar.appendChild(row);
+    side.appendChild(bar);
+  }
 
   function miniRow(e, { reason = '', extra = null } = {}) {
     const r = el('div', `dr-row ${rowClass(e)}`);
