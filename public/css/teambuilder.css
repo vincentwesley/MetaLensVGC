@@ -5,7 +5,7 @@
 :root[data-tool] .stale-notice,
 :root[data-tool] main.grid > .section:not(.tool):not(.creator) { display: none !important; }
 /* opened from a Teambuilder link: the tool section (and its loading line) shows before main.js has mounted it */
-:root[data-tool="teambuilder"] [data-tool-section="teambuilder"][hidden] { display: block; }
+:root[data-tool="teambuilder"] [data-tool-section="teambuilder"][hidden] { display: block !important; }
 .tool[hidden] { display: none !important; }
 .tool__title { font-family: var(--font-head); font-size: var(--fs-head-lg, 16px); text-transform: uppercase; margin: 0 0 var(--space-3); color: var(--ink); }
 
