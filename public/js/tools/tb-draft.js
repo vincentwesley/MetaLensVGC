@@ -1,5 +1,5 @@
 // Draft mode of the Teambuilder (v1.19.0): a points draft board for Reg M-D layered on the Teambuilder's Pokémon
-// list. Off by default and locked: only a league code (league-templates.json, e.g. SMUDLS3, any capitals) unlocks it.
+// list. Off by default and locked: only a league code (league-templates.json, any capitals) unlocks it.
 // One board per browser (localStorage metalens.draft.v1), saved on every change and on leaving the page; nothing
 // leaves the device except a read-only snapshot link or a backup file the user chooses to make. Rules and analysis:
 // lib/draft.js. The Teambuilder (tools/teambuilder.js) owns the list and the layout; this module gives it the
@@ -359,7 +359,8 @@ export function createDraft(ctx, host) {
     }
     const b = st.board;
     const top = el('div', 'dr-strip__row');
-    const title = el('span', 'dr-strip__title', st.league ? st.league.name : 'Draft board');
+    // Name from the current template (boards saved by 1.19/1.20 stored the old name, which was the code itself).
+    const title = el('span', 'dr-strip__title', st.league ? (findTemplate(templates, st.league.code)?.name || 'League draft') : 'Draft board');
     top.appendChild(title);
     // One obvious control for "who am I": a button that opens the name grid (no dropdown to hunt through).
     const meName = b.me ? playerName(b.me) : '';

@@ -658,3 +658,8 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Set editor: abilities, items and moves show no usage %; still sorted most used first, header says "Most used first, from N Reg M-D tournament sheets".
 - Not checked in a browser yet: dragging a row in the order dialog (the ↑ ↓ buttons and the order logic are what was checked).
 - Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).
+
+### v1.20.1 (league code kept off the page), 2026-12-12
+- Live site after the v1.20.0 merge showed the code as the league name in the draft header, and the v1.19.0 What's new note named it.
+  Template name is now "League draft"; the header reads the name from the current template by code, so boards saved earlier show it too.
+- Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).

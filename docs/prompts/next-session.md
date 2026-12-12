@@ -1,9 +1,9 @@
 ## Status
-- Status: In review
+- Status: Shipped
 - Updated: 2026-12-12
-- This session: PR #26 (v1.19.0) merged and live. v1.20.0 on branch `claude/draft-code-gate`: draft board locked until the league code, one clear header strip with a grouped More menu, draft order editor (drag + up/down), no usage % column in the list, BST in gold, a "Join a draft league" box on first load (code never shown), Pokémon list on the left and panels on the right on wide screens, joining lands on the league list.
-- Next step: Vin checks the v1.20.0 preview on his phone and says yes to merge before the draft on Sun 13 Dec.
-- Waiting on Vin: yes to merge the v1.20.0 PR. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
+- This session: v1.20.0 (PR #27) merged and live: league code gate with a Join box, one header strip, draft order editor, no usage % anywhere in the Teambuilder (list, abilities, items, moves; usage still sets the order), gold BST, list on the left on wide screens. v1.20.1: the league code no longer shows on the page (header reads "League draft", old update note reworded).
+- Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
+- Waiting on Vin: nothing. (Note: the code still sits in public/data/league-templates.json, which anyone can open; storing only a hash of it would hide it there too.)
 
 ## Handover: v1.20.0 (2026-12-12, in review)
 Branch `claude/draft-code-gate` from the merged v1.19.0, PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (production). Preview: https://claude-draft-code-gate.metalensvgc.pages.dev. Merge only on Vin's yes. What changed: see CLAUDE.md "v1.20.0" bullet and the changelog.

@@ -3,7 +3,7 @@
   "templates": [
     {
       "code": "SMUDLS3",
-      "name": "SMUDLS3",
+      "name": "League draft",
       "format": "M-D",
       "budget": 95,
       "roster": 10,
