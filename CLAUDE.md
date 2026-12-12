@@ -541,6 +541,16 @@ These skills are available in every session. The user never types slash commands
   (canvas, text only: sprites are never copied into a file).
 - v1.18.1: count wording goes through `lib/plural.js#plural(n, one, many?)` ("1 plan", "2 plans"). `ui/sprites.js` retries a
   failed remote sprite once after `RETRY_MS` (3 s) before the next fallback (the sprite host drops requests at times).
+- v1.19.0 one tool: Draft is a mode of the Teambuilder (header Draft button and `tools/draft.js` gone; `#tool=draft` lands in
+  the Teambuilder with draft on). `tools/tb-draft.js#createDraft(ctx, host)` adds the strip (code, You are, Undo, Board ⋯,
+  points left / picked / max next / on the clock, one-line tip with Got it), Pick ▾ / "Name ▾" row menus (`ui/menu.js`; Unpick
+  sits first in the picked menu), confirms (`ui/confirm.js`, Cancel focused) and the My picks / Board / Plans / Wishlist tabs.
+  List = `lib/pokelist.js` + `ui/chipsearch.js` (suggestions become filter tags, Backspace removes the last); container query
+  `pl` switches rows to aligned sortable columns at 720px (draft rows use tighter minimums so they fit beside Pick).
+  League codes: `public/data/league-templates.json` (SMUDLS3, case-insensitive) -> `boardFromTemplate`. Saving:
+  `lib/persist.js` + `ui/page-leave.js` (flush on pagehide / hidden; UI state too). In draft mode the bar hides the team fields
+  (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
+  stop 150px short of the right edge so they never cover Pick.
 
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

@@ -633,3 +633,14 @@ rows (also place=winner: 67 teams). Now every member with games on both sides sh
 - Unit: trimMon v2 shape (regs-ladder.test.js), sheetMoves (moves-field.test.js); 454 green.
 - e2e: moves.spec +2 (M-D tournaments sheet moves + move chip; M-C ladder top move share > 40%). A Showdown wording check
   caught a new heatmap hint that said "team" (fixed). Full app.spec 75 green after the fix (one run, alone).
+
+### v1.19.0 (Teambuilder + Draft in one tool), 2026-12-12
+- Unit: draft, pokelist, persist, filter-suggest, changelog, teambuilder suites green (55 after the tidy pass). Full `node --test`
+  in a cloud session without node_modules: 493 pass, 7 fail, all "Cannot find package 'pokemon-showdown'" (data-build tests).
+- Preview (remote browser, 500px and 1280px, real reloads): SMUDLS3 typed lower-case loads 14 players in order, Who are you,
+  95 points / 0 of 10 / 86 max next; Pick ▾ lists you first with points and slots; Mega Charizard Y picked -> Mega Charizard X
+  and Charizard show "Blocked: you have Mega Charizard Y"; unpick asks first and the undo toast sits bottom-left clear of Pick;
+  full reload keeps the board, who you are, the tab and the search. Desktop: rows spilled under Pick at 1280px (fixed with
+  tighter draft column minimums).
+- Not checked in a browser: Tauros limit, remove-player confirm, keyboard editor flow, backup file round trip, real phones.
+

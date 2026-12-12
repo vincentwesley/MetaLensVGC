@@ -1,11 +1,11 @@
 ## Status
-- Status: Building
+- Status: In review
 - Updated: 2026-12-12
-- This session: v1.19.0 in progress: Teambuilder and Draft merged into one tool (Showdown-style list, search tags, league code SMUDLS3, Pick menu, confirms, save on close). Code + unit tests committed; preview not yet checked.
-- Next step: check the preview on phone and desktop, cleanliness pass, screenshots, docs, mark the draft PR ready (see handover below).
-- Waiting on Vin: review and merge the PR after the preview check; say if the 14 first names should be initials.
+- This session: v1.19.0 checked on the preview (phone 500px, desktop 1280px), tidy pass (slim bar in draft mode, one-line tip, grouped Sort / Show, quiet blocked note, toasts clear of Pick, Unpick first in its menu, desktop rows fit beside Pick), docs, after screenshots; PR #26 marked ready.
+- Next step: Vin reviews the preview and merges PR #26 before the draft on Sun 13 Dec.
+- Waiting on Vin: merge PR #26; say if the 14 first names in league-templates.json should be initials.
 
-## Handover: v1.19.0 Teambuilder + Draft merge (2026-12-12, in progress)
+## Handover: v1.19.0 Teambuilder + Draft merge (2026-12-12, in review)
 Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (the production branch; no `main`). Preview: https://claude-project-thread-cg3wfg.metalensvgc.pages.dev (Cloudflare builds each push to the branch). Do NOT merge: Vin reviews first. The draft league is Sun 13 Dec.
 
 ### Done (committed, unit tests pass: `node --test test/draft.test.js test/pokelist.test.js test/persist.test.js test/filter-suggest.test.js test/changelog.test.js test/teambuilder.test.js`)
@@ -22,12 +22,10 @@ Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagam
 - v1.19.0 in package.json + changelog.js.
 
 ### Left to do
-1. Preview check (the build for the latest push had not been looked at yet): phone (~400-500px) and desktop (1280px), with real reloads. Check: SMUDLS3 → 14 players, Who are you, Pick menu, unpick confirm, remove player confirm + undo, refresh keeps everything, `#tool=draft` link, keyboard editor flow, search tags + Backspace, sortable headers, list rows readable on phone, Players dialog not stuck. Fix what breaks. Note: no local browser in the cloud session (node_modules missing); use the remote browser on the preview.
-2. Cleanliness pass (Vin, 04:59Z: "Again please make sure it's easy to use and intuitive and clean"): a first-time friend understands it in seconds with no instructions; hide what isn't needed now; consistent spacing, sizes, button styles; no overlapping or floating panels on phone; plain-word labels.
-3. After screenshots (phone especially) into `docs/ux/2026-12-12/` (before shots are already there) and the PR body; friction list (below) marked fixed / not fixed.
-4. Docs: CLAUDE.md v1.19.0 notes (Draft is a Teambuilder mode, tb-draft.js, pokelist, chipsearch, confirm, menu, league-templates.json, persistence), SCHEMA.md entry for league-templates.json, docs/TESTING.md, this Status block.
-5. Mark the PR ready, CI green (unit only; the identity check needs every commit as vincentwesley), report to Vin with the preview link and phone screenshots. No merge without Vin.
-6. Flag to Vin: the 14 first names in league-templates.json are in a public repo and file; ask if he'd rather use initials.
+1. Done 2026-12-12: preview check, cleanliness pass, after screenshots in `docs/ux/2026-12-12/`, docs (CLAUDE.md, SCHEMA.md, TESTING.md), PR marked ready. Friction list status is below.
+2. Vin merges PR #26 (no merge without his yes).
+3. Ask Vin: the 14 first names in league-templates.json are public; initials instead?
+4. Not checked in a browser yet: Tauros limit, remove-player confirm, keyboard editor flow, backup round trip, a real phone.
 
 ### Vin's asks today (all in this one PR)
 - Progress must never be lost on close or refresh (save every change, survive storage errors, versioned, flush on hide, UI state too); report what survives.
@@ -40,7 +38,8 @@ Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagam
 - Pick button opens a dropdown of names (me first) to choose who is picking.
 - Easy to use, intuitive and clean.
 
-### Friction list (before)
+### Friction list (before; status after the 2026-12-12 pass)
+Fixed: 1 (one-line tip with Got it), 2 (Undo + Board ⋯ only; Clear board inside Board ⋯ with a confirm), 3 (10 picks from the league code, no toggle), 4 (nothing sticky; strip ~160px), 5 (Pick ▾ + ⋯ per row), 6 (bar shows Teams ▾ + Draft board only in draft mode), 7 (aligned sortable columns from 720px, search tags), 8 (phone says "Tap a slot above"), 9 (Pick ▾ says what it does), 10, 11, 12, 13.
 1. 10-item how-to wall. 2. Six equal toolbar buttons with Clear board beside them. 3. Prominent 10/9 picks toggle. 4. Sticky budget bar ~240px on phone. 5. Pool rows with 7 controls and cryptic ☆✎⇄ + "Other…" select. 6. Teambuilder bar with 6 buttons. 7. Unaligned stats, no sortable headers, big filter panel. 8. "Choose a Pokémon on the left" on phone. 9. Unclear + / tap meaning. 10. Stuck Players dialog. 11. Remove player no confirm, disabled with picks. 12. Teambuilder Delete no confirm. 13. Two tabs for one job.
 
 
