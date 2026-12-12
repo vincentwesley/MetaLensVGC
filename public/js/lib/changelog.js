@@ -1,6 +1,18 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.18.0', date: '2026-12-12', title: 'Draft day',
+    notes: [
+      { tag: 'NEW', text: 'Backup: save the whole draft board (players, picks, plans, wishlist, notes, draft order) as a file and restore it on another phone or computer. Unknown entries in a file are left out and counted.' },
+      { tag: 'NEW', text: 'Coverage filters in the pool: "Super effective vs" a type (from each Pok\u00e9mon\'s legal moves) and "Answers" a Pok\u00e9mon (resists its STAB types or hits it super effectively). Every row says why it matches, naming moves real Reg M-D sheets use first.' },
+      { tag: 'NEW', text: 'Team card: a picture of any roster (names, types, points, total) to download or share in the group chat, from My team or any player on the Board.' },
+      { tag: 'FIX', text: 'The most you can spend on your next pick now counts the cheapest Pok\u00e9mon still open to you, not 1 point a slot. With 8 players the 18 one-point picks run out, which could leave someone unable to fill their roster.' },
+      { tag: 'FIX', text: 'Switching from 10 to 9 picks mid-draft now flags a roster with one pick too many (budget bar, Board and Plans) instead of quietly showing 0 slots left.' },
+      { tag: 'FIX', text: 'Undo says what it changed, and says so when it can\'t put a released Pok\u00e9mon back because someone else has it now.' },
+      { tag: 'FIX', text: 'Mega Floette usage now includes the 9 Reg M-D sheets that write "Floette" holding Floettite (only Floette-Eternal can use that stone, and plain Floette is not legal in Reg M-D).' },
+    ],
+  },
+  {
     version: '1.17.0', date: '2026-12-12', title: 'Draft tools',
     notes: [
       { tag: 'NEW', text: 'Wishlist: \u2606 on any pool row adds it to an ordered list (Wishlist tab, move up or down). The first entry still open to you is marked Next in the pool, in the list and in the budget bar, with a one-tap Take.' },

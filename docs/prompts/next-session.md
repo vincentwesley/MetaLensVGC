@@ -1,9 +1,9 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: Teambuilder tab (v1.14.0), Draft tab (v1.15.0), Draft extras (v1.16.0: popular sets, Best available, Scout, copy buttons) and Draft tools (v1.17.0: wishlist with Next, compare up to 4, notes and tags, draft order helper, Bargains sort labelled a guide).
+- This session: Teambuilder and Draft tabs (v1.14.0 to v1.17.0) merged and live. Draft day PR (v1.18.0): QA fixes (next-pick limit counts the cheapest open picks, 10 to 9 picks flagged, honest undo), backup and restore as a file, coverage filters (super effective vs a type, answers a Pokémon), team card PNG, Mega Floette usage includes "Floette" + Floettite sheets.
 - Next step: only fixes Vin's league finds after the draft (feature list done).
-- Waiting on Vin: review and merge the Teambuilder, Draft, Draft extras and Draft tools PRs (stacked in that order).
+- Waiting on Vin: review and merge the Draft day PR (v1.18.0).
 
 Continue work on **MetaLens VGC** (repo `vincentwesley/MetaLensVGC`, live at https://metalensvgc.pages.dev).
 Handover updated 2026-10-12 after v1.3.1 (smoke-test fixes). Everything is live and tests are green. Only do what the owner asks.

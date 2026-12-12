@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { indexData } from '../public/js/lib/teambuilder.js';
 import {
-  resolveEntries, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard, typeChart, gapCheck,
+  resolveEntries, budgetOf, statusOf, picksOf, blockReason, matchPasted, encodeBoard, decodeBoard, typeChart, gapCheck,
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
+  fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
 } from '../public/js/lib/draft.js';
+import { decode } from '../public/js/lib/aggregate.js';
 
 const tb = JSON.parse(readFileSync(new URL('../public/data/teambuilder.json', import.meta.url)));
 const lg = JSON.parse(readFileSync(new URL('../public/data/draft-league.json', import.meta.url)));
@@ -216,4 +218,166 @@ test('draft order: snake reverses each round, straight repeats', () => {
   const o = draftOrder(['a', 'b'], 10);
   assert.equal(o.length, 20);
   assert.deepEqual(o[2], { n: 3, round: 2, pickInRound: 1, pid: 'b' });
+});
+
+// ---- v1.18.0: draft-day QA ---------------------------------------------------------------------------------------
+
+test('mock draft: 8 players, 10 picks, 95 points, snake order, nobody breaks a rule', () => {
+  const players = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `P${i + 1}` }));
+  const b = { players, me: 'p0', picks: [], roster: 10, budget: 95 };
+  const order = draftOrder(players.map((p) => p.id), 10, true);
+  assert.equal(order.length, 80);
+  // each player takes the priciest entry still open to them, up to 1.5x their average per slot
+  const pool = [...R.entries].sort((x, y) => y.points - x.points || x.id.localeCompare(y.id));
+  for (const { pid } of order) {
+    const cap = Math.ceil(budgetOf(b, pid, E).avg * 1.5);
+    const e = pool.find((x) => x.points <= cap && statusOf(b, x, pid, E).state === 'open');
+    assert.ok(e, `${pid} found an open pick`);
+    b.picks.push({ e: e.id, p: pid, t: 0 });
+  }
+  for (const p of players) {
+    const bud = budgetOf(b, p.id, E);
+    assert.equal(bud.count, 10);
+    assert.ok(bud.left >= 0, `${p.id} stays within 95`);
+    assert.equal(bud.over, 0);
+    const groups = picksOf(b, p.id, E).map((e) => e.group);
+    assert.equal(new Set(groups).size, groups.length, `${p.id} has one variant per species`);
+    assert.equal(statusOf(b, g('banette'), p.id, E).state === 'open', false);
+  }
+  assert.equal(new Set(b.picks.map((x) => x.e)).size, 80);
+});
+
+test('budget hits exactly 0 on the last pick, then the roster is full', () => {
+  // 9 picks for 86 points (4 x 20 + 6), the 10th costs exactly the 9 left
+  const ids = ['incineroar', 'rillaboom', 'megacharizardy', 'megagengar', 'banette', 'bastiodon', 'beedrill', 'castform', 'chimecho'];
+  const picks = ids.map((e) => ({ e, p: 'a' }));
+  const b = board(picks);
+  assert.ok(ids.every((id) => g(id)), 'test entries exist');
+  const before = budgetOf(b, 'a', E);
+  const spent = ids.reduce((a, id) => a + g(id).points, 0);
+  assert.equal(before.left, 95 - spent);
+  assert.equal(before.slotsLeft, 1);
+  assert.equal(before.maxNext, before.left);
+  const exact = R.entries.find((e) => e.points === before.left && statusOf(b, e, 'a', E).state === 'open');
+  const pricier = R.entries.find((e) => e.points === before.left + 1);
+  assert.ok(exact && pricier);
+  assert.equal(statusOf(b, pricier, 'a', E).state, 'over');
+  b.picks.push({ e: exact.id, p: 'a' });
+  const after = budgetOf(b, 'a', E);
+  assert.deepEqual([after.left, after.slotsLeft, after.maxNext, after.over], [0, 0, 0, 0]);
+  assert.equal(statusOf(b, g('farfetchd') || g('audino'), 'a', E).reason, 'Roster is full');
+});
+
+test('switching 10 to 9 picks mid-draft flags the extra pick instead of hiding it', () => {
+  const ten = ['banette', 'bastiodon', 'beedrill', 'castform', 'chimecho', 'absol', 'arbok', 'ariados', 'audino', 'barbaracle'];
+  const b = board(ten.map((e) => ({ e, p: 'a' })), 9);
+  const x = budgetOf(b, 'a', E);
+  assert.equal(x.count, 10);
+  assert.equal(x.slotsLeft, 0);
+  assert.equal(x.over, 1);
+  assert.equal(statusOf(b, g('incineroar'), 'a', E).state, 'over');
+  assert.equal(budgetOf({ ...b, roster: 10 }, 'a', E).over, 0);
+});
+
+test('share link round-trip keeps players, picks, roster 9 and budget', () => {
+  const b = { ...board([{ e: 'incineroar', p: 'a' }, { e: 'megacharizardy', p: 'b' }], 9), budget: 90 };
+  const d = decodeBoard(encodeBoard(b), E);
+  assert.deepEqual(d.players.map((p) => p.name), ['A', 'B']);
+  assert.deepEqual(d.picks.map((x) => [x.e, x.p]), [['incineroar', 's0'], ['megacharizardy', 's1']]);
+  assert.equal(d.roster, 9);
+  assert.equal(d.budget, 90);
+  assert.equal(d.dropped, 0);
+  assert.equal(decodeBoard('not-a-board', E), null);
+});
+
+test('backup file: full round-trip, then unknown entries and players are dropped and counted', () => {
+  const st = {
+    board: { ...board([{ e: 'incineroar', p: 'a', t: 5 }, { e: 'rillaboom', p: 'b', t: 6 }], 9), budget: 95 },
+    plans: [{ id: 'x1', name: 'Plan A', ids: ['incineroar', 'megagengar'] }, { id: 'x2', name: 'Rain', ids: [] }],
+    activePlan: 'x2', wishlist: ['megagengar', 'rillaboom'], notes: { megagengar: { text: 'lead', tags: ['trick room'] } },
+    order: { snake: false, offset: 2 },
+  };
+  const file = backupOf(st, new Date('2026-12-13T01:00:00Z'));
+  assert.equal(file.kind, BACKUP_KIND);
+  const r = readBackup(JSON.stringify(file), E);
+  assert.deepEqual(r.board, st.board);
+  assert.deepEqual(r.plans, st.plans);
+  assert.equal(r.activePlan, 'x2');
+  assert.deepEqual(r.wishlist, st.wishlist);
+  assert.deepEqual(r.notes, st.notes);
+  assert.deepEqual(r.order, st.order);
+  assert.equal(r.saved, '2026-12-13T01:00:00.000Z');
+  assert.equal(r.dropped, 0);
+  const bad = JSON.parse(JSON.stringify(file));
+  bad.board.picks.push({ e: 'pikachuworld', p: 'a' }, { e: 'gengar', p: 'zz' }, { e: 'incineroar', p: 'b' });
+  bad.board.me = 'zz';
+  bad.wishlist.push('notamon', 'rillaboom');
+  bad.notes.notamon = { text: 'x' };
+  const r2 = readBackup(JSON.stringify(bad), E);
+  assert.equal(r2.board.picks.length, 2);
+  assert.equal(r2.board.me, 'a');
+  assert.deepEqual(r2.wishlist, ['megagengar', 'rillaboom']);
+  assert.equal(r2.dropped, 6);
+  assert.equal(readBackup('{"kind":"something else"}', E), null);
+  assert.equal(readBackup('not json', E), null);
+  assert.equal(readBackup(JSON.stringify({ kind: BACKUP_KIND, v: 1, board: { players: [] } }), E), null);
+});
+
+test('coverage: super effective moves come from the real movepool, answers explain why', () => {
+  const inc = g('incineroar');
+  // Incineroar learns Fire moves: super effective on Grass, never on Water
+  assert.ok(hitsType(ix, inc, F, 'Grass').moves.every((m) => ['Fire', 'Bug', 'Flying', 'Ice', 'Poison'].includes(m.type)));
+  assert.match(hitsType(ix, inc, F, 'Grass').reason, /hit Grass 2×/);
+  for (const m of superEffective(ix, inc, F, ['Water'])) assert.ok(['Grass', 'Electric'].includes(m.type));
+  // Status moves and fixed-damage moves never count
+  for (const e of R.entries.slice(0, 40)) {
+    for (const m of superEffective(ix, e, F, ['Normal'])) assert.ok(m.bp > 0);
+  }
+  // Mega Charizard Y vs Rillaboom: resists Grass and hits it 2× with a Fire move
+  const a = answers(ix, g('megacharizardy'), g('rillaboom'), F);
+  assert.equal(a.resists, true);
+  assert.equal(a.hit.x, 2);
+  assert.match(a.reason, /Takes ¼× from Grass/);
+  // sheet moves are named first
+  const used = new Set(['Heat Wave']);
+  assert.equal(answers(ix, g('megacharizardy'), g('rillaboom'), F, used).hit.move, 'Heat Wave');
+  assert.equal(answers(ix, inc, inc, F), null);
+});
+
+test('usage keys: sheets that write "Floette" with Floettite count as Mega Floette', () => {
+  const dex = JSON.parse(readFileSync(new URL('../public/data/dex.json', import.meta.url)));
+  const { teams } = decode(JSON.parse(readFileSync(new URL('../public/data/teams-M-D.json', import.meta.url))), dex);
+  const plain = teams.filter((t) => t.mons.some((m) => m.k === 'Floette' && m.item === 'Floettite')).length;
+  const fixed = fixUsageKeys(ix, F, teams);
+  assert.equal(fixed.filter((t) => t.mons.some((m) => m.k === 'Floette')).length, 0);
+  const before = entryUsage(teams, R.entries).get('megafloette').n;
+  assert.ok(plain > 0, 'the data still has "Floette" sheets');
+  assert.ok(entryUsage(fixed, R.entries).get('megafloette').n > before);
+  assert.equal(entryUsage(fixed, R.entries).get('floetteeternal').n, 0);
+  assert.equal(fixUsageKeys(ix, F, []).length, 0);
+  // decoded teams are shared: the originals keep their keys
+  assert.ok(teams.some((t) => t.mons.some((m) => m.k === 'Floette')));
+});
+
+test('team card: priciest first, total and budget', () => {
+  const d = teamCardData('Vin', [g('banette'), g('incineroar'), g('megacharizardy')], 95);
+  assert.deepEqual(d.rows.map((r) => r.label), ['Incineroar', 'Mega Charizard Y', 'Banette']);
+  assert.equal(d.spent, 41);
+  assert.equal(d.rows[1].stone, 'Charizardite Y');
+  assert.equal(d.count, 3);
+});
+
+test('next-pick limit counts the cheapest entries still open, not 1 point a slot', () => {
+  const ones = R.entries.filter((e) => e.points === 1);
+  // another player has every 1-pointer: filling the other 5 slots now costs 2 points each
+  const mine = ['incineroar', 'rillaboom', 'megacharizardy', 'megagengar'].map((e) => ({ e, p: 'a' }));
+  const b = board([...mine, ...ones.map((e) => ({ e: e.id, p: 'b' }))]);
+  const x = budgetOf(b, 'a', E);
+  assert.equal(x.left, 15);
+  assert.equal(x.slotsLeft, 6);
+  assert.equal(x.maxNext, 15 - 5 * 2); // the old 1-point rule said 10
+  const at = R.entries.find((e) => e.points === x.maxNext && statusOf(b, e, 'a', E).state !== 'taken');
+  const above = R.entries.find((e) => e.points === x.maxNext + 1);
+  assert.equal(statusOf(b, at, 'a', E).state, 'open');
+  assert.equal(statusOf(b, above, 'a', E).state, 'over');
 });
