@@ -9,7 +9,7 @@
 // pinned to the top of the drawer body, always visible while the drawer is
 // open, so the intent (search species in the current view -> open drawer)
 // is still met without new markup outside owned files.
-import { megaBase } from '../lib/names.js';
+import { megaBase, toID } from '../lib/names.js';
 import { setsFor, setMon } from '../lib/samples.js';
 import { ladderMonthChange } from '../lib/ladder-field.js';
 import { topUsers, BEST_USER_MIN_GAMES } from '../lib/replays.js';
@@ -34,6 +34,38 @@ function emptyState(parent, title) {
   box.appendChild(elm('div', 'empty-state__title', title));
   parent.appendChild(box);
   return box;
+}
+
+// Every move the Pokémon can learn (legal learnsets, Pokémon Showdown data), A-Z with its type. Folded under the
+// most-used moves so the card stays short; loads the learnset file on first open.
+function fullMovepool(body, key, family, ctx, dex) {
+  const box = elm('details', 'ddv-pool');
+  const sum = elm('summary', null, 'Full movepool');
+  box.appendChild(sum);
+  const list = elm('div', 'ddv-pool__list');
+  box.appendChild(list);
+  body.appendChild(box);
+  let done = false;
+  box.addEventListener('toggle', async () => {
+    if (!box.open || done) return;
+    done = true;
+    list.textContent = 'Loading…';
+    const ls = await ctx.loadLearnsets?.(family);
+    const id = toID(key);
+    const base = toID(megaBase(key, dex) || dex.species[key]?.base || key.replace(/-Mega(-[A-Z])?$/, ''));
+    const ids = ls?.learn?.[id] || ls?.learn?.[base];
+    list.textContent = '';
+    if (!ids?.length) { list.appendChild(elm('div', 'ddv-note', 'No learnset found for this Pokémon.')); return; }
+    const names = ids.map((m) => ls.moves[m] || m).sort((a, b) => a.localeCompare(b));
+    sum.textContent = `Full movepool (${names.length})`;
+    for (const n of names) {
+      const row = elm('div', 'ddv-pool__row');
+      const t = dex.moves?.[n]?.type;
+      row.append(elm('span', null, n));
+      if (t) row.appendChild(typePill(t));
+      list.appendChild(row);
+    }
+  });
 }
 
 function sectionCard(title) {
@@ -571,7 +603,8 @@ export default {
       const { card: mvCard, body: mvBody } = sectionCard('Moves');
       barList(mvBody, useLadder ? (ladderRow?.moves || []).map((r) => ({ name: r.name, pct: r.pct })) : det.moves.map((r) => ({ name: r.name, pct: r.pct })),
         { onClick: (name, e) => ctx.chip('move', name, e), changeOf: chg('moves') });
-      if (!(sd && !ladderRow)) content.appendChild(mvCard);
+      fullMovepool(mvBody, key, sd ? 'natdex' : 'vgc', ctx, dex);
+      content.appendChild(mvCard);
 
       // exact 4-move sets (team sheets only)
       if (!sd) {

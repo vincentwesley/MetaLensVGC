@@ -57,7 +57,9 @@
 .dr-player__head { display: flex; flex-direction: column; margin-bottom: 4px; }
 .dr-player__list { list-style: none; margin: 0; padding: 0; font-size: var(--fs-small); }
 .dr-player__list li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
-.dr-player__list li > span:first-child { flex: 1; }
+.dr-player__sprite { flex: none; width: 32px; height: 32px; }
+.dr-player__mon { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dr-player__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dr-history { margin: 0; padding-left: 1.2em; font-size: var(--fs-small); color: var(--ink-2); max-height: 240px; overflow: auto; }
 .dr-unmatched { margin-top: var(--space-2); }
 .dr-paste { width: 100%; font-family: var(--font-body); }
@@ -93,3 +95,8 @@
 .dr-cardimg { display: block; width: 100%; max-width: 540px; height: auto; margin: var(--space-2) 0; border: 1px solid var(--border); }
 
 .dr-flag--reason { flex-basis: 100%; border: 0; padding: 0; color: var(--ink-2); font-family: var(--font-body); line-height: 1.4; }
+/* A Pokémon's name that opens its deep dive. */
+.dr-namelink { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 3px; min-width: 0; }
+.dr-namelink:hover { color: var(--accent); text-decoration-color: currentColor; }
+.dr-namelink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }

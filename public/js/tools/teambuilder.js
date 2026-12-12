@@ -770,11 +770,12 @@ export function mountTeambuilder(root, ctx) {
   }
 
   /** The shared cells of a list row: sprite, name, types, abilities, hidden ability, base stats, BST, use, points. */
-  function rowCells(r, grid, { flags = [] } = {}) {
+  function rowCells(r, grid, { flags = [], onName = null } = {}) {
     const spr = ctx.sprite(r.mega ? r.entry.megaNames[0] : r.s?.name || r.species[0], { size: 'sm' });
     spr.classList.add('pl-c-sprite');
     const name = el('span', 'pl-c-name');
-    const nm = el('span', 'pl-name');
+    const nm = onName ? btn('', 'pl-name dr-namelink', `Details for ${r.label}`) : el('span', 'pl-name');
+    if (onName) nm.addEventListener('click', onName);
     const dash = !r.entry && r.s?.base ? r.label.indexOf('-') : -1;
     if (dash > 0) nm.append(r.label.slice(0, dash), el('small', null, r.label.slice(dash)));
     else nm.textContent = r.label;
@@ -850,7 +851,7 @@ export function mountTeambuilder(root, ctx) {
     const row = el('div', `pl-row ${draft.rowClass(e)}`);
     row.setAttribute('role', 'listitem');
     const grid = el('div', 'pl-grid');
-    rowCells(r, grid, { flags: draft.flagsFor(e, r.reason) });
+    rowCells(r, grid, { flags: draft.flagsFor(e, r.reason), onName: () => ctx.openDetails(r.mega ? e.megaNames[0] : e.species[0], fmt().reg) });
     const acts = el('span', 'pl-acts pl-acts--draft');
     acts.appendChild(draft.actionsFor(e));
     row.append(grid, acts);

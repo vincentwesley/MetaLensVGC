@@ -325,3 +325,9 @@ table.scn-grid td.scn-cell { font-variant-numeric: tabular-nums; font-size: 12px
 .ddv-spark { width: 100%; max-width: 320px; height: 56px; }
 .ddv-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ddv-spark circle { fill: var(--accent); }
+/* Deep dive: full movepool, folded under the most-used moves */
+.ddv-pool { margin-top: var(--space-2); font-size: var(--fs-small); }
+.ddv-pool > summary { cursor: pointer; font-family: var(--font-label); color: var(--ink-2); padding: 4px 0; }
+.ddv-pool__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 2px var(--space-3); max-height: 22em; overflow-y: auto; padding-top: 4px; }
+.ddv-pool__row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 0; border-bottom: 1px solid var(--border); }
+.ddv-pool__row .pill { flex: none; }
