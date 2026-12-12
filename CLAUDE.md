@@ -526,6 +526,11 @@ These skills are available in every session. The user never types slash commands
   most common ability / moves / item from sheets of the entry's own display keys via `entrySetUsage`; a base entry never gets a
   banned stone; no Stat Points / natures). `showdownText`, `rosterText` (Copy buttons on My team and each Board card),
   `bestAvailable` (My team, open to you by `statusOf`, usage first), Board "Scout" dialog reuses the type / speed / gaps renderers.
+- v1.17.0 draft tools (state fields `wishlist`, `notes`, `order` in `metalens.draft.v1`, still v 1: `loadState` merges defaults):
+  wishlist + `wishNext` (first entry with `statusOf` open) marked Next in pool / Wishlist tab / bar; compare dialog from
+  `compareRows` (up to 4, selection not saved); notes `{text, tags}` per entry (`parseTags`, `allTags`, `noteMatches`; tag
+  filter + search); draft order from `draftOrder(players, roster, snake)`, current pick = picks on the board + `order.offset`.
+  "Bargains (a guide)" = usage / points. Pure helpers in lib/draft.js, tested in test/draft.test.js.
 
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

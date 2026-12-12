@@ -372,3 +372,82 @@ export function bestAvailable(entries, board, pid, byId, usage, limit = 8) {
     .sort((a, b) => (usage.get(b.id)?.pct || 0) - (usage.get(a.id)?.pct || 0) || b.points - a.points)
     .slice(0, limit);
 }
+
+// ---- v1.17.0: wishlist, notes / tags, compare, draft order ----------------------------------------------------
+
+/** First wishlist entry still open to `pid` (not taken, not blocked, legal, fits the budget). */
+export function wishNext(wishlist, board, pid, byId) {
+  for (const id of wishlist || []) {
+    const e = byId.get(id);
+    if (e && statusOf(board, e, pid, byId).state === 'open') return e;
+  }
+  return null;
+}
+
+/** Copy of `list` with item `i` moved by `dir` (-1 up, +1 down); unchanged at the ends. */
+export function moveItem(list, i, dir) {
+  const out = [...list];
+  const j = i + dir;
+  if (i < 0 || i >= out.length || j < 0 || j >= out.length) return out;
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}
+
+/** "Fast, Bulky, trick room" -> ['fast', 'bulky', 'trick room']: lowercased, trimmed, unique, at most 8 of 20 chars. */
+export function parseTags(str) {
+  const out = [];
+  for (const raw of String(str || '').split(',')) {
+    const t = raw.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 20);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+/** Every tag used in a notes map ({entryId: {text, tags}}), A to Z. */
+export function allTags(notes) {
+  const s = new Set();
+  for (const n of Object.values(notes || {})) for (const t of n?.tags || []) s.add(t);
+  return [...s].sort();
+}
+
+/** Does a note match a search id (toID'd query)? Text and tags both count. */
+export function noteMatches(note, qid, toIDfn) {
+  if (!note || !qid) return false;
+  return toIDfn(note.text || '').includes(qid) || (note.tags || []).some((t) => toIDfn(t).includes(qid));
+}
+
+const STAT_NAMES = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+/** Side-by-side rows for 2-4 entries: [{label, cells: [string], best?: index of the highest number}]. */
+export function compareRows(list, usage) {
+  const rows = [];
+  const num = (label, vals) => {
+    const max = Math.max(...vals);
+    rows.push({ label, cells: vals.map(String), best: vals.filter((v) => v === max).length === 1 ? vals.indexOf(max) : null });
+  };
+  rows.push({ label: 'Points', cells: list.map((e) => String(e.points)) });
+  rows.push({ label: 'Types', cells: list.map((e) => e.types.join(' / ')) });
+  rows.push({ label: 'Abilities', cells: list.map((e) => (e.abilities || []).join(', ') || '—') });
+  STAT_NAMES.forEach((s, i) => num(s, list.map((e) => e.bs[i])));
+  num('Base total', list.map((e) => e.bs.reduce((a, b) => a + b, 0)));
+  rows.push({ label: 'Lv50 Speed (neutral 0 / max)', cells: list.map((e) => { const s = speedOf(e); return `${s.neutral} / ${s.max}`; }) });
+  const u = list.map((e) => usage?.get(e.id)?.pct);
+  if (u.some((x) => x != null)) {
+    const vals = u.map((x) => x ?? 0);
+    const max = Math.max(...vals);
+    rows.push({ label: 'Reg M-D teams', cells: u.map((x) => (x == null ? '—' : x > 0 && x < 0.1 ? '<0.1%' : `${x.toFixed(1)}%`)), best: max > 0 && vals.filter((v) => v === max).length === 1 ? vals.indexOf(max) : null });
+  }
+  const weak = typeChart(list);
+  rows.push({ label: 'Weak to', cells: list.map((_, i) => weak.filter((r) => r.cells[i].x > 1).map((r) => `${r.type}${r.cells[i].x >= 4 ? ' ×4' : ''}`).join(', ') || 'nothing') });
+  return rows;
+}
+
+/** Pick order for `players` (ids in draft order) over `rounds`: [{n, round, pickInRound, pid}], snake or straight. */
+export function draftOrder(players, rounds, snake = true) {
+  const out = [];
+  for (let r = 0; r < rounds; r++) {
+    const ids = snake && r % 2 ? [...players].reverse() : players;
+    ids.forEach((pid, i) => out.push({ n: out.length + 1, round: r + 1, pickInRound: i + 1, pid }));
+  }
+  return out;
+}

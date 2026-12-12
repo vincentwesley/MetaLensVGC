@@ -4,6 +4,7 @@ import { indexData, toID } from '../lib/teambuilder.js';
 import {
   resolveEntries, ownerOf, picksOf, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard,
   typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
+  wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
 } from '../lib/draft.js';
 import { TYPE_COLORS } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -39,6 +40,7 @@ function defaultState(preset) {
     board: { players: [{ id: 'p1', name: 'Me' }], me: 'p1', picks: [], roster: preset.roster, budget: preset.budget },
     history: [], plans: [{ id: uid(), name: 'Plan A', ids: [] }], activePlan: null,
     hideTaken: false, sort: 'cost', howto: true,
+    wishlist: [], notes: {}, order: { snake: true, offset: 0 },
   };
 }
 function loadState(preset) {
@@ -58,7 +60,8 @@ export function mountDraft(root, ctx) {
 
   let ix, f, preset, entries = [], byId = new Map(), unmatched = [], illegal = [];
   let st, usage = new Map(), teams = [], shared = null; // shared = read-only board from a link
-  let query = '', typeFilter = '', tab = 'pool', sideTab = 'mine', partnerOf = '';
+  let query = '', typeFilter = '', tagFilter = '', tab = 'pool', sideTab = 'mine', partnerOf = '';
+  let cmp = []; // entry ids picked for side-by-side compare (not saved)
   const dlg = el('dialog', 'tb-dialog');
 
   Promise.all([ctx.loadTeambuilder(), ctx.loadDraftLeague()]).then(([tb, lg]) => {
@@ -72,6 +75,10 @@ export function mountDraft(root, ctx) {
     st.plans.forEach((p) => { p.ids = p.ids.filter((id) => byId.has(id)); });
     if (!st.plans.length) st.plans.push({ id: uid(), name: 'Plan A', ids: [] });
     if (!st.plans.some((p) => p.id === st.activePlan)) st.activePlan = st.plans[0].id;
+    st.wishlist = (Array.isArray(st.wishlist) ? st.wishlist : []).filter((id) => byId.has(id));
+    if (!st.notes || typeof st.notes !== 'object') st.notes = {};
+    for (const id of Object.keys(st.notes)) if (!byId.has(id)) delete st.notes[id];
+    st.order = { snake: st.order?.snake !== false, offset: Number(st.order?.offset) || 0 };
     const q = new URLSearchParams(location.search).get('board');
     if (q) {
       shared = decodeBoard(q, byId);
@@ -143,6 +150,19 @@ export function mountDraft(root, ctx) {
     plan.ids.push(e.id);
     save(); renderAll();
   }
+  function toggleWish(e) {
+    const on = st.wishlist.includes(e.id);
+    st.wishlist = on ? st.wishlist.filter((x) => x !== e.id) : [...st.wishlist, e.id];
+    save(); renderAll();
+    if (!on) toast(`${e.label} is #${st.wishlist.length} on your wishlist.`);
+  }
+  function toggleCmp(e) {
+    if (cmp.includes(e.id)) cmp = cmp.filter((x) => x !== e.id);
+    else if (cmp.length >= 4) { toast('Compare up to 4 at a time.', { type: 'error' }); return; }
+    else cmp = [...cmp, e.id];
+    renderPool();
+  }
+  const nextWish = () => (readOnly() ? null : wishNext(st.wishlist, st.board, me(), byId));
 
   // ---- layout --------------------------------------------------------------------------------------------------
   const howto = el('section', 'card dr-howto');
@@ -181,6 +201,8 @@ export function mountDraft(root, ctx) {
       'The budget bar shows points left and the most you can spend on your next pick while still filling your roster.',
       'My team checks your picks: partners from real tournament teams, synergy, weaknesses, speed and missing roles.',
       'Plans let you sketch teams A, B and C within the budget, compare them, and send one to the Teambuilder.',
+      '☆ adds a Pokémon to your ordered wishlist; the first one still open to you is marked Next. ✎ keeps a note and tags, ⇄ picks up to 4 to compare side by side.',
+      'Board sets the draft order (snake or straight) and shows who is on the clock.',
       'Everything stays in this browser. Share board makes a read-only link of the picks.',
     ]) ol.appendChild(el('li', null, t));
     howto.append(head, ol);
@@ -252,6 +274,24 @@ export function mountDraft(root, ctx) {
     }
     bar.appendChild(row);
     if (!readOnly()) {
+      const info = el('div', 'dr-bar__info');
+      const clock = clockOf();
+      if (clock) {
+        const c = el('p', `dr-clock${clock.cur?.pid === me() ? ' dr-clock--you' : ''}`);
+        c.textContent = clock.cur ? `On the clock: ${playerName(clock.cur.pid)}${clock.cur.pid === me() ? ' (you)' : ''} · round ${clock.cur.round}, pick ${clock.cur.n}` : 'Draft order complete.';
+        info.appendChild(c);
+      }
+      const nw = nextWish();
+      if (nw) {
+        const w = el('p', 'dr-nextwish');
+        w.append(el('span', null, `Next on your wishlist: ${nw.label} (${nw.points})`));
+        const tk = btn('Take', 'tb-btn tb-btn--primary tb-btn--small', `Take ${nw.label} (${nw.points} points)`);
+        tk.textContent = 'Take';
+        tk.addEventListener('click', () => take(nw, me()));
+        w.appendChild(tk);
+        info.appendChild(w);
+      } else if (st.wishlist.length) info.appendChild(el('p', 'dr-nextwish tb-muted', 'Nothing on your wishlist is still open to you.'));
+      if (info.children.length) bar.appendChild(info);
       const acts = barActs;
       const players = btn('Players');
       players.addEventListener('click', openPlayers);
@@ -281,11 +321,11 @@ export function mountDraft(root, ctx) {
     }
   }
 
-  const TABS = [['pool', 'Pool'], ['mine', 'My team'], ['plans', 'Plans'], ['board', 'Board']];
+  const TABS = [['pool', 'Pool'], ['mine', 'My team'], ['wish', 'Wishlist'], ['plans', 'Plans'], ['board', 'Board']];
   function renderTabs() {
     tabs.innerHTML = '';
     for (const [id, label] of TABS) {
-      if (readOnly() && (id === 'mine' || id === 'plans')) continue;
+      if (readOnly() && (id === 'mine' || id === 'plans' || id === 'wish')) continue;
       const t = btn(label, 'tb-toggle dr-tab');
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', String(tab === id || (tab === 'pool' && false)));
@@ -311,22 +351,50 @@ export function mountDraft(root, ctx) {
     typeSel.value = typeFilter;
     const sortSel = el('select', 'tb-select');
     sortSel.setAttribute('aria-label', 'Sort');
-    for (const [v, l] of [['cost', 'By cost (tiers)'], ['usage', 'By usage'], ['value', 'Usage per point'], ['az', 'A to Z']]) sortSel.appendChild(Object.assign(el('option', null, l), { value: v }));
+    for (const [v, l] of [['cost', 'By cost (tiers)'], ['usage', 'By usage'], ['value', 'Bargains (a guide)'], ['az', 'A to Z']]) sortSel.appendChild(Object.assign(el('option', null, l), { value: v }));
     sortSel.value = st.sort;
     const hide = btn(st.hideTaken ? 'Taken: hidden' : 'Taken: greyed', 'tb-toggle', 'Grey out or hide taken Pokémon');
     hide.textContent = st.hideTaken ? 'Taken: hidden' : 'Taken: greyed';
     hide.setAttribute('aria-pressed', String(st.hideTaken));
-    head.append(search, typeSel, sortSel, hide);
+    head.append(search, typeSel, sortSel);
+    const tags = readOnly() ? [] : allTags(st.notes);
+    if (tagFilter && !tags.includes(tagFilter)) tagFilter = '';
+    let tagSel = null;
+    if (tags.length) {
+      tagSel = el('select', 'tb-select');
+      tagSel.setAttribute('aria-label', 'Tag');
+      tagSel.appendChild(Object.assign(el('option', null, 'Any tag'), { value: '' }));
+      for (const t of tags) tagSel.appendChild(Object.assign(el('option', null, `#${t}`), { value: t }));
+      tagSel.value = tagFilter;
+      head.appendChild(tagSel);
+    }
+    head.appendChild(hide);
     pool.appendChild(head);
+    if (cmp.length) {
+      const cb = el('div', 'tb-row dr-cmpbar');
+      cb.append(el('span', 'dr-small', `Compare: ${cmp.map((id) => byId.get(id).label).join(', ')}`));
+      const go = btn(`Compare ${cmp.length}`, 'tb-btn tb-btn--primary tb-btn--small', 'Show the picked Pokémon side by side');
+      go.textContent = `Compare ${cmp.length}`;
+      go.disabled = cmp.length < 2;
+      go.addEventListener('click', openCompare);
+      const clr = btn('Clear', 'tb-btn tb-btn--small', 'Clear the compare picks');
+      clr.textContent = 'Clear';
+      clr.addEventListener('click', () => { cmp = []; renderPool(); });
+      cb.append(go, clr);
+      pool.appendChild(cb);
+    }
+    const hint = el('p', 'tb-hint dr-sorthint');
     const count = el('p', 'tb-count');
     const list = el('div', 'dr-list');
     list.setAttribute('role', 'list');
-    pool.append(count, list);
+    pool.append(hint, count, list);
     const draw = () => {
       list.innerHTML = '';
       const qq = toID(query);
-      let rows = entries.filter((e) => (!qq || e.id.includes(qq) || e.species.some((n) => toID(n).includes(qq)))
-        && (!typeFilter || e.types.includes(typeFilter)));
+      const notes = readOnly() ? {} : st.notes;
+      let rows = entries.filter((e) => (!qq || e.id.includes(qq) || e.species.some((n) => toID(n).includes(qq)) || noteMatches(notes[e.id], qq, toID))
+        && (!typeFilter || e.types.includes(typeFilter))
+        && (!tagFilter || (notes[e.id]?.tags || []).includes(tagFilter)));
       if (st.hideTaken) rows = rows.filter((e) => !ownerOf(board(), e.id) || ownerOf(board(), e.id) === me());
       const u = (e) => usePct(e) || 0;
       if (st.sort === 'usage') rows.sort((a, b) => u(b) - u(a) || b.points - a.points);
@@ -335,6 +403,8 @@ export function mountDraft(root, ctx) {
       else rows.sort((a, b) => b.points - a.points || u(b) - u(a) || a.label.localeCompare(b.label));
       const open = rows.filter((e) => !ownerOf(board(), e.id)).length;
       count.textContent = `${rows.length} shown · ${open} still available`;
+      hint.hidden = st.sort !== 'value';
+      hint.textContent = st.sort === 'value' ? `A guide only: share of Reg M-D tournament teams divided by points. It ignores roles, sets and your own team${teams.length ? '' : ' (usage is still loading)'}.` : '';
       let tier = null;
       for (const e of rows) {
         if (st.sort === 'cost' && e.points !== tier) {
@@ -349,6 +419,7 @@ export function mountDraft(root, ctx) {
     };
     search.addEventListener('input', () => { query = search.value; draw(); });
     typeSel.addEventListener('change', () => { typeFilter = typeSel.value; draw(); });
+    tagSel?.addEventListener('change', () => { tagFilter = tagSel.value; draw(); });
     sortSel.addEventListener('change', () => { st.sort = sortSel.value; save(); draw(); });
     hide.addEventListener('click', () => { st.hideTaken = !st.hideTaken; save(); renderPool(); });
     draw();
@@ -368,6 +439,10 @@ export function mountDraft(root, ctx) {
     r.setAttribute('role', 'listitem');
     const inPlan = !readOnly() && activePlan().ids.includes(e.id);
     if (inPlan) r.classList.add('dr-row--planned');
+    const wishPos = readOnly() ? -1 : st.wishlist.indexOf(e.id);
+    const isNext = wishPos >= 0 && nextWish() === e;
+    if (isNext) r.classList.add('dr-row--next');
+    const note = readOnly() ? null : st.notes[e.id];
     const img = ctx.sprite(spriteKey(e), { size: 'sm' });
     img.classList.add('dr-row__sprite');
     const info = el('div', 'dr-row__info');
@@ -385,11 +460,15 @@ export function mountDraft(root, ctx) {
     if (s.state === 'blocked') sub.appendChild(el('span', 'dr-flag dr-flag--blocked', `Blocked for you · ${s.reason}`));
     if (s.state === 'over') sub.appendChild(el('span', 'dr-flag dr-flag--over', s.reason));
     if (s.state === 'illegal') sub.appendChild(el('span', 'dr-flag dr-flag--blocked', s.reason));
+    if (isNext) sub.appendChild(el('span', 'dr-flag dr-flag--next', 'Next on your wishlist'));
+    else if (wishPos >= 0) sub.appendChild(el('span', 'dr-flag dr-flag--wish', `Wishlist #${wishPos + 1}`));
     if (inPlan) sub.appendChild(el('span', 'dr-flag dr-flag--plan', `In ${activePlan().name}`));
     if (e.mega) sub.appendChild(el('span', 'dr-flag', `Holds ${e.stone}`));
     if (e.note) sub.appendChild(el('span', 'dr-flag', e.note));
     if (reason) sub.appendChild(el('span', 'dr-reason', reason));
+    for (const t of note?.tags || []) sub.appendChild(el('span', 'dr-tag', `#${t}`));
     info.appendChild(sub);
+    if (note?.text) info.appendChild(el('p', 'dr-note', note.text));
     const pts = el('span', 'dr-pts', String(e.points));
     pts.title = `${e.points} points`;
     const acts = el('div', 'dr-row__acts');
@@ -434,6 +513,19 @@ export function mountDraft(root, ctx) {
         pl.addEventListener('click', () => togglePlan(e));
         acts.appendChild(pl);
       }
+      const wi = btn(wishPos >= 0 ? '★' : '☆', 'tb-btn tb-btn--small tb-btn--icon dr-wishbtn', wishPos >= 0 ? `Remove ${e.label} from your wishlist` : `Add ${e.label} to your wishlist`);
+      wi.setAttribute('aria-pressed', String(wishPos >= 0));
+      wi.addEventListener('click', () => toggleWish(e));
+      acts.appendChild(wi);
+      if (!compact) {
+        const nb = btn('✎', 'tb-btn tb-btn--small tb-btn--icon', `Note and tags for ${e.label}`);
+        if (note) nb.classList.add('dr-has');
+        nb.addEventListener('click', () => openNote(e));
+        const cb = btn('⇄', 'tb-btn tb-btn--small tb-btn--icon', cmp.includes(e.id) ? `Remove ${e.label} from compare` : `Pick ${e.label} to compare`);
+        cb.setAttribute('aria-pressed', String(cmp.includes(e.id)));
+        cb.addEventListener('click', () => toggleCmp(e));
+        acts.append(nb, cb);
+      }
     }
     const det = btn('i', 'tb-btn tb-btn--small tb-btn--icon', `Details of ${e.label}`);
     det.addEventListener('click', () => ctx.openDetails(spriteKey(e), FORMAT));
@@ -448,11 +540,46 @@ export function mountDraft(root, ctx) {
     const which = readOnly() ? 'board' : (tab === 'pool' ? sideTab : tab);
     side.dataset.panel = which;
     if (which === 'mine') renderMine();
+    else if (which === 'wish') renderWish();
     else if (which === 'plans') renderPlans();
     else renderBoard();
   }
 
   function sub(label) { const h = el('h3', 'dr-h', label); side.appendChild(h); return h; }
+
+  function renderWish() {
+    sub('Wishlist');
+    side.appendChild(el('p', 'tb-hint', 'Your targets in order. ☆ in the pool adds one. The first one still open to you is marked Next, here, in the pool and in the bar above.'));
+    const nw = nextWish();
+    if (!st.wishlist.length) { side.appendChild(el('p', 'tb-empty', 'Empty. Tap ☆ on Pokémon in the pool.')); return; }
+    const list = el('div', 'dr-list');
+    st.wishlist.forEach((id, i) => {
+      const e = byId.get(id);
+      const r = poolRow(e, { compact: true });
+      r.querySelector('.dr-row__name').prepend(el('span', 'dr-wishnum', `${i + 1}.`));
+      const a = r.querySelector('.dr-row__acts');
+      const up = btn('↑', 'tb-btn tb-btn--small tb-btn--icon', `Move ${e.label} up`);
+      up.disabled = i === 0;
+      up.addEventListener('click', () => { st.wishlist = moveItem(st.wishlist, i, -1); save(); renderAll(); });
+      const dn = btn('↓', 'tb-btn tb-btn--small tb-btn--icon', `Move ${e.label} down`);
+      dn.disabled = i === st.wishlist.length - 1;
+      dn.addEventListener('click', () => { st.wishlist = moveItem(st.wishlist, i, 1); save(); renderAll(); });
+      a.prepend(up, dn);
+      list.appendChild(r);
+    });
+    side.appendChild(list);
+    const spent = st.wishlist.map((id) => byId.get(id)).filter((e) => statusOf(st.board, e, me(), byId).state === 'open').reduce((acc, e) => acc + e.points, 0);
+    side.appendChild(el('p', 'tb-muted', `${nw ? `Next: ${nw.label}. ` : 'Nothing here is open to you right now. '}Still open on the list: ${spent} points in total, ${budgetOf(st.board, me(), byId).left} left in your budget.`));
+    const row = el('div', 'tb-row');
+    const clr = btn('Clear taken', 'tb-btn', 'Remove entries other players took');
+    clr.textContent = 'Clear taken';
+    clr.addEventListener('click', () => {
+      st.wishlist = st.wishlist.filter((id) => { const o = ownerOf(st.board, id); return !o || o === me(); });
+      save(); renderAll();
+    });
+    row.appendChild(clr);
+    side.appendChild(row);
+  }
 
   function renderMine() {
     const mine = picksOf(st.board, me(), byId);
@@ -718,8 +845,69 @@ export function mountDraft(root, ctx) {
   }
 
   // ---- board (drafted by player) + history ---------------------------------------------------------------------
+  function clockOf() {
+    const b = board();
+    if (b.players.length < 2) return null;
+    const order = draftOrder(b.players.map((p) => p.id), b.roster, st.order.snake);
+    const i = Math.min(Math.max(b.picks.length + st.order.offset, 0), order.length);
+    return { order, i, cur: order[i] || null };
+  }
+  function renderOrder() {
+    const clock = clockOf();
+    sub('Draft order');
+    if (!clock) { side.appendChild(el('p', 'tb-hint', 'Add your league mates under Players to set a draft order.')); return; }
+    side.appendChild(el('p', 'tb-hint', `${st.order.snake ? 'Snake: the order reverses every round.' : 'Straight: the same order every round.'} The next pick is counted from the picks on this board; use Back or Skip if you enter picks out of order.`));
+    const row = el('div', 'tb-row');
+    const seg = el('div', 'segmented');
+    for (const [v, l] of [[true, 'Snake'], [false, 'Straight']]) {
+      const t = btn(l, 'tb-toggle');
+      t.setAttribute('aria-pressed', String(st.order.snake === v));
+      t.addEventListener('click', () => { st.order.snake = v; save(); renderAll(); });
+      seg.appendChild(t);
+    }
+    const back = btn('Back a pick', 'tb-btn tb-btn--small', 'Move the clock back one pick');
+    back.textContent = 'Back a pick';
+    back.disabled = clock.i <= 0;
+    back.addEventListener('click', () => { st.order.offset--; save(); renderAll(); });
+    const skip = btn('Skip', 'tb-btn tb-btn--small', 'Move the clock on one pick');
+    skip.textContent = 'Skip';
+    skip.disabled = !clock.cur;
+    skip.addEventListener('click', () => { st.order.offset++; save(); renderAll(); });
+    row.append(seg, back, skip);
+    if (st.order.offset) {
+      const rs = btn('Reset', 'tb-btn tb-btn--small', 'Count the clock from the picks again');
+      rs.textContent = 'Reset';
+      rs.addEventListener('click', () => { st.order.offset = 0; save(); renderAll(); });
+      row.appendChild(rs);
+    }
+    side.appendChild(row);
+    const ol = el('ol', 'dr-order');
+    st.board.players.forEach((p, i) => {
+      const li = el('li', clock.cur?.pid === p.id ? 'dr-order__cur' : null);
+      li.append(el('span', null, p.name + (p.id === me() ? ' (you)' : '')));
+      const up = btn('↑', 'tb-btn tb-btn--small tb-btn--icon', `Move ${p.name} earlier`);
+      up.disabled = i === 0;
+      up.addEventListener('click', () => { st.board.players = moveItem(st.board.players, i, -1); save(); renderAll(); });
+      const dn = btn('↓', 'tb-btn tb-btn--small tb-btn--icon', `Move ${p.name} later`);
+      dn.disabled = i === st.board.players.length - 1;
+      dn.addEventListener('click', () => { st.board.players = moveItem(st.board.players, i, 1); save(); renderAll(); });
+      li.append(up, dn);
+      ol.appendChild(li);
+    });
+    side.appendChild(ol);
+    if (clock.cur) {
+      const next = clock.order.slice(clock.i, clock.i + 6);
+      const ul = el('ul', 'dr-upnext');
+      for (const x of next) ul.appendChild(el('li', x === clock.cur ? 'dr-order__cur' : null, `Pick ${x.n} (round ${x.round}): ${playerName(x.pid)}${x.pid === me() ? ' (you)' : ''}`));
+      side.appendChild(ul);
+      const mine = clock.order.slice(clock.i).find((x) => x.pid === me());
+      if (mine) side.appendChild(el('p', 'tb-muted', mine === clock.cur ? 'You are on the clock.' : `Your next pick: pick ${mine.n}, ${mine.n - clock.cur.n} picks away.`));
+    }
+  }
+
   function renderBoard() {
     const b = board();
+    if (!readOnly()) renderOrder();
     sub('Drafted by player');
     const grid = el('div', 'dr-players');
     for (const p of b.players) {
@@ -802,6 +990,84 @@ export function mountDraft(root, ctx) {
       renderSpeed(picks, body);
       body.appendChild(el('h4', 'dr-h dr-h--small', 'Roles'));
       renderGaps(picks, body);
+    });
+  }
+
+  function openNote(e) {
+    openDialog(`Note · ${e.label}`, (body) => {
+      const n = st.notes[e.id] || { text: '', tags: [] };
+      body.appendChild(el('p', 'tb-hint', 'Saved only in this browser. Tags are comma separated; filter the pool by them, and search finds note text too.'));
+      const ta = el('textarea', 'tb-input dr-paste');
+      ta.rows = 4;
+      ta.maxLength = 300;
+      ta.value = n.text;
+      ta.setAttribute('aria-label', `Note for ${e.label}`);
+      const tg = el('input', 'tb-input dr-tagsin');
+      tg.value = n.tags.join(', ');
+      tg.placeholder = 'Tags, e.g. trick room, backup, scary';
+      tg.setAttribute('aria-label', 'Tags');
+      const used = allTags(st.notes);
+      if (used.length) {
+        const chips = el('div', 'tb-row');
+        for (const t of used) {
+          const c = btn(`#${t}`, 'tb-btn tb-btn--small', `Add tag ${t}`);
+          c.addEventListener('click', () => { tg.value = parseTags(`${tg.value},${t}`).join(', '); });
+          chips.appendChild(c);
+        }
+        body.append(ta, tg, chips);
+      } else body.append(ta, tg);
+      const row = el('div', 'tb-row');
+      const ok = btn('Save', 'tb-btn tb-btn--primary');
+      ok.addEventListener('click', () => {
+        const text = ta.value.trim().slice(0, 300);
+        const tags = parseTags(tg.value);
+        if (text || tags.length) st.notes[e.id] = { text, tags }; else delete st.notes[e.id];
+        save(); dlg.close(); renderAll();
+      });
+      const del = btn('Delete note', 'tb-btn tb-btn--danger');
+      del.disabled = !st.notes[e.id];
+      del.addEventListener('click', () => { delete st.notes[e.id]; save(); dlg.close(); renderAll(); });
+      row.append(ok, del);
+      body.appendChild(row);
+      ta.focus();
+    });
+  }
+
+  function openCompare() {
+    const list = cmp.map((id) => byId.get(id)).filter(Boolean);
+    openDialog('Compare', (body) => {
+      const tbl = el('table', 'dr-table dr-compare dr-cmp');
+      const hr = el('tr');
+      hr.appendChild(el('th', null, ''));
+      for (const e of list) {
+        const th = el('th');
+        const img = ctx.sprite(spriteKey(e), { size: 'sm' });
+        th.append(img, el('div', null, e.label));
+        hr.appendChild(th);
+      }
+      const thead = el('thead'); thead.appendChild(hr);
+      const tb = el('tbody');
+      for (const r of compareRows(list, usage)) {
+        const tr = el('tr');
+        tr.appendChild(el('th', null, r.label));
+        r.cells.forEach((c, i) => tr.appendChild(el('td', `dr-small${r.best === i ? ' dr-best' : ''}`, c)));
+        tb.appendChild(tr);
+      }
+      tbl.append(thead, tb);
+      const scroll = el('div', 'dr-scroll');
+      scroll.appendChild(tbl);
+      body.append(el('p', 'tb-hint', `Base stats and Lv50 Speed from Pokémon Showdown data; Megas use the Mega's stats. Highest number in bold. ${teams.length ? `Usage: share of ${teams.length.toLocaleString('en-US')} Reg M-D tournament teams.` : ''}`), scroll);
+      if (!readOnly()) {
+        const row = el('div', 'tb-row');
+        for (const e of list) {
+          const s = stateOf(e);
+          if (s.state !== 'open' && s.state !== 'over') continue;
+          const tk = btn(`Take ${e.label}`, 'tb-btn tb-btn--small', `Take ${e.label} (${e.points} points)`);
+          tk.addEventListener('click', () => { dlg.close(); take(e, me()); });
+          row.appendChild(tk);
+        }
+        if (row.children.length) body.appendChild(row);
+      }
     });
   }
 

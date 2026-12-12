@@ -1,6 +1,16 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.17.0', date: '2026-12-12', title: 'Draft tools',
+    notes: [
+      { tag: 'NEW', text: 'Wishlist: \u2606 on any pool row adds it to an ordered list (Wishlist tab, move up or down). The first entry still open to you is marked Next in the pool, in the list and in the budget bar, with a one-tap Take.' },
+      { tag: 'NEW', text: 'Compare: \u21c4 picks up to 4 Pok\u00e9mon to see side by side (points, types, abilities, base stats, Lv50 Speed, Reg M-D usage, weaknesses).' },
+      { tag: 'NEW', text: 'Notes and tags: \u270e keeps a note and tags on any Pok\u00e9mon, saved in this browser. Filter the pool by tag; search finds note text too.' },
+      { tag: 'NEW', text: 'Draft order (Board): snake or straight order from the player list, who is on the clock, the next picks and how far away yours is. Reorder players with the arrows; Back a pick / Skip fix the count.' },
+      { tag: 'IMPROVED', text: 'The usage-per-point sort is now called Bargains and says it is a guide only: it ignores roles, sets and your team. The pool still opens by cost tiers, 20 points down to 1.' },
+    ],
+  },
+  {
     version: '1.16.0', date: '2026-12-12', title: 'Draft extras',
     notes: [
       { tag: 'NEW', text: 'Send to Teambuilder now starts each pick on its most common Reg M-D set (ability, moves and, for non-Mega picks, item, read from the sheets of that exact form). Mega stones stay locked and a base Pok\u00e9mon is never given its stone; Stat Points and natures are left to you.' },
