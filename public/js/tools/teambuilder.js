@@ -7,7 +7,7 @@
 // hidden or closed; nothing leaves the device.
 import {
   indexData, legalPool, legalMoves, legalItems, legalAbilities, megaOfSet, STAPLES, blankSet,
-  setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS,
+  setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
 import { readJSON, writeJSON, makeSaver } from '../lib/persist.js';
@@ -567,10 +567,12 @@ export function mountTeambuilder(root, ctx) {
     const spBox = el('div', 'tb-sp');
     const spHead = el('div', 'tb-sp__head');
     spHead.append(el('b', null, 'Stat Points'), el('span', total > f.sp.total ? 'tb-bad' : 'tb-muted', `${f.sp.total - total} of ${f.sp.total} left · max ${f.sp.max} per stat · Lv ${f.level}`));
+    const spTip = el('p', 'tb-sp__tip', 'Tip: type + or − after a number, like 32+, to set the nature from that stat.');
     const reset = btn('Reset', 'tb-btn tb-btn--small');
     reset.addEventListener('click', () => { set.sp = [0, 0, 0, 0, 0, 0]; touch(); renderEditor(); renderRoster(); });
     spHead.appendChild(reset);
     spBox.appendChild(spHead);
+    spBox.appendChild(spTip);
     const nat = NATURES[set.nature] || {};
     for (let i = 0; i < 6; i++) {
       const row = el('div', 'tb-sp__row');
@@ -583,26 +585,45 @@ export function mountTeambuilder(root, ctx) {
       range.type = 'range'; range.min = '0'; range.max = String(f.sp.max); range.step = '1'; range.value = String(set.sp[i]);
       range.setAttribute('aria-label', `${STAT_LABELS[i]} Stat Points (slider)`);
       const num = el('input', 'tb-input tb-sp__num');
-      num.type = 'number'; num.min = '0'; num.max = String(f.sp.max); num.inputMode = 'numeric'; num.value = String(set.sp[i]);
-      num.setAttribute('aria-label', `${STAT_LABELS[i]} Stat Points`);
+      num.type = 'text'; num.autocomplete = 'off'; num.spellcheck = false; num.value = String(set.sp[i]);
+      num.setAttribute('aria-label', i ? `${STAT_LABELS[i]} Stat Points (add + or − to set the nature)` : `${STAT_LABELS[i]} Stat Points`);
       const out = el('output', 'tb-sp__final', String(stats[i]));
       out.title = `Level ${f.level} stat`;
+      const bar = el('span', 'tb-sp__bar');
+      bar.setAttribute('aria-hidden', 'true');
+      const fill = el('span', 'tb-sp__fill');
+      bar.appendChild(fill);
+      const paint = (v) => { fill.style.width = `${Math.min(100, Math.round(v * 100 / 220))}%`; fill.style.setProperty('--hue', String(Math.min(360, Math.floor(v * 180 / 357)))); };
+      paint(stats[i]);
       const apply = (raw, live) => {
         let v = Math.max(0, Math.min(f.sp.max, Math.round(Number(raw) || 0)));
         const others = set.sp.reduce((a, b, j) => a + (j === i ? 0 : b), 0);
         v = Math.min(v, Math.max(0, f.sp.total - others)); // never past the total
         set.sp[i] = v;
         range.value = String(v); if (!live) num.value = String(v);
-        out.textContent = String(setStats(s, set).stats[i]);
+        const now = setStats(s, set).stats[i];
+        out.textContent = String(now); paint(now);
         const t = set.sp.reduce((a, b) => a + b, 0);
         spHead.children[1].textContent = `${f.sp.total - t} of ${f.sp.total} left · max ${f.sp.max} per stat · Lv ${f.level}`;
         touch();
       };
       range.addEventListener('input', () => { apply(range.value, false); });
-      num.addEventListener('input', () => apply(num.value, true));
-      num.addEventListener('change', () => { apply(num.value, false); renderRoster(); });
+      num.addEventListener('input', () => {
+        const { sp, mark } = parseSpInput(num.value);
+        if (mark && i) {
+          const nature = markNature(set.nature, i, mark);
+          if (!Number.isNaN(sp)) apply(sp, true);
+          if (nature !== set.nature) { set.nature = nature; touch(); }
+          renderRoster(); renderEditor();
+          editor.querySelector(`.tb-sp__row[data-stat="${i}"] .tb-sp__num`)?.focus();
+          return;
+        }
+        if (!Number.isNaN(sp)) apply(sp, true);
+      });
+      num.addEventListener('change', () => { const { sp } = parseSpInput(num.value); apply(Number.isNaN(sp) ? set.sp[i] : sp, false); renderRoster(); });
       range.addEventListener('change', () => renderRoster());
-      row.append(name, base, range, num, out);
+      row.dataset.stat = String(i);
+      row.append(name, base, range, num, out, bar);
       spBox.appendChild(row);
     }
     body.appendChild(spBox);

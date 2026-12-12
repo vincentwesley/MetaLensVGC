@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-12
-- This session: v1.21.0 (pick sprites, names open details, full movepool, picks bar) live. v1.22.0: league-templates.json holds only a PBKDF2-SHA-256 hash of the code (`leagueCodeHash`, async `findTemplate`, `templateById`; boards keep `league.id`, old saves with `league.code` are switched over on load); `migrateDraft` parks unknown picks / plan ids / wishes / notes in `st.parked` and restores them, and the Teambuilder parks docs of a dropped format in `lib.parked`; a test pins the storage keys.
+- This session: v1.22.1 (old boards never show the code) and v1.23.0: Teambuilder Stat Points rows get Showdown-style stat bars (length and hue from the Lv 50 stat), and typing + or − after a number ("32+") sets the nature (`parseSpInput`, `markNature` in lib/teambuilder.js, tested). Draft board untouched.
 - Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
 - Waiting on Vin: nothing. (The old plain code is still in the public repo's git history; a new code would need only a new hash in league-templates.json.)
 

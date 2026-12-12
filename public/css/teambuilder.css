@@ -86,7 +86,7 @@
 .tb-sp__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--fs-small); }
 .tb-sp__head b { font-family: var(--font-label); text-transform: uppercase; color: var(--ink); }
 .tb-sp__head .tb-btn { margin-left: auto; }
-.tb-sp__row { display: grid; grid-template-columns: 3.2em 2.6em minmax(60px, 1fr) 4.2em 3em; gap: var(--space-2); align-items: center; font-variant-numeric: tabular-nums; font-size: var(--fs-small); }
+.tb-sp__row { display: grid; grid-template-columns: 3.2em 2.6em minmax(60px, 1fr) 3.4em 3em minmax(2.5em, 5em); gap: var(--space-2); align-items: center; font-variant-numeric: tabular-nums; font-size: var(--fs-small); }
 .tb-sp__stat { font-family: var(--font-label); color: var(--ink-2); }
 .tb-sp__stat.tb-plus { color: var(--up); }
 .tb-sp__stat.tb-plus::after { content: " +"; }
@@ -96,6 +96,12 @@
 .tb-sp__range { width: 100%; accent-color: var(--accent); min-height: 28px; }
 .tb-sp__num { width: 100%; text-align: right; }
 .tb-sp__final { font-family: var(--font-head); text-align: right; color: var(--ink); }
+/* Showdown-style stat bar: length and hue follow the Lv 50 stat (red low, green high, blue very high). */
+.tb-sp__bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.tb-sp__fill { display: block; height: 100%; width: 0; border-radius: inherit; background: hsl(var(--hue, 60) 70% 45%); transition: width .15s ease-out; }
+.tb-sp__tip { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .tb-sp__fill { transition: none; } }
+@media (max-width: 520px) { .tb-sp__row { grid-template-columns: 3em 2.2em minmax(48px, 1fr) 3em 2.6em 2.2em; gap: 6px; } }
 
 /* lists */
 .tb-pool__top { margin-bottom: var(--space-2); }

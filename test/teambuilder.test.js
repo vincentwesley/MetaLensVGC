@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   indexData, legalPool, legalMoves, legalItems, legalAbilities, filterPool, STAPLES, hasStaple, checkSet, checkTeam,
   exportTeam, importText, blankSet, setStats, speciesUsage, toID, typeSummary, setUsage, popularSet,
+  parseSpInput, markNature,
 } from '../public/js/lib/teambuilder.js';
 import { parseDataModule } from '../scripts/lib/ts-data.js';
 
@@ -167,4 +168,26 @@ test('ts-data parser reads TS data literals and skips code', () => {
   assert.deepEqual(data.a, { num: 1, name: 'A"b', list: ['x', 'y'], t: 'plain', n: null });
   assert.deepEqual(data.b, { inherit: true, x: -2.5 });
   assert.ok(!('f' in data.a));
+});
+
+test('parseSpInput reads Showdown-style 32+ and 10- marks', () => {
+  assert.deepEqual(parseSpInput('32+'), { sp: 32, mark: '+' });
+  assert.deepEqual(parseSpInput(' 10 - '), { sp: 10, mark: '-' });
+  assert.deepEqual(parseSpInput('4−'), { sp: 4, mark: '-' });
+  assert.deepEqual(parseSpInput('7'), { sp: 7, mark: '' });
+  assert.equal(parseSpInput('+').mark, '+');
+  assert.ok(Number.isNaN(parseSpInput('+').sp));
+  assert.ok(Number.isNaN(parseSpInput('abc').sp));
+});
+
+test('markNature sets the boosted and lowered stat like Showdown', () => {
+  assert.equal(markNature('Hardy', 5, '+'), 'Jolly'); // +Spe, -SpA
+  assert.equal(markNature('Hardy', 3, '+'), 'Modest'); // +SpA, -Atk
+  assert.equal(markNature('Hardy', 1, '-'), 'Modest'); // -Atk, +SpA
+  assert.equal(markNature('Jolly', 1, '-'), 'Timid');
+  assert.equal(markNature('Adamant', 5, '+'), 'Jolly');
+  assert.equal(markNature('Jolly', 3, '+'), 'Hardy'); // + on the lowered stat: neutral
+  assert.equal(markNature('Serious', 4, '-').length > 0, true);
+  assert.equal(markNature('Jolly', 0, '+'), 'Jolly'); // HP has no nature
+  assert.equal(markNature('Jolly', 5, ''), 'Jolly');
 });
