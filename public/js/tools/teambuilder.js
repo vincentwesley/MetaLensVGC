@@ -1,6 +1,6 @@
 // Teambuilder tool (header mode "Teambuilder"): Showdown-style team of 6 or box of any size, per format, with one
 // Showdown-style Pokémon list (chip search bar, sortable columns, one row per Pokémon) and an optional Draft mode
-// on top (tools/tb-draft.js: league code or custom board, draft points, Pick ▾ menu of players, budgets, plans).
+// on top (tools/tb-draft.js: unlocked by a league code; draft points, Pick ▾ menu of players, budgets, plans).
 // Legal data: data/teambuilder.json (Pokémon Showdown's own data, see scripts/build-teambuilder.js).
 // Usage beside each choice: MetaLens tournament sheets for the format's regulation (real counts only).
 // Teams, boxes and list settings are saved in this browser (localStorage) on every change and when the page is
@@ -178,7 +178,7 @@ export function mountTeambuilder(root, ctx) {
       formatSel.appendChild(o);
     }
     adoptLib();
-    if (ctx.consumeDraftLink?.() && draft && !draftOn()) { draft.enable({ setup: true }); return; }
+    if (ctx.consumeDraftLink?.() && draft && !draftOn()) draft.enable(); // locked: asks for the code first
     renderAll();
   }).catch((err) => {
     loading.textContent = `Could not load the Teambuilder data: ${err.message}`;
@@ -274,7 +274,7 @@ export function mountTeambuilder(root, ctx) {
     let t = lib.ui.ptab;
     const draftTabs = draftOn() ? draft.TABS.map(([id]) => id) : [];
     if (!['list', 'team', ...draftTabs].includes(t)) t = 'team';
-    if (draft?.shared && t === 'team') t = 'board';
+    if (draftOn() && draft.shared && t === 'team') t = 'board';
     return t;
   }
   function setTab(t) {
@@ -316,9 +316,9 @@ export function mountTeambuilder(root, ctx) {
     nameIn.value = doc.name;
     bDraft.hidden = !draft;
     bDraft.setAttribute('aria-pressed', String(draftOn()));
-    bDraft.textContent = draftOn() ? 'Draft board: on' : 'Draft board';
-    // draft day: away from the Team tab the format / team / name fields aren't needed, so the bar shrinks to its buttons
-    bar.classList.toggle('tb-bar--slim', draftOn() && curTab() !== 'team');
+    bDraft.textContent = draftOn() ? 'Leave draft board' : draft?.unlocked ? 'Draft board' : 'Draft board (league code)';
+    // draft day: the strip is the one header; the team bar shows only on the Team tab
+    bar.hidden = draftOn() && curTab() !== 'team';
   }
 
   function renderRoster() {
@@ -659,8 +659,8 @@ export function mountTeambuilder(root, ctx) {
     rowsNow = dm
       ? entryRows(ix, draft.entries, (e) => draft.usePct(e) ?? null)
       : speciesRows(ix, f, pool, (n) => (usageNow ? (usageNow.bySpecies.get(n)?.pct || 0) * 100 : null));
-    const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow);
-    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, hasUsage ? (dm ? false : usageLine()) : 'No tournament usage loaded yet.');
+    // Vin (2026-12-12): no usage % in the list. The Usage sort stays (most used first, from the same sheets).
+    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, false);
     const body = el('div', 'card__body pl');
     list.appendChild(body);
     const cs = csFor();
@@ -708,7 +708,7 @@ export function mountTeambuilder(root, ctx) {
     const headRow = el('div', 'pl-row pl-row--head');
     const hgrid = el('div', 'pl-grid');
     const cols = [['', '', 'pl-c-sprite'], ['name', 'Pokémon', 'pl-c-name'], ['type', 'Types', 'pl-c-types'], ['ability', 'Abilities', 'pl-c-ab'], ['', 'Hidden', 'pl-c-hid'],
-      ...STAT_COLS.map(([k, l]) => [k, l, 'pl-c-st']), ['bst', 'BST', 'pl-c-bst'], ['use', 'Use', 'pl-c-use'], ...(dm ? [['pts', 'Pts', 'pl-c-pts']] : [])];
+      ...STAT_COLS.map(([k, l]) => [k, l, 'pl-c-st']), ['bst', 'BST', 'pl-c-bst'], ...(dm ? [['pts', 'Pts', 'pl-c-pts']] : [])];
     for (const [k, l, cls] of cols) {
       const c = el('span', `pl-h ${cls}`);
       if (k) {
@@ -788,9 +788,8 @@ export function mountTeambuilder(root, ctx) {
     });
     const b = el('span', 'pl-c-bst');
     b.append(el('small', null, 'BST'), String(r.bst));
-    const use = el('span', 'pl-c-use', r.use == null ? '' : r.use > 0 ? pctP(r.use) : '—');
-    if (r.use != null) use.title = r.use > 0 ? `On ${pctP(r.use)} of tournament teams` : 'On no tournament team yet';
-    grid.append(b, use);
+    b.title = `Base stat total ${r.bst}`;
+    grid.append(b);
     if (r.points != null) {
       const p = el('span', 'pl-c-pts', String(r.points));
       p.title = `${r.points} draft points`;
@@ -985,12 +984,12 @@ export function mountTeambuilder(root, ctx) {
     if (!draft) return;
     if (draftOn()) {
       draft.disable();
-      toast('Draft board turned off. It stays saved: press Draft board to open it again.');
+      toast('Left the draft board. Your picks stay saved: press Draft board to open it again.');
       return;
     }
     lib.ui.ptab = phone() ? 'list' : 'picks';
     saveUi();
-    draft.enable({ setup: true });
+    draft.enable();
   });
   async function deleteDoc() {
     const gone = doc;
@@ -1119,7 +1118,7 @@ export function mountTeambuilder(root, ctx) {
     // Back on the tab: an old #tool=draft link turns the draft board on.
     show() {
       if (!ix) return;
-      if (ctx.consumeDraftLink?.() && draft && !draftOn()) { lib.ui.ptab = phone() ? 'list' : 'picks'; draft.enable({ setup: true }); return; }
+      if (ctx.consumeDraftLink?.() && draft && !draftOn()) { lib.ui.ptab = phone() ? 'list' : 'picks'; draft.enable(); }
       renderAll();
     },
   };

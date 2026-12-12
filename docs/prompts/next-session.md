@@ -1,9 +1,12 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: v1.19.0 checked on the preview (phone 500px, desktop 1280px), tidy pass (slim bar in draft mode, one-line tip, grouped Sort / Show, quiet blocked note, toasts clear of Pick, Unpick first in its menu, desktop rows fit beside Pick), docs, after screenshots; PR #26 marked ready.
-- Next step: Vin reviews the preview and merges PR #26 before the draft on Sun 13 Dec.
-- Waiting on Vin: merge PR #26. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
+- This session: PR #26 (v1.19.0) merged and live. v1.20.0 on branch `claude/draft-code-gate`: draft board locked until the league code, one clear header strip with a grouped More menu, draft order editor (drag + up/down), no usage % column in the list, BST in gold.
+- Next step: Vin checks the v1.20.0 preview on his phone and says yes to merge before the draft on Sun 13 Dec.
+- Waiting on Vin: yes to merge the v1.20.0 PR. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
+
+## Handover: v1.20.0 (2026-12-12, in review)
+Branch `claude/draft-code-gate` from the merged v1.19.0, PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (production). Preview: https://claude-draft-code-gate.metalensvgc.pages.dev. Merge only on Vin's yes. What changed: see CLAUDE.md "v1.20.0" bullet and the changelog.
 
 ## Handover: v1.19.0 Teambuilder + Draft merge (2026-12-12, in review)
 Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (the production branch; no `main`). Preview: https://claude-project-thread-cg3wfg.metalensvgc.pages.dev (Cloudflare builds each push to the branch). Do NOT merge: Vin reviews first. The draft league is Sun 13 Dec.

@@ -141,7 +141,9 @@
 .pl-c-hid:not(:empty)::before { content: "· "; font-style: normal; color: var(--muted); }
 .pl-c-st, .pl-c-bst { order: 5; flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; color: var(--ink); }
 .pl-c-st small, .pl-c-bst small { font-size: 10px; color: var(--muted); font-family: var(--font-label); }
-.pl-c-bst { color: var(--muted); }
+/* BST stands out (owner, 2026-12-12): warm gold, apart from the green stat highs and the points; --warn is >= 4.5:1 on every surface */
+.pl-c-bst { color: var(--warn); font-weight: 700; }
+.pl-c-bst small { font-weight: 400; }
 .pl-hi { color: var(--up); }
 .pl-lo { color: var(--muted); }
 .pl-row--head { display: none; }
@@ -158,7 +160,7 @@
 @container pl (min-width: 720px) {
   .pl-grid {
     display: grid; align-items: center; gap: 0 6px; padding: 3px 2px; min-height: 40px; font-size: var(--fs-small);
-    grid-template-columns: 32px minmax(110px, 1.4fr) 74px minmax(90px, 1.2fr) minmax(70px, 1fr) repeat(6, 30px) 34px 46px;
+    grid-template-columns: 32px minmax(110px, 1.4fr) 74px minmax(90px, 1.2fr) minmax(70px, 1fr) repeat(6, 30px) 40px;
   }
   .pl-grid::before, .pl-grid::after { display: none; }
   .pl-c-sprite { position: static; }
@@ -186,7 +188,7 @@
 @container pl (min-width: 720px) {
   /* draft rows carry one more column and a wider Pick, so the minimums are tighter or the row
      spills under the Pick button on a laptop-width screen (seen on the preview, 1280px) */
-  .tb[data-draft="on"] .pl-grid { gap: 0 4px; grid-template-columns: 32px minmax(96px, 1.4fr) 70px minmax(72px, 1.2fr) minmax(60px, 1fr) repeat(6, 28px) 32px 44px 28px; }
+  .tb[data-draft="on"] .pl-grid { gap: 0 4px; grid-template-columns: 32px minmax(96px, 1.4fr) 70px minmax(72px, 1.2fr) minmax(60px, 1fr) repeat(6, 28px) 38px 30px; }
 }
 
 /* row states in draft mode: taken = grey, blocked = striped, over budget = dimmed, yours / planned = marked */
@@ -287,3 +289,31 @@
   .dr-s b { font-size: 16px; }
   .dr-clock { flex-basis: 100%; }
 }
+
+/* ---------- v1.20.0: locked draft board, one header strip (phone first) ---------- */
+.tb-bar[hidden] { display: none; }
+.dr-strip__row { flex-wrap: nowrap; gap: var(--space-2); }
+.dr-strip__title { flex: none; font-size: var(--fs-small); letter-spacing: .04em; padding: 2px 8px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); }
+.dr-strip__who { flex: 1 1 auto; min-width: 0; max-width: 280px; min-height: 40px; justify-content: flex-start; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-strip__acts { flex: none; margin-left: auto; }
+.dr-strip__acts .tb-btn, .dr-strip__who { min-height: 40px; }
+.dr-strip__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.dr-strip__stats > .dr-s { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.dr-strip__stats > .dr-s:only-child, .dr-strip__stats > .dr-clock, .dr-strip__stats > .dr-nextwish { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: var(--space-2); }
+.dr-s b { font-size: 20px; }
+.dr-clock { color: var(--ink-2); }
+.dr-clock--you { color: var(--accent); font-weight: 600; }
+@media (max-width: 599px) {
+  .dr-strip__acts .tb-btn, .dr-strip__who { min-height: 40px; padding-inline: var(--space-2); }
+  .dr-s b { font-size: 18px; }
+}
+/* draft order: big touch targets, drag handle + up / down */
+.dr-order-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; }
+.dr-order-row { display: flex; align-items: center; gap: var(--space-2); padding: 2px 4px; border: 1px solid var(--border); border-radius: var(--radius, 6px); background: var(--surface); }
+.dr-order-row .tb-btn--icon { width: 40px; min-height: 40px; flex: none; }
+.dr-order-handle { cursor: grab; touch-action: none; color: var(--muted); }
+.dr-order-num { flex: none; width: 2ch; text-align: right; font-family: var(--font-mono, var(--font-label)); color: var(--accent); }
+.dr-order-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-order-row--drag { position: relative; z-index: 2; box-shadow: 0 4px 16px rgb(0 0 0 / .35); border-color: var(--accent); }
+.dr-order-row--gap { border-color: var(--accent-2); }

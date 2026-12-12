@@ -1,6 +1,15 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.20.0', date: '2026-12-12', title: 'Draft board behind the league code, clearer controls',
+    notes: [
+      { tag: 'IMPROVED', text: 'The draft board stays locked until a league code is entered (any capitals). No board, players or options show before that, also from old draft links, share links or a board saved by an earlier version. A wrong code says so plainly.' },
+      { tag: 'IMPROVED', text: 'One header for the draft: the league, a "You: name" button, Undo and More. Your points left, picks and most you can spend next sit under it in three columns. The More menu is grouped (Your league, Save and share, Other), and the Board tab is now called All teams.' },
+      { tag: 'NEW', text: 'Draft order: drag a player by the handle or tap the up and down arrows (More \u22ef \u2192 Draft order, or Change the order in All teams). One Undo puts the old order back.' },
+      { tag: 'IMPROVED', text: 'The Pok\u00e9mon list no longer shows a usage % column; the Usage sort still puts the most used first. BST stands out in gold.' },
+    ],
+  },
+  {
     version: '1.19.0', date: '2026-12-12', title: 'One Teambuilder, with a draft board',
     notes: [
       { tag: 'NEW', text: 'Teambuilder and Draft are one tool. The Pok\u00e9mon list works like Pok\u00e9mon Showdown\'s: one row per Pok\u00e9mon with sprite, types, abilities (hidden ability in its own column), base stats and BST, sortable by any column header, grouped by usage tier.' },
