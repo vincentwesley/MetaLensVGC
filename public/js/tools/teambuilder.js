@@ -317,6 +317,8 @@ export function mountTeambuilder(root, ctx) {
     bDraft.hidden = !draft;
     bDraft.setAttribute('aria-pressed', String(draftOn()));
     bDraft.textContent = draftOn() ? 'Draft board: on' : 'Draft board';
+    // draft day: away from the Team tab the format / team / name fields aren't needed, so the bar shrinks to its buttons
+    bar.classList.toggle('tb-bar--slim', draftOn() && curTab() !== 'team');
   }
 
   function renderRoster() {
@@ -620,8 +622,7 @@ export function mountTeambuilder(root, ctx) {
   function listHead(title, extra) {
     const head = el('div', 'card__head');
     head.append(el('h3', null, title));
-    const meta = el('span', 'card__meta', extra || usageLine());
-    head.appendChild(meta);
+    if (extra !== false) head.appendChild(el('span', 'card__meta', extra || usageLine()));
     list.appendChild(head);
   }
 
@@ -659,7 +660,7 @@ export function mountTeambuilder(root, ctx) {
       ? entryRows(ix, draft.entries, (e) => draft.usePct(e) ?? null)
       : speciesRows(ix, f, pool, (n) => (usageNow ? (usageNow.bySpecies.get(n)?.pct || 0) * 100 : null));
     const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow);
-    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, hasUsage ? (dm ? 'Use = share of Reg M-D tournament teams (MetaLens).' : usageLine()) : 'No tournament usage loaded yet.');
+    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, hasUsage ? (dm ? false : usageLine()) : 'No tournament usage loaded yet.');
     const body = el('div', 'card__body pl');
     list.appendChild(body);
     const cs = csFor();
@@ -672,26 +673,30 @@ export function mountTeambuilder(root, ctx) {
     sortSeg.setAttribute('role', 'group');
     sortSeg.setAttribute('aria-label', 'Sort by');
     const sorts = dm ? [['pts', 'Points'], ['use', 'Usage'], ['name', 'A–Z']] : [['use', 'Usage'], ['name', 'A–Z']];
-    ctl.appendChild(el('span', 'pl-ctl__label', 'Sort'));
+    const sortGrp = el('div', 'pl-ctl__grp');
+    sortGrp.appendChild(el('span', 'pl-ctl__label', 'Sort'));
     for (const [v, l] of sorts) {
       const b = btn(l, 'tb-toggle');
       b.setAttribute('aria-pressed', String(u.sort === v));
       b.addEventListener('click', () => { u.sort = v; u.dir = 1; saveUi(); renderList(); });
       sortSeg.appendChild(b);
     }
-    ctl.appendChild(sortSeg);
+    sortGrp.appendChild(sortSeg);
+    ctl.appendChild(sortGrp);
     if (dm) {
       const showSeg = el('div', 'segmented');
       showSeg.setAttribute('role', 'group');
       showSeg.setAttribute('aria-label', 'Show');
-      ctl.appendChild(el('span', 'pl-ctl__label', 'Show'));
+      const showGrp = el('div', 'pl-ctl__grp');
+      showGrp.appendChild(el('span', 'pl-ctl__label', 'Show'));
       for (const [v, l, t] of [['all', 'All', 'Every entry on the league list'], ['avail', 'Not taken', 'Hide entries other players picked'], ['open', 'Open to me', 'Only entries you can pick now: not taken, not blocked, within budget']]) {
         const b = btn(l, 'tb-toggle', t);
         b.setAttribute('aria-pressed', String(u.show === v));
         b.addEventListener('click', () => { u.show = v; shownAll = false; saveUi(); renderList(); });
         showSeg.appendChild(b);
       }
-      ctl.appendChild(showSeg);
+      showGrp.appendChild(showSeg);
+      ctl.appendChild(showGrp);
     }
     body.appendChild(ctl);
 

@@ -293,7 +293,7 @@ export function createDraft(ctx, host) {
     const out = [];
     const s = stateOf(e);
     // taken / yours: the row's picker button already names who picked it
-    if (s.state === 'blocked') out.push(['blocked', `Blocked for you · ${s.reason.replace(/^You have (.+?):.*/, 'you have $1')}`]);
+    if (s.state === 'blocked') out.push(['blocked', `Blocked: you have ${s.reason.replace(/^You have (.+?):.*/, '$1')}`]);
     if (s.state === 'over') out.push(['over', s.reason.startsWith('Roster') ? s.reason : `Over your budget (up to ${Math.max(0, budgetOf(st.board, me(), byId).maxNext)})`]);
     if (s.state === 'illegal') out.push(['blocked', s.reason]);
     if (!readOnly()) {
@@ -413,7 +413,7 @@ export function createDraft(ctx, host) {
     host2.appendChild(line);
     if (st.howto) {
       const tip = el('div', 'dr-tip');
-      tip.append(el('span', null, 'Tap Pick on a Pokémon and choose who picked it. Taken ones grey out with the name; tap the name to change it or unpick. ⋯ has the wishlist, plans, notes and compare. Everything saves in this browser as you go.'));
+      tip.append(el('span', null, 'Tap Pick on a Pokémon, then choose who picked it. Tap a name to change or undo a pick. Everything saves as you go.'));
       const x = btn('Got it', 'tb-btn tb-btn--small');
       x.addEventListener('click', () => { st.howto = false; changed(); });
       tip.appendChild(x);

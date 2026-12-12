@@ -252,3 +252,34 @@
 
 /* keep the old sticky draft bar and floating side panel from ever coming back */
 .dr-bar, .dr-side { position: static !important; max-height: none !important; }
+
+/* ---------- v1.19.0 tidy pass (phone first) ---------- */
+/* draft day: away from the Team tab the bar keeps only its two buttons */
+.tb-bar--slim { padding: var(--space-2); }
+.tb-bar--slim .tb-field { display: none; }
+.tb-bar--slim .tb-bar__acts { flex: 1 1 100%; }
+.tb-bar--slim .tb-bar__acts .tb-btn { flex: 1 1 0; min-height: 36px; }
+/* sort and show: each label stays with its buttons */
+.pl-ctl { gap: var(--space-2) var(--space-3); }
+.pl-ctl__grp { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pl-ctl .segmented + .pl-ctl__label { margin-left: 0; }
+.pl-ctl__label { min-width: 2.6em; }
+/* the "blocked" reason reads as a quiet note, not a warning box */
+.pl-flags .dr-flag--blocked { border: 0; padding: 0; font-family: var(--font-body); font-size: 12px; }
+/* strip: name, "You are", Undo and Board on one line where they fit */
+.dr-strip { gap: var(--space-2); }
+.dr-strip__row { align-items: center; }
+.dr-strip__field { flex-direction: row; align-items: center; gap: var(--space-2); }
+.dr-strip__field .tb-field__label { white-space: nowrap; }
+.dr-strip__field .tb-select { flex: 1 1 auto; min-width: 0; }
+.dr-strip__stats { gap: var(--space-1) var(--space-3); }
+.dr-tip { padding: var(--space-2); }
+@media (max-width: 599px) {
+  .dr-strip { padding: var(--space-2) var(--space-3); }
+  .dr-strip__title { flex-basis: auto; font-size: var(--fs-small); }
+  .dr-strip__field { flex: 1 1 150px; }
+  .dr-strip__acts { margin-left: auto; }
+  .dr-strip__acts .tb-btn, .dr-strip__field .tb-select { min-height: 36px; }
+  .dr-s b { font-size: 16px; }
+  .dr-clock { flex-basis: 100%; }
+}
