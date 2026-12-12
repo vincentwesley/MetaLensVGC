@@ -1002,7 +1002,7 @@ export function mountDraft(root, ctx) {
       ta.maxLength = 300;
       ta.value = n.text;
       ta.setAttribute('aria-label', `Note for ${e.label}`);
-      const tg = el('input', 'tb-input');
+      const tg = el('input', 'tb-input dr-tagsin');
       tg.value = n.tags.join(', ');
       tg.placeholder = 'Tags, e.g. trick room, backup, scary';
       tg.setAttribute('aria-label', 'Tags');
