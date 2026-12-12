@@ -21,6 +21,8 @@ export function loadDex() { return fetchJSON('data/dex.json'); }
 export function loadTeambuilder() { return fetchJSON('data/teambuilder.json'); }
 /** League preset for the Draft tab (draft-league.json). */
 export function loadDraftLeague() { return fetchJSON('data/draft-league.json'); }
+/** League codes for the Teambuilder's draft mode (league-templates.json). */
+export function loadLeagueTemplates() { return fetchJSON('data/league-templates.json'); }
 /** Base-game dex for the Showdown family (dex-natdex.json); the Champions one is data/dex.json. */
 export function loadDexFile(family) { return fetchJSON(`data/dex-${family}.json`); }
 export function loadTeamsFile(reg) { return fetchJSON(`data/teams-${reg}.json`); }

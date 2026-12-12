@@ -1,23 +1,32 @@
-// Teambuilder tool (header mode "Teambuilder"): Showdown-style team of 6 or box of any size, per format.
+// Teambuilder tool (header mode "Teambuilder"): Showdown-style team of 6 or box of any size, per format, with one
+// Showdown-style Pokémon list (chip search bar, sortable columns, one row per Pokémon) and an optional Draft mode
+// on top (tools/tb-draft.js: league code or custom board, draft points, Pick ▾ menu of players, budgets, plans).
 // Legal data: data/teambuilder.json (Pokémon Showdown's own data, see scripts/build-teambuilder.js).
 // Usage beside each choice: MetaLens tournament sheets for the format's regulation (real counts only).
-// Teams and boxes are saved in this browser (localStorage), nothing leaves the device.
+// Teams, boxes and list settings are saved in this browser (localStorage) on every change and when the page is
+// hidden or closed; nothing leaves the device.
 import {
-  indexData, legalPool, legalMoves, legalItems, legalAbilities, megaOfSet, STAPLES, filterPool, bstOf, blankSet,
+  indexData, legalPool, legalMoves, legalItems, legalAbilities, megaOfSet, STAPLES, blankSet,
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS,
 } from '../lib/teambuilder.js';
+import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
+import { readJSON, writeJSON, makeSaver } from '../lib/persist.js';
 import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
-import { TYPES } from '../lib/types.js';
 import { usage } from '../lib/aggregate.js';
 import { typePill } from '../ui/meta.js';
 import { copyText } from '../ui/clipboard.js';
 import { toast } from '../ui/toast.js';
+import { chipSearch } from '../ui/chipsearch.js';
+import { confirmDialog } from '../ui/confirm.js';
+import { openMenu } from '../ui/menu.js';
+import { onPageLeave } from '../ui/page-leave.js';
+import { createDraft } from './tb-draft.js';
 
 const STORE_KEY = 'metalens.teambuilder.v1';
-const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-const SHOWN = 60;
+const SHOWN = 80;
 const TEAM_MAX = 6;
+const FIELDS = ['species', 'item', 'ability', 'move0', 'move1', 'move2', 'move3', 'nature']; // Enter moves along this
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -32,7 +41,9 @@ const btn = (label, cls = 'tb-btn', title) => {
   return b;
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
-const pct = (x) => (x == null ? '' : x > 0 && x < 0.001 ? '<0.1%' : `${(x * 100).toFixed(1)}%`);
+const pct = (x) => (x == null ? '' : x > 0 && x < 0.001 ? '<0.1%' : `${(x * 100).toFixed(1)}%`); // x = fraction
+const pctP = (x) => (x == null ? '' : x > 0 && x < 0.1 ? '<0.1%' : `${x.toFixed(1)}%`); // x = percent
+const phone = () => matchMedia('(max-width: 899px)').matches;
 
 function natureLabel(n) {
   const v = NATURES[n];
@@ -41,15 +52,13 @@ function natureLabel(n) {
 }
 
 // ---- saved library ----------------------------------------------------------------------------------------------
+const UI_DEFAULTS = { sel: -1, focus: 'species', sort: 'use', dir: 1, chips: [], q: '', ptab: 'team' };
 function loadLib() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (raw && Array.isArray(raw.docs)) return raw;
-  } catch { /* corrupt or blocked storage: start fresh */ }
-  return { v: 1, docs: [], current: null };
-}
-function saveLib(lib) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); return true; } catch { return false; }
+  const raw = readJSON(localStorage, STORE_KEY);
+  const lib = raw && Array.isArray(raw.docs) ? raw : { v: 1, docs: [], current: null };
+  const ui = lib.ui && typeof lib.ui === 'object' ? lib.ui : {};
+  lib.ui = { ...UI_DEFAULTS, ...ui, chips: Array.isArray(ui.chips) ? ui.chips.filter((c) => c && typeof c.kind === 'string') : [] };
+  return lib;
 }
 const newDoc = (kind, format, sets = [], name) => ({
   id: uid(), kind, format, name: name || (kind === 'box' ? 'Untitled box' : 'Untitled team'), sets, updated: Date.now(),
@@ -67,21 +76,30 @@ export function mountTeambuilder(root, ctx) {
   let doc = null; // current doc
   let sel = -1; // selected slot index
   let focus = 'species'; // which chooser list shows: species | item | move0..3
-  let listQuery = '';
+  let listQuery = ''; // item / move chooser search (typed in the set editor)
   let shownAll = false;
-  const filters = { q: '', types: [], moves: [], ability: '', staples: [], min: {}, max: {}, weak: [], resist: [] };
-  let sort = 'usage';
-  const usageCache = new Map(); // reg -> { teams, byspecies: Map, n, generated } | null (no data)
+  let kbdNext = null; // field to focus after a choice made with Enter (keyboard flow through the set)
+  let draft = null;
+  const usageCache = new Map(); // reg -> { teams, bySpecies: Map, n, generated } | null (no data)
   let usageNow = null;
 
   const fmt = () => ix.formatById.get(doc.format) || ix.tb.formats[0];
   const speciesOf = (set) => (set?.species ? ix.byId.get(toID(set.species)) : null);
-  let saveTimer = null;
-  function touch() {
-    doc.updated = Date.now();
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { if (!saveLib(lib)) toast('Could not save in this browser (storage full or blocked).', { type: 'error' }); }, 250);
-  }
+  const draftOn = () => Boolean(draft?.on);
+  const U = () => (draftOn() ? draft.ui : lib.ui); // list settings: separate for the draft list and the teambuilder list
+  const libSaver = makeSaver(() => writeJSON(localStorage, STORE_KEY, lib), {
+    delay: 150, onError: () => toast('Could not save in this browser (storage full or blocked).', { type: 'error' }),
+  });
+  const saveUi = () => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); if (draftOn()) draft.save(); };
+  function touch() { doc.updated = Date.now(); saveUi(); }
+  onPageLeave(() => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); libSaver.flush(); draft?.flush(); });
+  // Another tab changed the saved teams: take its version unless this tab has unsaved changes.
+  window.addEventListener('storage', (ev) => {
+    if (ev.key !== STORE_KEY || !ix || libSaver.pending) return;
+    lib = loadLib();
+    adoptLib();
+    renderAll();
+  });
 
   // ---- layout --------------------------------------------------------------------------------------------------
   const bar = el('div', 'card tb-bar');
@@ -93,57 +111,101 @@ export function mountTeambuilder(root, ctx) {
   nameIn.type = 'text';
   nameIn.maxLength = 60;
   nameIn.setAttribute('aria-label', 'Name');
-  const bNewTeam = btn('New team');
-  const bNewBox = btn('New box', 'tb-btn', 'A box holds any number of Pokémon: a draft pool, a shortlist, a collection');
-  const bImport = btn('Import');
-  const bExport = btn('Export');
-  const bDup = btn('Duplicate');
-  const bDel = btn('Delete', 'tb-btn tb-btn--danger');
+  const bDoc = btn('Teams ▾', 'tb-btn', 'New team or box, duplicate, import, export, delete');
+  bDoc.setAttribute('aria-haspopup', 'menu');
+  const bDraft = btn('Draft board', 'tb-btn tb-draftbtn', 'Draft mode: league code, draft points, picks and budgets');
   const lbl = (text, ctl) => { const l = el('label', 'tb-field'); l.append(el('span', 'tb-field__label', text), ctl); return l; };
-  const barRow1 = el('div', 'tb-bar__row');
-  barRow1.append(lbl('Format', formatSel), lbl('Team or box', docSel), lbl('Name', nameIn));
-  const barRow2 = el('div', 'tb-bar__row tb-bar__actions');
-  barRow2.append(bNewTeam, bNewBox, bImport, bExport, bDup, bDel);
-  bar.append(barRow1, barRow2);
+  const barRow = el('div', 'tb-bar__row');
+  const barActs = el('div', 'tb-bar__acts');
+  barActs.append(bDoc, bDraft);
+  barRow.append(lbl('Format', formatSel), lbl('Team or box', docSel), lbl('Name', nameIn), barActs);
+  bar.append(barRow);
 
+  const strip = el('div', 'card dr-strip');
+  const tabs = el('div', 'tb-tabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', 'Teambuilder views');
   const main = el('div', 'tb-main');
+  const panel = el('div', 'tb-panel');
   const roster = el('div', 'card tb-roster');
-  const side = el('div', 'tb-side');
   const editor = el('div', 'card tb-editor');
+  const dside = el('div', 'card dr-side');
+  panel.append(roster, editor, dside);
   const list = el('div', 'card tb-list');
-  side.append(editor, list);
-  main.append(roster, side);
-  const sourceLine = el('p', 'tb-source');
+  main.append(panel, list);
+  const sourceLine = el('div', 'tb-source');
 
-  // dialogs
+  // one dialog on <body> (import / export), never inside a re-rendered node
   const dlg = el('dialog', 'tb-dialog');
   dlg.setAttribute('aria-labelledby', 'tb-dlg-title');
+  document.body.appendChild(dlg);
+
+  const host = {
+    get ix() { return ix; },
+    refresh: () => renderAll(),
+    selectedSlot: () => (doc?.sets[sel] ? sel : -1),
+    addBox(name, sets) {
+      const d = newDoc('box', 'M-D', sets, name);
+      lib.docs.push(d);
+      switchTo(d);
+      setTab('team');
+    },
+    putInTeam(e) {
+      const set = draft.draftSetOf(e).set;
+      if (doc.sets[sel]) { doc.sets[sel] = set; }
+      else {
+        if (doc.kind === 'team' && doc.sets.length >= TEAM_MAX) { toast('This team is full (6). Select a slot to replace, or make a box.', { type: 'error' }); return; }
+        doc.sets.push(set);
+        sel = doc.sets.length - 1;
+      }
+      focus = 'item';
+      if (doc.format !== draft.FORMAT) toast(`${doc.name} is set to ${fmt().label}; draft picks are checked against Reg M-D.`);
+      touch();
+      setTab('team');
+      toast(`${e.label} is in slot ${sel + 1} of ${doc.name}.`);
+    },
+  };
 
   // ---- boot ----------------------------------------------------------------------------------------------------
-  ctx.loadTeambuilder().then((tb) => {
+  ctx.loadTeambuilder().then(async (tb) => {
     ix = indexData(tb);
+    try { draft = createDraft(ctx, host); await draft.ready; } catch (err) { console.warn('[teambuilder] draft mode unavailable:', err); draft = null; }
     loading.remove();
-    wrap.append(bar, main, sourceLine, dlg);
+    wrap.append(bar, strip, tabs, main, sourceLine);
     for (const f of tb.formats) {
       const o = el('option', null, f.label);
       o.value = f.id;
       formatSel.appendChild(o);
     }
-    lib.docs = lib.docs.filter((d) => ix.formatById.has(d.format));
-    doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
-    if (!doc) { doc = newDoc('team', tb.formats[0].id); lib.docs.push(doc); }
-    lib.current = doc.id;
-    const src = tb.source;
-    sourceLine.textContent = '';
-    sourceLine.append(
-      'Legal Pokémon, moves, items and abilities: ',
-      Object.assign(el('a', null, 'Pokémon Showdown'), { href: `${src.repo}/tree/${src.commit}/data`, target: '_blank', rel: 'noopener' }),
-      ` data (MIT), commit ${src.commit.slice(0, 7)} of ${src.date}, read with the rules of each format. Usage: MetaLens tournament team sheets. Teams are saved only in this browser.`,
-    );
+    adoptLib();
+    if (ctx.consumeDraftLink?.() && draft && !draftOn()) { draft.enable({ setup: true }); return; }
     renderAll();
   }).catch((err) => {
     loading.textContent = `Could not load the Teambuilder data: ${err.message}`;
   });
+
+  /** Make the loaded library usable: known formats only, a current doc, the saved slot and chooser. */
+  function adoptLib() {
+    lib.docs = lib.docs.filter((d) => ix.formatById.has(d.format));
+    doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
+    if (!doc) { doc = newDoc('team', ix.tb.formats[0].id); lib.docs.push(doc); }
+    lib.current = doc.id;
+    sel = Number.isInteger(lib.ui.sel) && lib.ui.sel < doc.sets.length ? lib.ui.sel : (doc.sets.length ? 0 : -1);
+    focus = typeof lib.ui.focus === 'string' && /^(species|item|move[0-3])$/.test(lib.ui.focus) ? lib.ui.focus : 'species';
+  }
+
+  function renderSource() {
+    const src = ix.tb.source;
+    sourceLine.textContent = '';
+    const p = el('p');
+    p.append(
+      'Legal Pokémon, moves, items and abilities: ',
+      Object.assign(el('a', null, 'Pokémon Showdown'), { href: `${src.repo}/tree/${src.commit}/data`, target: '_blank', rel: 'noopener' }),
+      ` data (MIT), commit ${src.commit.slice(0, 7)} of ${src.date}, read with the rules of each format. Usage: MetaLens tournament team sheets. Teams are saved only in this browser.`,
+    );
+    sourceLine.appendChild(p);
+    if (draftOn()) { const q = el('p'); q.appendChild(draft.sourceText()); sourceLine.appendChild(q); }
+  }
 
   // ---- usage ---------------------------------------------------------------------------------------------------
   function ensureUsage() {
@@ -165,13 +227,13 @@ export function mountTeambuilder(root, ctx) {
     const su = usageNow.perSpecies.get(name);
     return su.n ? su : null;
   }
-  // A new slot starts on the ability most players run, when the sheets say (Showdown starts on the first one).
   // Items a set may hold: the legal list, narrowed by Draft league locks (lock = must hold, ban = can't hold).
   function itemsFor(s, set) {
     const all = legalItems(ix, s, fmt());
     if (set.lock) return all.filter((i) => i.name === set.lock);
     return set.ban?.length ? all.filter((i) => !set.ban.includes(i.name)) : all;
   }
+  // A new slot starts on the ability most players run, when the sheets say (Showdown starts on the first one).
   function newSet(s) {
     const set = blankSet(s, fmt(), ix);
     const su = s && setsFor(s.name);
@@ -184,16 +246,62 @@ export function mountTeambuilder(root, ctx) {
   }
   function usageLine() {
     if (!usageNow) return 'Usage: no MetaLens tournament data for this regulation yet.';
-    return `Usage: share of ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
+    return `Use = share of ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
   }
 
   // ---- render --------------------------------------------------------------------------------------------------
   function renderAll() {
+    if (!ix) return;
     ensureUsage();
+    const tab = curTab();
+    wrap.dataset.ptab = tab;
+    wrap.dataset.draft = draftOn() ? 'on' : 'off';
     renderBar();
-    renderRoster();
-    renderEditor();
+    strip.hidden = !draftOn();
+    if (draftOn()) draft.renderStrip(strip);
+    renderTabs(tab);
+    const teamView = tab === 'team' || tab === 'list';
+    roster.hidden = !teamView;
+    editor.hidden = !teamView;
+    dside.hidden = teamView;
+    if (teamView) { renderRoster(); renderEditor(); } else draft.renderPanel(tab, dside);
     renderList();
+    renderSource();
+  }
+
+  /** The open tab; draft tabs only exist in draft mode. On a wide screen the list is always shown, so "list" = team. */
+  function curTab() {
+    let t = lib.ui.ptab;
+    const draftTabs = draftOn() ? draft.TABS.map(([id]) => id) : [];
+    if (!['list', 'team', ...draftTabs].includes(t)) t = 'team';
+    if (draft?.shared && t === 'team') t = 'board';
+    return t;
+  }
+  function setTab(t) {
+    lib.ui.ptab = t;
+    if (t === 'list') focus = 'species';
+    saveUi();
+    renderAll();
+    if (phone()) wrap.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+  function renderTabs(cur) {
+    tabs.textContent = '';
+    const all = [['list', 'Pokémon'], ['team', doc.kind === 'box' ? 'Box' : 'Team'], ...(draftOn() ? draft.TABS : [])];
+    for (const [id, label] of all) {
+      const t = btn(label, `tb-tab tb-tab--${id}`);
+      t.setAttribute('role', 'tab');
+      const on = id === cur || (cur === 'list' && id === 'team' && !phone());
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      t.addEventListener('click', () => setTab(id));
+      t.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+        const vis = [...tabs.querySelectorAll('.tb-tab')].filter((x) => x.offsetParent);
+        const i = vis.indexOf(t) + (ev.key === 'ArrowRight' ? 1 : -1);
+        vis[(i + vis.length) % vis.length]?.focus();
+      });
+      tabs.appendChild(t);
+    }
   }
 
   function renderBar() {
@@ -206,6 +314,9 @@ export function mountTeambuilder(root, ctx) {
     }
     docSel.value = doc.id;
     nameIn.value = doc.name;
+    bDraft.hidden = !draft;
+    bDraft.setAttribute('aria-pressed', String(draftOn()));
+    bDraft.textContent = draftOn() ? 'Draft board: on' : 'Draft board';
   }
 
   function renderRoster() {
@@ -218,7 +329,7 @@ export function mountTeambuilder(root, ctx) {
     const slotProblems = doc.sets.reduce((a, s) => a + (s.species ? checkSet(ix, s, f).length : 0), 0);
     const status = el('span', 'card__meta');
     status.textContent = !doc.sets.length ? f.label
-      : probs.length + slotProblems ? `${probs.length + slotProblems} problem${probs.length + slotProblems === 1 ? '' : 's'}` : `Legal in ${f.label}`;
+      : probs.length + slotProblems ? plural(probs.length + slotProblems, 'problem') : `Legal in ${f.label}`;
     status.classList.toggle('tb-bad', probs.length + slotProblems > 0);
     head.appendChild(status);
     roster.appendChild(head);
@@ -234,6 +345,7 @@ export function mountTeambuilder(root, ctx) {
       li.tabIndex = 0;
       li.setAttribute('role', 'button');
       li.setAttribute('aria-pressed', String(i === sel));
+      li.setAttribute('aria-label', `Slot ${i + 1}: ${set.species || 'empty'}. Edit`);
       const s = speciesOf(set);
       const mega = s ? megaOfSet(s, set.item) : null;
       const sprite = ctx.sprite(mega ? mega.name : (s?.name || ''), { size: 'sm' });
@@ -244,9 +356,9 @@ export function mountTeambuilder(root, ctx) {
       if (sub) txt.append(el('span', 'tb-slot__sub', sub));
       if (set.moves.some(Boolean)) txt.append(el('span', 'tb-slot__moves', set.moves.filter(Boolean).join(' / ')));
       const n = s ? checkSet(ix, set, f).length : 0;
-      if (n) txt.append(el('span', 'tb-slot__warn', `${n} problem${n === 1 ? '' : 's'}`));
+      if (n) txt.append(el('span', 'tb-slot__warn', plural(n, 'problem')));
       li.append(sprite, txt);
-      li.addEventListener('click', () => { sel = i; focus = set.species ? focus : 'species'; renderRoster(); renderEditor(); renderList(); scrollToEditor(); });
+      li.addEventListener('click', () => { sel = i; focus = set.species ? (focus === 'species' ? 'item' : focus) : 'species'; saveUi(); renderRoster(); renderEditor(); renderList(); scrollTo(editor); });
       ol.appendChild(li);
     });
     body.appendChild(ol);
@@ -257,14 +369,14 @@ export function mountTeambuilder(root, ctx) {
       doc.sets.push(blankSet(null, f, ix));
       sel = doc.sets.length - 1;
       focus = 'species';
+      kbdNext = 'species';
       touch();
       renderRoster(); renderEditor(); renderList();
-      scrollTo(list);
     });
     body.appendChild(add);
     if (doc.sets.length) {
       const bulk = el('div', 'tb-row');
-      const copyTeam = btn('Copy as text');
+      const copyTeam = btn('Copy as Showdown text');
       copyTeam.addEventListener('click', async () => toast((await copyText(exportTeam(doc.sets, f))) ? 'Copied in Showdown format.' : 'Copy failed: use Export.'));
       bulk.append(copyTeam);
       body.appendChild(bulk);
@@ -273,24 +385,27 @@ export function mountTeambuilder(root, ctx) {
   }
 
   function scrollTo(node) {
-    if (matchMedia('(max-width: 899px)').matches) node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    if (phone()) node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
-  const scrollToEditor = () => scrollTo(editor);
-
-  function fieldInput(value, placeholder, onFocus, onCommit, valid) {
+  const nextField = (name) => FIELDS[FIELDS.indexOf(name) + 1] || null;
+  function fieldInput(field, value, placeholder, onFocus, onCommit, valid, onType) {
     const inp = el('input', 'tb-input');
+    inp.dataset.field = field;
     inp.type = 'text';
     inp.value = value || '';
     inp.placeholder = placeholder;
     inp.autocomplete = 'off';
     inp.spellcheck = false;
     inp.addEventListener('focus', () => { onFocus(); inp.select(); });
-    inp.addEventListener('input', () => { listQuery = inp.value; shownAll = false; renderList(); });
+    inp.addEventListener('input', () => { if (onType) onType(inp.value); else { listQuery = inp.value; shownAll = false; renderList(); } });
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        const first = list.querySelector('[data-pick]');
-        if (first) first.click();
+        // Enter takes the highlighted / first row of the list and moves on to the next field (Showdown's flow)
+        const first = list.querySelector('[data-pick][aria-selected="true"]') || list.querySelector('[data-pick]');
+        kbdNext = nextField(field);
+        if (first && inp.value.trim() && inp.value !== (value || '')) first.click();
+        else { const n = kbdNext; kbdNext = null; editor.querySelector(`[data-field="${n}"]`)?.focus(); }
       } else if (e.key === 'Escape') { inp.value = value || ''; listQuery = ''; renderList(); inp.blur(); }
     });
     inp.addEventListener('change', () => {
@@ -302,6 +417,15 @@ export function mountTeambuilder(root, ctx) {
   }
 
   function renderEditor() {
+    renderEditorBody();
+    if (kbdNext) {
+      const n = kbdNext;
+      kbdNext = null;
+      const t = editor.querySelector(`[data-field="${n}"]`);
+      if (t && !t.disabled) t.focus(); else editor.querySelector(`[data-field="${nextField(n)}"]`)?.focus();
+    }
+  }
+  function renderEditorBody() {
     editor.innerHTML = '';
     const f = fmt();
     const set = doc.sets[sel];
@@ -311,7 +435,9 @@ export function mountTeambuilder(root, ctx) {
     const body = el('div', 'card__body tb-ed');
     editor.appendChild(body);
     if (!set) {
-      body.append(el('p', 'tb-empty', doc.sets.length ? 'Choose a Pokémon on the left to edit it.' : 'Add a Pokémon to start, or browse the list below and press + on any row.'));
+      body.append(el('p', 'tb-empty', doc.sets.length
+        ? `Tap a slot ${phone() ? 'above' : 'on the left'} to edit it.`
+        : `Press + Add Pokémon, or ${phone() ? 'open the Pokémon tab' : 'pick one from the list'} and tap a row.`));
       return;
     }
     const s = speciesOf(set);
@@ -321,7 +447,7 @@ export function mountTeambuilder(root, ctx) {
     spBtn.setAttribute('aria-label', 'Change Pokémon');
     const mega = s ? megaOfSet(s, set.item) : null;
     spBtn.append(ctx.sprite(mega ? mega.name : (s?.name || ''), { size: 'md' }), el('span', null, set.species || 'Choose a Pokémon'));
-    spBtn.addEventListener('click', () => { focus = 'species'; listQuery = ''; renderList(); scrollTo(list); });
+    spBtn.addEventListener('click', () => { focus = 'species'; saveUi(); renderList(); editor.querySelector('[data-field="species"]')?.focus(); });
     top.appendChild(spBtn);
     if (s) {
       const types = el('span', 'tb-types');
@@ -356,7 +482,7 @@ export function mountTeambuilder(root, ctx) {
     down.setAttribute('aria-label', 'Move down');
     down.disabled = sel === doc.sets.length - 1;
     down.addEventListener('click', () => { [doc.sets[sel + 1], doc.sets[sel]] = [doc.sets[sel], doc.sets[sel + 1]]; sel++; touch(); renderRoster(); renderEditor(); });
-    const rm = btn('Remove', 'tb-btn tb-btn--danger');
+    const rm = btn('Remove', 'tb-btn tb-btn--danger', 'Remove this slot (Undo brings it back)');
     rm.addEventListener('click', () => {
       const removed = doc.sets.splice(sel, 1)[0];
       const at = sel;
@@ -367,12 +493,18 @@ export function mountTeambuilder(root, ctx) {
     actions.append(up, down, rm);
     top.appendChild(actions);
     body.appendChild(top);
+    const grid = el('div', 'tb-ed__grid');
+    body.appendChild(grid);
+    // species: typing searches the Pokémon list; Enter takes the first row
+    const spIn = fieldInput('species', set.species, 'Type a Pokémon', () => { if (focus !== 'species') { focus = 'species'; renderList(); } },
+      () => {}, () => undefined, (v) => { if (focus !== 'species') focus = 'species'; U().q = v; csFor().set({ q: v }); shownAll = false; renderList(); });
+    spIn.setAttribute('aria-label', 'Pokémon');
+    grid.appendChild(lbl('Pokémon', spIn));
     if (!s) return;
 
-    const grid = el('div', 'tb-ed__grid');
     // item
     const items = itemsFor(s, set);
-    const itemIn = fieldInput(set.item, 'Item (none)', () => { focus = 'item'; listQuery = ''; renderList(); },
+    const itemIn = fieldInput('item', set.item, 'Item (none)', () => { focus = 'item'; listQuery = ''; renderList(); },
       (v) => { set.item = v; touch(); renderRoster(); renderEditor(); renderList(); },
       (v) => { if (!v.trim()) return ''; const it = items.find((i) => toID(i.name) === toID(v)); return it ? it.name : undefined; });
     itemIn.setAttribute('aria-label', 'Item');
@@ -381,6 +513,8 @@ export function mountTeambuilder(root, ctx) {
     // ability
     const abSel = el('select', 'tb-select');
     abSel.setAttribute('aria-label', 'Ability');
+    abSel.dataset.field = 'ability';
+    abSel.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); editor.querySelector('[data-field="move0"]')?.focus(); } });
     for (const a of legalAbilities(s, f)) {
       const su = setsFor(s.name);
       const share = su?.abilities.get(a);
@@ -396,17 +530,17 @@ export function mountTeambuilder(root, ctx) {
     // moves
     const moves = legalMoves(ix, s, f);
     for (let i = 0; i < 4; i++) {
-      const mi = fieldInput(set.moves[i], `Move ${i + 1}`, () => { focus = `move${i}`; listQuery = ''; renderList(); },
+      const mi = fieldInput(`move${i}`, set.moves[i], `Move ${i + 1}`, () => { focus = `move${i}`; listQuery = ''; renderList(); },
         (v) => { const m = [...set.moves]; m[i] = v; set.moves = m.filter((x, j) => x || j < m.length - 1); while (set.moves.length && !set.moves[set.moves.length - 1]) set.moves.pop(); touch(); renderRoster(); renderEditor(); renderList(); },
         (v) => { if (!v.trim()) return ''; const mv = moves.find((m) => toID(m.name) === toID(v)); return mv ? mv.name : undefined; });
       mi.setAttribute('aria-label', `Move ${i + 1}`);
       grid.appendChild(lbl(`Move ${i + 1}`, mi));
     }
-    body.appendChild(grid);
 
     // nature + stat points
     const natSel = el('select', 'tb-select');
     natSel.setAttribute('aria-label', 'Nature');
+    natSel.dataset.field = 'nature';
     for (const n of Object.keys(NATURES)) {
       const o = el('option', null, natureLabel(n));
       o.value = n;
@@ -475,7 +609,9 @@ export function mountTeambuilder(root, ctx) {
     list.innerHTML = '';
     const set = doc.sets[sel];
     const s = speciesOf(set);
-    const mode = !set || !s || focus === 'species' ? 'species' : focus;
+    const tab = curTab();
+    const mode = (tab === 'list' && phone()) || !set || !s || focus === 'species' ? 'species' : focus;
+    list.classList.toggle('tb-list--chooser', mode !== 'species');
     if (mode === 'species') return renderPool(set);
     if (mode === 'item') return renderItems(set, s);
     return renderMoves(set, s, Number(mode.slice(4)));
@@ -489,225 +625,186 @@ export function mountTeambuilder(root, ctx) {
     list.appendChild(head);
   }
 
-  function filterCount() {
-    return (filters.q ? 1 : 0) + filters.types.length + filters.moves.length + (filters.ability ? 1 : 0) + filters.staples.length
-      + Object.values(filters.min).filter((v) => v !== '' && v != null).length + Object.values(filters.max).filter((v) => v !== '' && v != null).length
-      + filters.weak.length + filters.resist.length;
+  // The search bar: one per list (teambuilder / draft), kept between renders so typing never loses focus.
+  const searches = {};
+  let rowsNow = [];
+  function csFor() {
+    const key = draftOn() ? 'draft' : 'tb';
+    if (searches[key]) return searches[key];
+    const ui = () => U();
+    searches[key] = chipSearch({
+      placeholder: key === 'draft' ? 'Search, or filter: type, move, ability, "weak to", "answers"…' : 'Search, or filter: type, move, ability, "weak to"…',
+      label: 'Search Pokémon or add a filter',
+      q: ui().q, chips: ui().chips,
+      groups: () => chipGroups(ix, key === 'draft' ? ix.formatById.get(draft.FORMAT) : fmt(), rowsNow, { extra: key === 'draft' ? draft.extraGroups() : [] }),
+      chipLabel: (c) => (key === 'draft' && draft.chipLabel(c)) || [CHIP_LABEL[c.kind] || c.kind, chipText(c)],
+      onChange: ({ q, chips }) => { const u = ui(); u.q = q; u.chips = chips; shownAll = false; saveUi(); drawPool?.(); },
+    });
+    return searches[key];
+  }
+  function chipText(c) {
+    if (c.kind === 'move') return ix.moveById.get(c.value)?.name || c.value;
+    if (c.kind === 'staple') return STAPLES.find((x) => x.id === c.value)?.label || c.value;
+    return String(c.value);
   }
 
+  const STAT_COLS = STAT_SORTS.map((k, i) => [k, STAT_LABELS[i]]);
+  let drawPool = null;
   function renderPool(set) {
-    const f = fmt();
-    const pool = legalPool(ix, f.id);
-    listHead(`Pokémon in ${f.label}`);
-    const body = el('div', 'card__body');
+    const dm = draftOn();
+    const f = dm ? ix.formatById.get(draft.FORMAT) : fmt();
+    const pool = dm ? null : legalPool(ix, f.id);
+    const u = U();
+    rowsNow = dm
+      ? entryRows(ix, draft.entries, (e) => draft.usePct(e) ?? null)
+      : speciesRows(ix, f, pool, (n) => (usageNow ? (usageNow.bySpecies.get(n)?.pct || 0) * 100 : null));
+    const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow);
+    listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, hasUsage ? (dm ? 'Use = share of Reg M-D tournament teams (MetaLens).' : usageLine()) : 'No tournament usage loaded yet.');
+    const body = el('div', 'card__body pl');
     list.appendChild(body);
+    const cs = csFor();
+    cs.set({ q: u.q, chips: u.chips });
+    body.appendChild(cs.el);
 
-    // search + sort
-    const top = el('div', 'tb-row tb-pool__top');
-    const q = el('input', 'tb-input tb-search');
-    q.type = 'search';
-    q.placeholder = 'Search Pokémon…';
-    q.setAttribute('aria-label', 'Search Pokémon');
-    q.value = filters.q || listQuery;
-    q.addEventListener('input', () => { filters.q = q.value; shownAll = false; drawRows(); });
-    const sortSel = el('select', 'tb-select');
-    sortSel.setAttribute('aria-label', 'Sort');
-    for (const [v, l] of [['usage', 'Sort: usage'], ['name', 'Sort: A–Z'], ['bst', 'Sort: BST'], ...STAT_KEYS.map((k, i) => [k, `Sort: ${STAT_LABELS[i]}`])]) {
-      const o = el('option', null, l); o.value = v; sortSel.appendChild(o);
+    // sort + show
+    const ctl = el('div', 'pl-ctl');
+    const sortSeg = el('div', 'segmented pl-sortseg');
+    sortSeg.setAttribute('role', 'group');
+    sortSeg.setAttribute('aria-label', 'Sort by');
+    const sorts = dm ? [['pts', 'Points'], ['use', 'Usage'], ['name', 'A–Z']] : [['use', 'Usage'], ['name', 'A–Z']];
+    ctl.appendChild(el('span', 'pl-ctl__label', 'Sort'));
+    for (const [v, l] of sorts) {
+      const b = btn(l, 'tb-toggle');
+      b.setAttribute('aria-pressed', String(u.sort === v));
+      b.addEventListener('click', () => { u.sort = v; u.dir = 1; saveUi(); renderList(); });
+      sortSeg.appendChild(b);
     }
-    sortSel.value = sort;
-    sortSel.addEventListener('change', () => { sort = sortSel.value; drawRows(); });
-    top.append(q, sortSel);
-    body.appendChild(top);
-
-    // filters
-    const det = el('details', 'tb-filters');
-    if (filterCount() || matchMedia('(min-width: 900px)').matches) det.open = true;
-    const summ = el('summary', null, 'Filters');
-    det.appendChild(summ);
-    const fBody = el('div', 'tb-filters__body');
-    det.appendChild(fBody);
-
-    // types
-    const typeRow = el('div', 'tb-frow');
-    typeRow.appendChild(el('span', 'tb-frow__label', 'Type'));
-    const typeWrap = el('div', 'tb-typegrid');
-    for (const t of TYPES) {
-      const b = btn('', 'tb-tbtn');
-      b.appendChild(typePill(t));
-      b.setAttribute('aria-pressed', String(filters.types.includes(t)));
-      b.addEventListener('click', () => {
-        filters.types = filters.types.includes(t) ? filters.types.filter((x) => x !== t) : [...filters.types, t];
-        b.setAttribute('aria-pressed', String(filters.types.includes(t)));
-        shownAll = false; drawRows();
-      });
-      typeWrap.appendChild(b);
-    }
-    typeRow.appendChild(typeWrap);
-    fBody.appendChild(typeRow);
-
-    // learns moves (AND) + ability
-    const allMoves = [...new Set(pool.flatMap((s) => legalMoves(ix, s, f).map((m) => m.name)))].sort();
-    const dlMoves = el('datalist');
-    dlMoves.id = 'tb-dl-moves';
-    for (const m of allMoves) { const o = el('option'); o.value = m; dlMoves.appendChild(o); }
-    const mvRow = el('div', 'tb-frow');
-    mvRow.appendChild(el('span', 'tb-frow__label', 'Learns'));
-    const mvIn = el('input', 'tb-input');
-    mvIn.type = 'text'; mvIn.placeholder = 'Add a move (all must match)'; mvIn.setAttribute('list', dlMoves.id);
-    mvIn.setAttribute('aria-label', 'Must learn move');
-    const tags = el('div', 'tb-tags');
-    const drawTags = () => {
-      tags.innerHTML = '';
-      for (const m of filters.moves) {
-        const t = btn(`${m} ×`, 'tb-tag', `Remove ${m}`);
-        t.addEventListener('click', () => { filters.moves = filters.moves.filter((x) => x !== m); drawTags(); drawRows(); });
-        tags.appendChild(t);
+    ctl.appendChild(sortSeg);
+    if (dm) {
+      const showSeg = el('div', 'segmented');
+      showSeg.setAttribute('role', 'group');
+      showSeg.setAttribute('aria-label', 'Show');
+      ctl.appendChild(el('span', 'pl-ctl__label', 'Show'));
+      for (const [v, l, t] of [['all', 'All', 'Every entry on the league list'], ['avail', 'Not taken', 'Hide entries other players picked'], ['open', 'Open to me', 'Only entries you can pick now: not taken, not blocked, within budget']]) {
+        const b = btn(l, 'tb-toggle', t);
+        b.setAttribute('aria-pressed', String(u.show === v));
+        b.addEventListener('click', () => { u.show = v; shownAll = false; saveUi(); renderList(); });
+        showSeg.appendChild(b);
       }
-    };
-    const addMove = () => {
-      const m = allMoves.find((x) => toID(x) === toID(mvIn.value));
-      if (m && !filters.moves.includes(m)) { filters.moves.push(m); drawTags(); shownAll = false; drawRows(); }
-      if (m) mvIn.value = '';
-    };
-    mvIn.addEventListener('change', addMove);
-    mvIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMove(); } });
-    drawTags();
-    mvRow.append(mvIn, tags, dlMoves);
-    fBody.appendChild(mvRow);
-
-    const allAb = [...new Set(pool.flatMap((s) => legalAbilities(s, f)))].sort();
-    const dlAb = el('datalist');
-    dlAb.id = 'tb-dl-ab';
-    for (const a of allAb) { const o = el('option'); o.value = a; dlAb.appendChild(o); }
-    const abRow = el('div', 'tb-frow');
-    abRow.appendChild(el('span', 'tb-frow__label', 'Ability'));
-    const abIn = el('input', 'tb-input');
-    abIn.type = 'text'; abIn.placeholder = 'Any ability'; abIn.setAttribute('list', dlAb.id); abIn.value = filters.ability;
-    abIn.setAttribute('aria-label', 'Has ability');
-    abIn.addEventListener('change', () => {
-      const a = allAb.find((x) => toID(x) === toID(abIn.value));
-      filters.ability = a || '';
-      abIn.value = filters.ability;
-      shownAll = false; drawRows();
-    });
-    abRow.append(abIn, dlAb);
-    fBody.appendChild(abRow);
-
-    // staples
-    const stRow = el('div', 'tb-frow');
-    stRow.appendChild(el('span', 'tb-frow__label', 'Has'));
-    const stWrap = el('div', 'tb-tags');
-    for (const st of STAPLES) {
-      const b = btn(st.label, 'tb-toggle');
-      b.setAttribute('aria-pressed', String(filters.staples.includes(st.id)));
-      b.title = st.ability ? `Can have ${st.ability}` : st.moves ? `Learns ${st.moves.map((id) => ix.moveById.get(id)?.name).filter(Boolean).join(' or ')}` : st.id === 'spread' ? 'Learns a damaging move that hits both foes (or everyone)' : 'Learns a damaging move with priority';
-      b.addEventListener('click', () => {
-        filters.staples = filters.staples.includes(st.id) ? filters.staples.filter((x) => x !== st.id) : [...filters.staples, st.id];
-        b.setAttribute('aria-pressed', String(filters.staples.includes(st.id)));
-        shownAll = false; drawRows();
-      });
-      stWrap.appendChild(b);
+      ctl.appendChild(showSeg);
     }
-    stRow.appendChild(stWrap);
-    fBody.appendChild(stRow);
-
-    // weak / resist
-    const wrRow = el('div', 'tb-frow');
-    const typeSelect = (label, key) => {
-      const s = el('select', 'tb-select');
-      s.setAttribute('aria-label', label);
-      const o0 = el('option', null, 'any'); o0.value = ''; s.appendChild(o0);
-      for (const t of TYPES) { const o = el('option', null, t); o.value = t; s.appendChild(o); }
-      s.value = filters[key][0] || '';
-      s.addEventListener('change', () => { filters[key] = s.value ? [s.value] : []; shownAll = false; drawRows(); });
-      return lbl(label, s);
-    };
-    wrRow.append(typeSelect('Weak to', 'weak'), typeSelect('Resists', 'resist'));
-    fBody.appendChild(wrRow);
-
-    // base stat thresholds
-    const statRow = el('div', 'tb-frow tb-statfilters');
-    statRow.appendChild(el('span', 'tb-frow__label', 'Min base'));
-    for (const [k, l] of [...STAT_KEYS.map((k, i) => [k, STAT_LABELS[i]]), ['bst', 'BST']]) {
-      const inp = el('input', 'tb-input tb-num');
-      inp.type = 'number'; inp.min = '0'; inp.max = '800'; inp.inputMode = 'numeric'; inp.placeholder = l;
-      inp.value = filters.min[k] ?? '';
-      inp.setAttribute('aria-label', `Minimum base ${l}`);
-      inp.addEventListener('input', () => { filters.min[k] = inp.value; shownAll = false; drawRows(); });
-      statRow.appendChild(inp);
-    }
-    const maxSpe = el('input', 'tb-input tb-num');
-    maxSpe.type = 'number'; maxSpe.min = '0'; maxSpe.inputMode = 'numeric'; maxSpe.placeholder = 'Spe ≤';
-    maxSpe.value = filters.max.spe ?? '';
-    maxSpe.title = 'Maximum base Speed (Trick Room)';
-    maxSpe.setAttribute('aria-label', 'Maximum base Speed');
-    maxSpe.addEventListener('input', () => { filters.max.spe = maxSpe.value; shownAll = false; drawRows(); });
-    statRow.appendChild(maxSpe);
-    fBody.appendChild(statRow);
-
-    const clear = btn('Clear filters', 'tb-btn tb-btn--small');
-    clear.addEventListener('click', () => {
-      Object.assign(filters, { q: '', types: [], moves: [], ability: '', staples: [], min: {}, max: {}, weak: [], resist: [] });
-      listQuery = ''; shownAll = false; renderList();
-    });
-    fBody.appendChild(clear);
-    body.appendChild(det);
+    body.appendChild(ctl);
 
     const count = el('p', 'tb-count');
-    const rowsEl = el('div', 'tb-rows');
-    rowsEl.setAttribute('role', 'list');
-    body.append(count, rowsEl);
+    count.setAttribute('aria-live', 'polite');
+    body.appendChild(count);
 
-    function drawRows() {
-      const n = filterCount();
-      summ.textContent = n ? `Filters (${n} on)` : 'Filters';
-      const u = usageNow?.bySpecies;
-      let rows = filterPool(ix, pool, { ...filters, q: filters.q }, f);
-      const key = (s) => (sort === 'name' ? s.name : sort === 'bst' ? -bstOf(s) : sort === 'usage' ? -(u?.get(s.name)?.pct || 0) : -s.bs[STAT_KEYS.indexOf(sort)]);
-      rows = rows.sort((a, b) => {
-        const ka = key(a), kb = key(b);
-        if (ka < kb) return -1; if (ka > kb) return 1;
-        return a.name.localeCompare(b.name);
-      });
-      count.textContent = `${rows.length} of ${pool.length} Pokémon${set ? ` · tap a row to put it in slot ${sel + 1}, + adds it as a new slot` : ' · + adds a Pokémon'}`;
+    // column headers (wide screens): tap to sort, tap again to flip
+    const headRow = el('div', 'pl-row pl-row--head');
+    const hgrid = el('div', 'pl-grid');
+    const cols = [['', '', 'pl-c-sprite'], ['name', 'Pokémon', 'pl-c-name'], ['type', 'Types', 'pl-c-types'], ['ability', 'Abilities', 'pl-c-ab'], ['', 'Hidden', 'pl-c-hid'],
+      ...STAT_COLS.map(([k, l]) => [k, l, 'pl-c-st']), ['bst', 'BST', 'pl-c-bst'], ['use', 'Use', 'pl-c-use'], ...(dm ? [['pts', 'Pts', 'pl-c-pts']] : [])];
+    for (const [k, l, cls] of cols) {
+      const c = el('span', `pl-h ${cls}`);
+      if (k) {
+        const b = btn(l, 'pl-sort', `Sort by ${l}`);
+        const on = u.sort === k;
+        c.setAttribute('aria-sort', on ? ((u.dir === 1) === ['name', 'type', 'ability'].includes(k) ? 'ascending' : 'descending') : 'none');
+        if (on) b.append(el('span', 'pl-sort__arrow', u.dir === 1 ? ' ▾' : ' ▴'));
+        b.addEventListener('click', () => { if (u.sort === k) u.dir = -u.dir; else { u.sort = k; u.dir = 1; } saveUi(); renderList(); });
+        c.appendChild(b);
+      } else c.textContent = l;
+      hgrid.appendChild(c);
+    }
+    headRow.append(hgrid, el('span', `pl-acts${dm ? ' pl-acts--draft' : ''}`));
+    body.appendChild(headRow);
+
+    const rowsEl = el('div', 'pl-rows');
+    rowsEl.setAttribute('role', 'list');
+    body.appendChild(rowsEl);
+
+    drawPool = () => {
+      const uu = U();
+      const test = rowTest(ix, f, uu.chips, uu.q, dm ? draft.extraTests : {});
+      const rows = rowsNow.filter((r) => { r.reason = ''; return test(r) && (!dm || draft.showTest(r.entry)); });
+      const sorted = sortRows(rows, uu.sort, uu.dir);
+      const secs = sectionsOf(sorted, uu.sort, { hasUsage });
+      const filters = uu.chips.length + (uu.q ? 1 : 0);
+      count.textContent = `${sorted.length} of ${rowsNow.length} ${dm ? 'entries' : 'Pokémon'}${filters ? ` · ${plural(filters, 'filter')} on` : ''}`
+        + (dm ? '' : set ? ` · tap a row to put it in slot ${sel + 1}, + adds a new slot` : ' · tap a row to add it');
       rowsEl.innerHTML = '';
-      const shown = shownAll ? rows : rows.slice(0, SHOWN);
-      for (const s of shown) rowsEl.appendChild(poolRow(s, u?.get(s.name), set));
-      if (rows.length > shown.length) {
-        const more = btn(`Show all ${rows.length}`, 'tb-btn tb-more');
-        more.addEventListener('click', () => { shownAll = true; drawRows(); });
+      const shown = shownAll ? sorted : sorted.slice(0, SHOWN);
+      let last = null;
+      shown.forEach((r, i) => {
+        if (secs[i] && secs[i] !== last) { rowsEl.appendChild(el('div', 'pl-sec', secs[i])); last = secs[i]; }
+        rowsEl.appendChild(dm ? draftRow(r) : poolRow(r, set));
+      });
+      if (sorted.length > shown.length) {
+        const more = btn(`Show all ${sorted.length}`, 'tb-btn tb-more');
+        more.addEventListener('click', () => { shownAll = true; drawPool(); });
         rowsEl.appendChild(more);
       }
-      if (!rows.length) rowsEl.appendChild(el('p', 'tb-empty', 'No legal Pokémon match every filter.'));
-    }
-    drawRows();
+      if (!sorted.length) {
+        const empty = el('div', 'tb-empty');
+        empty.append(el('p', null, dm && uu.show !== 'all' ? 'Nothing here matches. Try Show: All.' : 'Nothing matches every filter.'));
+        if (filters) {
+          const c = btn('Clear search and filters', 'tb-btn tb-btn--small');
+          c.addEventListener('click', () => { uu.q = ''; uu.chips = []; saveUi(); renderList(); });
+          empty.appendChild(c);
+        }
+        rowsEl.appendChild(empty);
+      }
+    };
+    drawPool();
   }
 
-  function poolRow(s, u, set) {
+  /** The shared cells of a list row: sprite, name, types, abilities, hidden ability, base stats, BST, use, points. */
+  function rowCells(r, grid, { flags = [] } = {}) {
+    const spr = ctx.sprite(r.mega ? r.entry.megaNames[0] : r.s?.name || r.species[0], { size: 'sm' });
+    spr.classList.add('pl-c-sprite');
+    const name = el('span', 'pl-c-name');
+    const nm = el('span', 'pl-name');
+    const dash = !r.entry && r.s?.base ? r.label.indexOf('-') : -1;
+    if (dash > 0) nm.append(r.label.slice(0, dash), el('small', null, r.label.slice(dash)));
+    else nm.textContent = r.label;
+    name.appendChild(nm);
+    if (r.megas.length) name.appendChild(el('span', 'tb-badge', `Mega ${r.megas.map((m) => m.replace(`${r.label}-Mega`, '').replace(/^-/, '') || '').filter(Boolean).join(' / ') || ''}`.trim()));
+    if (flags.length) { const fl = el('span', 'pl-flags'); fl.append(...flags); name.appendChild(fl); }
+    const types = el('span', 'pl-c-types');
+    for (const t of r.types) types.appendChild(typePill(t));
+    const ab = el('span', 'pl-c-ab', r.shown.join(' / '));
+    const hid = el('span', 'pl-c-hid', r.hidden);
+    if (r.hidden) hid.title = 'Hidden ability';
+    grid.append(spr, name, types, ab, hid);
+    r.bs.forEach((v, i) => {
+      const c = el('span', `pl-c-st${v >= 120 ? ' pl-hi' : v < 60 ? ' pl-lo' : ''}`);
+      c.append(el('small', null, STAT_LABELS[i]), String(v));
+      grid.appendChild(c);
+    });
+    const b = el('span', 'pl-c-bst');
+    b.append(el('small', null, 'BST'), String(r.bst));
+    const use = el('span', 'pl-c-use', r.use == null ? '' : r.use > 0 ? pctP(r.use) : '—');
+    if (r.use != null) use.title = r.use > 0 ? `On ${pctP(r.use)} of tournament teams` : 'On no tournament team yet';
+    grid.append(b, use);
+    if (r.points != null) {
+      const p = el('span', 'pl-c-pts', String(r.points));
+      p.title = `${r.points} draft points`;
+      grid.appendChild(p);
+    }
+  }
+
+  function poolRow(r, set) {
     const f = fmt();
-    const row = el('div', 'tb-prow');
+    const s = r.s;
+    const row = el('div', 'pl-row');
     row.setAttribute('role', 'listitem');
-    const pick = btn('', 'tb-prow__pick');
+    const pick = btn('', 'pl-grid pl-pick');
     pick.dataset.pick = s.name;
     pick.setAttribute('aria-label', set ? `Put ${s.name} in slot ${sel + 1}` : `Add ${s.name}`);
-    const img = ctx.sprite(s.name, { size: 'sm' });
-    const name = el('span', 'tb-prow__name', s.name);
-    const types = el('span', 'tb-types');
-    for (const t of s.types) types.appendChild(typePill(t));
-    const ab = el('span', 'tb-prow__ab', legalAbilities(s, f).join(' / '));
-    const st = el('span', 'tb-prow__stats');
-    s.bs.forEach((v, i) => st.appendChild(el('span', 'tb-stat', `${STAT_LABELS[i]} ${v}`)));
-    st.appendChild(el('span', 'tb-stat tb-stat--bst', `BST ${bstOf(s)}`));
-    const us = el('span', 'tb-prow__use', u ? pct(u.pct) : '');
-    if (u) us.title = `${u.n} of ${usageNow.n} Reg ${f.reg} tournament teams`;
-    const megas = (s.megas || []).map((m) => m.name.replace(`${s.name}-`, ''));
-    if (megas.length) name.appendChild(el('span', 'tb-badge', megas.join(' / ')));
-    pick.append(img, name, types, ab, st, us);
+    rowCells(r, pick);
     pick.addEventListener('click', () => {
       if (set) {
-        const keep = set.species === s.name;
-        if (!keep) Object.assign(set, newSet(s));
+        if (set.species !== s.name) Object.assign(set, newSet(s));
         focus = 'item';
       } else {
         if (doc.kind === 'team' && doc.sets.length >= TEAM_MAX) { toast('A team has at most 6 Pokémon. Make a box for a bigger pool.'); return; }
@@ -716,21 +813,37 @@ export function mountTeambuilder(root, ctx) {
         focus = 'item';
       }
       listQuery = '';
-      touch(); renderRoster(); renderEditor(); renderList();
-      scrollToEditor();
+      if (U().q && toID(U().q) && toID(s.name).includes(toID(U().q))) { U().q = ''; csFor().set({ q: '' }); } // a name search is done once picked
+      if (!kbdNext && !phone()) kbdNext = 'item';
+      touch();
+      if (curTab() === 'list') setTab('team'); else { renderRoster(); renderEditor(); renderList(); scrollTo(editor); }
     });
-    const add = btn('+', 'tb-btn tb-btn--icon tb-prow__add', `Add ${s.name} as a new slot`);
+    const acts = el('span', 'pl-acts');
+    const add = btn('+', 'tb-btn tb-btn--icon', `Add ${s.name} as a new slot`);
     add.setAttribute('aria-label', `Add ${s.name} as a new slot`);
     add.addEventListener('click', () => {
       if (doc.kind === 'team' && doc.sets.length >= TEAM_MAX) { toast('A team has at most 6 Pokémon. Make a box for a bigger pool.'); return; }
       doc.sets.push(newSet(s));
-      touch(); renderRoster();
-      toast(`Added ${s.name}.`);
+      touch(); renderRoster(); renderTabs(curTab());
+      toast(`Added ${s.name} to ${doc.name}.`);
     });
     const info = btn('i', 'tb-btn tb-btn--icon', `Open ${s.name} in the deep dive`);
     info.setAttribute('aria-label', `Details for ${s.name}`);
     info.addEventListener('click', () => ctx.openDetails(s.name, f.reg));
-    row.append(pick, add, info);
+    acts.append(add, info);
+    row.append(pick, acts);
+    return row;
+  }
+
+  function draftRow(r) {
+    const e = r.entry;
+    const row = el('div', `pl-row ${draft.rowClass(e)}`);
+    row.setAttribute('role', 'listitem');
+    const grid = el('div', 'pl-grid');
+    rowCells(r, grid, { flags: draft.flagsFor(e, r.reason) });
+    const acts = el('span', 'pl-acts pl-acts--draft');
+    acts.appendChild(draft.actionsFor(e));
+    row.append(grid, acts);
     return row;
   }
 
@@ -843,7 +956,7 @@ export function mountTeambuilder(root, ctx) {
     sel = d.sets.length ? 0 : -1;
     focus = 'species';
     listQuery = '';
-    saveLib(lib);
+    saveUi();
     renderAll();
   }
   formatSel.addEventListener('change', () => {
@@ -852,21 +965,44 @@ export function mountTeambuilder(root, ctx) {
     renderAll();
   });
   docSel.addEventListener('change', () => { const d = lib.docs.find((x) => x.id === docSel.value); if (d) switchTo(d); });
-  nameIn.addEventListener('change', () => { doc.name = nameIn.value.trim() || doc.name; touch(); renderBar(); });
-  bNewTeam.addEventListener('click', () => { const d = newDoc('team', doc.format); lib.docs.push(d); switchTo(d); });
-  bNewBox.addEventListener('click', () => { const d = newDoc('box', doc.format); lib.docs.push(d); switchTo(d); });
-  bDup.addEventListener('click', () => {
-    const d = newDoc(doc.kind, doc.format, JSON.parse(JSON.stringify(doc.sets)), `${doc.name} (copy)`);
-    lib.docs.push(d); switchTo(d); toast('Duplicated.');
+  nameIn.addEventListener('change', () => { doc.name = nameIn.value.trim().slice(0, 60) || doc.name; touch(); renderBar(); renderTabs(curTab()); });
+  bDoc.addEventListener('click', () => openMenu(bDoc, [
+    { label: 'New team', sub: 'Up to 6 Pokémon', onClick: () => { const d = newDoc('team', doc.format); lib.docs.push(d); switchTo(d); } },
+    { label: 'New box', sub: 'Any number: a shortlist or a pool', onClick: () => { const d = newDoc('box', doc.format); lib.docs.push(d); switchTo(d); } },
+    { label: `Duplicate ${doc.name}`, onClick: () => { const d = newDoc(doc.kind, doc.format, JSON.parse(JSON.stringify(doc.sets)), `${doc.name} (copy)`); lib.docs.push(d); switchTo(d); toast('Duplicated.'); } },
+    { divider: true },
+    { label: 'Import from Showdown text', onClick: openImport },
+    { label: 'Export as Showdown text', onClick: openExport },
+    { divider: true },
+    { label: `Delete ${doc.name}`, danger: true, onClick: deleteDoc },
+  ], { label: 'Teams and boxes' }));
+  bDraft.addEventListener('click', () => {
+    if (!draft) return;
+    if (draftOn()) {
+      draft.disable();
+      toast('Draft board turned off. It stays saved: press Draft board to open it again.');
+      return;
+    }
+    lib.ui.ptab = phone() ? 'list' : 'picks';
+    saveUi();
+    draft.enable({ setup: true });
   });
-  bDel.addEventListener('click', () => {
+  async function deleteDoc() {
     const gone = doc;
+    const n = gone.sets.filter((x) => x.species).length;
+    const ok = await confirmDialog({
+      title: `Delete ${gone.name}?`,
+      body: n ? `It has ${plural(n, 'Pokémon', 'Pokémon')}. You can undo this right after.` : 'It is empty.',
+      ok: `Delete ${gone.kind === 'box' ? 'box' : 'team'}`,
+    });
+    if (!ok) return;
     const at = lib.docs.indexOf(gone);
+    if (at < 0) return;
     lib.docs.splice(at, 1);
     if (!lib.docs.length) lib.docs.push(newDoc('team', gone.format));
     switchTo(lib.docs[0]);
-    toast(`Deleted ${gone.name}.`, { action: { label: 'Undo', onClick: () => { lib.docs.splice(at, 0, gone); switchTo(gone); } } });
-  });
+    toast(`Deleted ${gone.name}.`, { duration: 8000, action: { label: 'Undo', onClick: () => { lib.docs.splice(at, 0, gone); switchTo(gone); } } });
+  }
 
   function openDialog(title, build) {
     dlg.innerHTML = '';
@@ -879,10 +1015,10 @@ export function mountTeambuilder(root, ctx) {
     head.append(h, close);
     dlg.appendChild(head);
     build(dlg);
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
   }
 
-  bExport.addEventListener('click', () => {
+  function openExport() {
     const f = fmt();
     openDialog(`Export ${doc.name}`, (d) => {
       const ta = el('textarea', 'tb-textarea');
@@ -903,9 +1039,9 @@ export function mountTeambuilder(root, ctx) {
       d.append(el('p', 'tb-muted', 'Showdown team format: Stat Points go on the EVs line, as Showdown\'s Champions formats store them.'), ta, row);
       ta.focus(); ta.select();
     });
-  });
+  }
 
-  bImport.addEventListener('click', () => {
+  function openImport() {
     openDialog('Import from Showdown text', (d) => {
       const ta = el('textarea', 'tb-textarea');
       ta.placeholder = 'Paste a team, a box, or a whole Showdown backup (=== [format] name === headers)…';
@@ -958,7 +1094,7 @@ export function mountTeambuilder(root, ctx) {
           out.appendChild(ul);
         }
         if (last) {
-          saveLib(lib);
+          saveUi();
           switchTo(last);
           if (!warnings.length) dlg.close();
           toast(`Imported ${added} Pokémon.`);
@@ -972,18 +1108,13 @@ export function mountTeambuilder(root, ctx) {
       d.append(ta, row, out);
       ta.focus();
     });
-  });
+  }
 
   return {
-    // Re-read the saved library: the Draft tab may have added a box since this tab was last open.
+    // Back on the tab: an old #tool=draft link turns the draft board on.
     show() {
       if (!ix) return;
-      lib = loadLib();
-      lib.docs = lib.docs.filter((d) => ix.formatById.has(d.format));
-      if (!lib.docs.length) lib.docs.push(newDoc('team', ix.tb.formats[0].id));
-      doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
-      lib.current = doc.id;
-      sel = doc.sets.length ? 0 : -1;
+      if (ctx.consumeDraftLink?.() && draft && !draftOn()) { lib.ui.ptab = phone() ? 'list' : 'picks'; draft.enable({ setup: true }); return; }
       renderAll();
     },
   };

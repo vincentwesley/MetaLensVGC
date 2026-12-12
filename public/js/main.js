@@ -172,6 +172,7 @@ async function boot() {
     loadLearnsets: (family) => data.loadLearnsetsFile(family || 'vgc'), // lazy: only when a Pokédex move filter first needs it
     loadTeambuilder: () => data.loadTeambuilder(), // Teambuilder tool: legal data per format
     loadDraftLeague: () => data.loadDraftLeague(), // Draft tool: league preset
+    loadLeagueTemplates: () => data.loadLeagueTemplates(), // Teambuilder draft mode: league codes (SMUDLS3)
     loadTeams: (reg) => ensureReg(reg), // decoded tournament teams of a regulation (Teambuilder usage)
     generated: manifest.generated?.slice(0, 10),
     // Deep dive from a tool: the drawer reads the dashboard's view, so it first moves to that regulation (VGC, tournaments).
@@ -508,7 +509,11 @@ async function boot() {
 
   // Header tools (state.tool): mounted on first use, the dashboard stays mounted underneath (hidden by CSS).
   const tools = new Map();
+  // v1.19: the Draft board is a mode of the Teambuilder. Old #tool=draft links open the Teambuilder with it on.
+  let draftLink = false;
+  ctx.consumeDraftLink = () => { const v = draftLink; draftLink = false; return v; };
   async function syncTool(s) {
+    if (s.tool === 'draft') { draftLink = true; store.set({ tool: 'teambuilder' }); return; }
     const id = s.tool;
     for (const [tid, t] of tools) t.section.hidden = tid !== id;
     if (!id) return;
