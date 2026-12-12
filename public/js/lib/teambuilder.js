@@ -137,6 +137,26 @@ export function setStats(species, set) {
   return { stats: calcStats(bs, set.sp, set.nature, RULES.sp), mega };
 }
 
+/** Showdown's shortcut: "32+" / "10-" in a Stat Points box. Returns { sp, mark } where mark is '+', '-' or ''. */
+export function parseSpInput(raw) {
+  const m = String(raw ?? '').trim().match(/^(\d*)\s*([+\-−]?)$/);
+  if (!m) return { sp: Number.NaN, mark: '' };
+  return { sp: m[1] === '' ? Number.NaN : Number(m[1]), mark: m[2] === '−' ? '-' : m[2] };
+}
+
+/** The nature after marking stat `statIdx` (1-5; HP has no nature) as '+' or '-'. Marking the stat that already
+ * has the other mark gives a neutral nature. When the other side was neutral it falls on the unused attacking stat
+ * (SpA, or Atk when SpA is the one marked), as Showdown does. */
+export function markNature(nature, statIdx, mark) {
+  if (!(statIdx >= 1 && statIdx <= 5) || (mark !== '+' && mark !== '-')) return nature;
+  const cur = NATURES[nature] || { plus: null, minus: null };
+  let plus = cur.plus, minus = cur.minus;
+  if (mark === '+') { plus = statIdx; if (minus === statIdx) minus = null; else if (minus == null) minus = statIdx === 3 ? 1 : 3; }
+  else { minus = statIdx; if (plus === statIdx) plus = null; else if (plus == null) plus = statIdx === 3 ? 1 : 3; }
+  if (plus == null || minus == null || plus === minus) return NATURES[nature] && NATURES[nature].plus == null ? nature : 'Hardy';
+  return Object.keys(NATURES).find((n) => NATURES[n].plus === plus && NATURES[n].minus === minus) || nature;
+}
+
 /** Problems with one set in a format, in Showdown's words where it has them. Empty array = legal. */
 export function checkSet(ix, set, f) {
   const out = [];

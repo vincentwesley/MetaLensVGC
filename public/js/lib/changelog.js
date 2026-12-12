@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.0', date: '2026-12-12', title: 'Stat bars and quick natures in the Teambuilder',
+    notes: [
+      { tag: 'NEW', text: 'Each stat in the Stat Points box has a coloured bar, like Pok\u00e9mon Showdown\'s: longer and greener for a higher Lv 50 stat, so a spread reads at a glance.' },
+      { tag: 'NEW', text: 'Type + or \u2212 after a Stat Points number, like 32+ on Speed, to set the nature from that stat, as on Showdown. The Nature list still works too.' },
+    ],
+  },
+  {
     version: '1.22.1', date: '2026-12-12', title: 'Old draft boards keep the code private',
     notes: [
       { tag: 'FIX', text: 'A draft board saved by an earlier version no longer shows the league code in its header: it reads "League draft" and stays unlocked. Typing the code again keeps every pick.' },
