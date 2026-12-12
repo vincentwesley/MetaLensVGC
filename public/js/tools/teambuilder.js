@@ -664,6 +664,7 @@ export function mountTeambuilder(root, ctx) {
     rowsNow = dm
       ? entryRows(ix, draft.entries, (e) => draft.usePct(e) ?? null)
       : speciesRows(ix, f, pool, (n) => (usageNow ? (usageNow.bySpecies.get(n)?.pct || 0) * 100 : null));
+    const hasUsage = dm ? rowsNow.some((r) => r.use != null) : Boolean(usageNow); // still drives the Usage sort's sections
     // Vin (2026-12-12): no usage % in the list. The Usage sort stays (most used first, from the same sheets).
     listHead(dm ? 'League list · Reg M-D' : `Pokémon in ${f.label}`, false);
     const body = el('div', 'card__body pl');
