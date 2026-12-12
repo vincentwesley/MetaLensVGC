@@ -1004,3 +1004,9 @@ html:not([data-family="showdown"]) :is([data-section="samples"], a[data-jump="sa
 
 /* Archetypes: "All matches | Primary only" toggle in the split card's head (v1.8.0). */
 .arch-mode { flex: 0 0 auto; }
+
+/* phone: toasts sit at the bottom left, clear of the list's Pick buttons on the right */
+@media (max-width: 599px) {
+  .toast-region { left: var(--space-3); right: auto; bottom: var(--space-3); max-width: calc(100vw - 150px); }
+  .toast { max-width: none; }
+}

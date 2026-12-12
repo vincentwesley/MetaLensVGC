@@ -1,6 +1,19 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.19.0', date: '2026-12-12', title: 'One Teambuilder, with a draft board',
+    notes: [
+      { tag: 'NEW', text: 'Teambuilder and Draft are one tool. The Pok\u00e9mon list works like Pok\u00e9mon Showdown\'s: one row per Pok\u00e9mon with sprite, types, abilities (hidden ability in its own column), base stats and BST, sortable by any column header, grouped by usage tier.' },
+      { tag: 'NEW', text: 'Search bar with filter suggestions: type part of a type, move, ability or Pok\u00e9mon and pick a suggestion to add it as a filter tag. Backspace in the empty search removes the last tag (the VGC Pok\u00e9dex search does the same now).' },
+      { tag: 'NEW', text: 'Draft board mode: turn it on from the Teambuilder, or enter a league code. Code SMUDLS3 loads the league list (95 points, 10 picks, Reg M-D) with all 14 players. Adds a Points column, sort by Points, Usage or A to Z, and My picks, Board, Plans and Wishlist tabs.' },
+      { tag: 'NEW', text: 'Pick \u25be on any row opens the list of players (you first). Players who can\'t afford it or are blocked by the one-per-species rule are shown with the reason. A picked row shows who picked it; tap the name to change the picker or unpick.' },
+      { tag: 'IMPROVED', text: 'Asks first before removing a player (naming how many picks go back), clearing the board, replacing it with a league code or a backup, unpicking, and deleting a team or plan. Undo still works after each one.' },
+      { tag: 'IMPROVED', text: 'Nothing is lost on refresh or when the tab closes: teams, the board, the open tab, filters, sort and the slot you were editing save as you go and once more when the page is hidden. Old Draft links (#tool=draft) open the Teambuilder with the board on.' },
+      { tag: 'IMPROVED', text: 'Set editor: Enter moves from species to item, ability, each move and nature. On phones nothing sticks to the top of the screen or floats over the list.' },
+      { tag: 'FIX', text: 'The Players dialog no longer stays stuck on screen after adding a player.' },
+    ],
+  },
+  {
     version: '1.18.1', date: '2026-12-12', title: 'Draft polish',
     notes: [
       { tag: 'FIX', text: 'Counts read correctly in the singular: "1 plan", "1 pick away", "1 unknown item was left out" (restore, share link, Board, roster text, Teambuilder fill).' },

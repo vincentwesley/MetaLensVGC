@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "code": "SMUDLS3",
+      "name": "SMUDLS3",
+      "format": "M-D",
+      "budget": 95,
+      "roster": 10,
+      "players": ["Karyl", "Woody", "Nanda", "Jasper", "Joshua", "Chester", "Xin Liang", "Reuben", "Jeron", "Wai Chun", "Darren", "Russell", "Vincent", "Jordan"]
+    }
+  ]
+}

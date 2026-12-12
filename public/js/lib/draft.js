@@ -222,7 +222,7 @@ export function gapCheck(ix, entries, f) {
 }
 
 const moveCache = new WeakMap(); // entry -> {f, set}: the pool, synergy and coverage ask for the same sets every render
-function movesOfEntry(ix, e, f) {
+export function movesOfEntry(ix, e, f) {
   const hit = moveCache.get(e);
   if (hit && hit.f === f && hit.ix === ix) return hit.set;
   const out = new Set();
@@ -633,4 +633,69 @@ export function teamCardData(name, list, budget) {
   const rows = [...list].sort((a, b) => b.points - a.points || a.label.localeCompare(b.label))
     .map((e) => ({ label: e.label, types: [...e.types], points: e.points, stone: e.mega ? e.stone : null }));
   return { name: String(name || 'My team').slice(0, 40), rows, spent: rows.reduce((a, r) => a + r.points, 0), budget, count: rows.length };
+}
+
+// ---------- league codes and saved state (v1.19.0) ----------
+/** A league template by its code (case and spaces ignored), or null. */
+export function findTemplate(file, code) {
+  const c = String(code ?? '').replace(/\s+/g, '').toUpperCase();
+  if (!c) return null;
+  return (Array.isArray(file?.templates) ? file.templates : []).find((t) => String(t.code).toUpperCase() === c) || null;
+}
+
+/** A fresh board from a template: every player, no picks; `me` stays empty until the user says who they are. */
+export function boardFromTemplate(tpl, makeId) {
+  const players = tpl.players.slice(0, 24).map((name, i) => ({ id: makeId(i), name: String(name).slice(0, 40) }));
+  return { players, me: '', picks: [], roster: tpl.roster, budget: tpl.budget };
+}
+
+/** Remove a player: their picks go back to the pool. Returns the new board and how many picks were released. */
+export function removePlayer(board, pid) {
+  const released = board.picks.filter((x) => x.p === pid).length;
+  const players = board.players.filter((p) => p.id !== pid);
+  return {
+    board: { ...board, players, picks: board.picks.filter((x) => x.p !== pid), me: board.me === pid ? '' : board.me },
+    released,
+  };
+}
+
+export const HISTORY_MAX = 200;
+export const draftDefaults = (preset, makeId) => ({
+  v: 1,
+  enabled: false,
+  league: null, // {code, name} of the template the board came from
+  board: { players: [{ id: 'p1', name: 'Me' }], me: 'p1', picks: [], roster: preset.roster, budget: preset.budget },
+  history: [], plans: [{ id: makeId(), name: 'Plan A', ids: [] }], activePlan: null,
+  howto: true, wishlist: [], notes: {}, order: { snake: true, offset: 0 },
+  ui: { tab: 'picks', sort: 'pts', dir: 1, q: '', chips: [], show: 'all' },
+});
+
+/**
+ * A saved draft state (any earlier v1 save) brought up to date: missing fields get defaults, unknown entries are
+ * dropped, and a board saved before draft mode existed (v1.18) opens with draft mode on when it has picks or players.
+ */
+export function migrateDraft(raw, preset, byId, makeId) {
+  const d = draftDefaults(preset, makeId);
+  if (!raw || raw.v !== 1 || !Array.isArray(raw.board?.players) || !raw.board.players.length) return d;
+  const st = { ...d, ...raw };
+  st.board = { ...d.board, ...raw.board };
+  st.board.picks = (Array.isArray(st.board.picks) ? st.board.picks : []).filter((p) => byId.has(p.e));
+  if (st.board.me && !st.board.players.some((p) => p.id === st.board.me)) st.board.me = '';
+  if (typeof raw.enabled !== 'boolean') st.enabled = st.board.picks.length > 0 || st.board.players.length > 1;
+  st.plans = (Array.isArray(st.plans) ? st.plans : []).map((p) => ({ ...p, ids: (p.ids || []).filter((id) => byId.has(id)) }));
+  if (!st.plans.length) st.plans = d.plans;
+  if (!st.plans.some((p) => p.id === st.activePlan)) st.activePlan = st.plans[0].id;
+  st.wishlist = (Array.isArray(st.wishlist) ? st.wishlist : []).filter((id) => byId.has(id));
+  st.notes = st.notes && typeof st.notes === 'object' && !Array.isArray(st.notes) ? { ...st.notes } : {};
+  for (const id of Object.keys(st.notes)) if (!byId.has(id)) delete st.notes[id];
+  st.order = { snake: st.order?.snake !== false, offset: Number(st.order?.offset) || 0 };
+  st.history = (Array.isArray(st.history) ? st.history : []).slice(-HISTORY_MAX);
+  const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
+  st.ui = { ...d.ui, ...ui, chips: Array.isArray(ui.chips) ? ui.chips.filter((c) => c && typeof c.kind === 'string') : [] };
+  if (!raw.ui) { // v1.18 fields
+    if (raw.hideTaken) st.ui.show = 'avail';
+    if (raw.sort === 'usage') st.ui.sort = 'use'; else if (raw.sort === 'az') st.ui.sort = 'name';
+  }
+  delete st.hideTaken; delete st.sort;
+  return st;
 }

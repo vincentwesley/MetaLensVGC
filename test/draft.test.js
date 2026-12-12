@@ -7,6 +7,7 @@ import {
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
   fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
+  findTemplate, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
 
@@ -380,4 +381,73 @@ test('next-pick limit counts the cheapest entries still open, not 1 point a slot
   const above = R.entries.find((e) => e.points === x.maxNext + 1);
   assert.equal(statusOf(b, at, 'a', E).state, 'open');
   assert.equal(statusOf(b, above, 'a', E).state, 'over');
+});
+
+const tpl = JSON.parse(readFileSync(new URL('../public/data/league-templates.json', import.meta.url)));
+const SMUDLS3 = ['Karyl', 'Woody', 'Nanda', 'Jasper', 'Joshua', 'Chester', 'Xin Liang', 'Reuben', 'Jeron', 'Wai Chun', 'Darren', 'Russell', 'Vincent', 'Jordan'];
+
+test('league code SMUDLS3: case and spaces ignored, SMUDL and unknown codes are not valid', () => {
+  for (const c of ['SMUDLS3', 'smudls3', ' SmUdLs3 ', 'SMUD LS3']) assert.equal(findTemplate(tpl, c)?.code, 'SMUDLS3', c);
+  for (const c of ['SMUDL', 'smudl', 'SMUDLS', 'SMUDLS33', '', null, undefined]) assert.equal(findTemplate(tpl, c), null, String(c));
+  assert.equal(findTemplate(null, 'SMUDLS3'), null);
+  const t = findTemplate(tpl, 'smudls3');
+  assert.equal(t.format, 'M-D');
+  assert.equal(t.budget, lg.budget);
+  assert.equal(t.roster, lg.roster);
+});
+
+test('boardFromTemplate: the 14 SMUDLS3 players in roster order, no picks, nobody chosen as me', () => {
+  const b = boardFromTemplate(findTemplate(tpl, 'SMUDLS3'), (i) => `p${i + 1}`);
+  assert.deepEqual(b.players.map((p) => p.name), SMUDLS3);
+  assert.equal(new Set(b.players.map((p) => p.id)).size, 14);
+  assert.deepEqual(b.picks, []);
+  assert.equal(b.me, '');
+  assert.equal(b.budget, 95);
+  assert.equal(b.roster, 10);
+});
+
+test('removePlayer: their picks go back to the pool, me is cleared when it was them', () => {
+  const board = { players: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], me: 'b', roster: 10, budget: 95,
+    picks: [{ e: 'incineroar', p: 'a' }, { e: 'rillaboom', p: 'b' }, { e: 'kingambit', p: 'b' }] };
+  const { board: nb, released } = removePlayer(board, 'b');
+  assert.equal(released, 2);
+  assert.deepEqual(nb.players.map((p) => p.id), ['a']);
+  assert.deepEqual(nb.picks, [{ e: 'incineroar', p: 'a' }]);
+  assert.equal(nb.me, '');
+  assert.equal(board.picks.length, 3); // the old board is untouched (undo keeps it)
+  assert.equal(removePlayer(board, 'a').board.me, 'b');
+});
+
+test('migrateDraft: v1.18 saves keep every pick, plan, wish and note; draft mode turns on; junk is dropped', () => {
+  const ids = (() => { let n = 0; return () => `id${++n}`; })();
+  const fresh = migrateDraft(null, lg, E, ids);
+  assert.equal(fresh.enabled, false);
+  assert.equal(fresh.ui.sort, 'pts');
+  const old = {
+    v: 1, board: { players: [{ id: 'p1', name: 'Me' }, { id: 'p2', name: 'Sam' }], me: 'p1', roster: 10, budget: 95,
+      picks: [{ e: 'incineroar', p: 'p1' }, { e: 'nope', p: 'p2' }] },
+    history: Array.from({ length: HISTORY_MAX + 20 }, (_, i) => ({ op: 'take', i })),
+    plans: [{ id: 'x', name: 'Plan A', ids: ['rillaboom', 'gone'] }], activePlan: 'x',
+    wishlist: ['kingambit', 'gone'], notes: { kingambit: { text: 'hi', tags: ['a'] }, gone: { text: 'x' } },
+    order: { snake: false, offset: 2 }, hideTaken: true, sort: 'az',
+  };
+  const m = migrateDraft(old, lg, E, ids);
+  assert.equal(m.enabled, true);
+  assert.deepEqual(m.board.picks, [{ e: 'incineroar', p: 'p1' }]);
+  assert.deepEqual(m.plans[0].ids, ['rillaboom']);
+  assert.equal(m.activePlan, 'x');
+  assert.deepEqual(m.wishlist, ['kingambit']);
+  assert.deepEqual(Object.keys(m.notes), ['kingambit']);
+  assert.deepEqual(m.order, { snake: false, offset: 2 });
+  assert.equal(m.history.length, HISTORY_MAX);
+  assert.equal(m.ui.show, 'avail');
+  assert.equal(m.ui.sort, 'name');
+  assert.equal('hideTaken' in m, false);
+  // a v1.19 save keeps its own enabled flag and UI
+  const again = migrateDraft({ ...m, enabled: false, ui: { ...m.ui, chips: [{ kind: 'type', value: 'Fire' }, 'junk'] } }, lg, E, ids);
+  assert.equal(again.enabled, false);
+  assert.deepEqual(again.ui.chips, [{ kind: 'type', value: 'Fire' }]);
+  // a one-player board with no picks (never used) stays off
+  assert.equal(migrateDraft({ v: 1, board: { players: [{ id: 'p1', name: 'Me' }], picks: [] } }, lg, E, ids).enabled, false);
+  assert.deepEqual(Object.keys(draftDefaults(lg, ids)).sort(), Object.keys(m).sort());
 });

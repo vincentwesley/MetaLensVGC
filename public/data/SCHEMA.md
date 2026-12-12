@@ -270,6 +270,12 @@ League preset for the Draft tab: `{ name, source, format: "M-D", budget: 95, ros
 Labels are the league sheet's spellings ("Mega Charizard Y", "Tauros-Aqua"); `lib/draft.js#resolveEntries` maps them to
 Showdown names and reports anything it can't match. Points are whole numbers 1-20. Edit by hand when the league changes.
 
+## league-templates.json (v1.19.0)
+League codes for draft mode: `{ version: 1, templates: [{ code, name, format, budget, roster, players: [name, ...] }] }`.
+`code` is matched case-insensitively (`lib/draft.js#findTemplate`); `players` are in draft-order roster order and become the
+board's players (`boardFromTemplate`); the entries and points still come from draft-league.json. Edit by hand. The names
+are public (this file ships with the site).
+
 ## teambuilder.json (v1.14.0, Teambuilder legal pools)
 Built by `node scripts/build-teambuilder.js <pokemon-showdown checkout> <commit> <date>` from Pokémon Showdown's data files
 (MIT), parsed as TypeScript literals by `scripts/lib/ts-data.js` (functions dropped, no Showdown code runs). Not built by

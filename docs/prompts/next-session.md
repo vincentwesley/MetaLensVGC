@@ -1,9 +1,47 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: v1.18.0 (Draft day) merged and smoke-tested live (phone + desktop, all pass). v1.18.1 Draft polish: singular count wording ("1 plan"), one delayed retry for a sprite that fails to load (all 365 league entries map to real sprites).
-- Next step: only fixes Vin's league finds after the draft (feature list done).
-- Waiting on Vin: nothing (Vin approved merging v1.18.1).
+- This session: v1.19.0 checked on the preview (phone 500px, desktop 1280px), tidy pass (slim bar in draft mode, one-line tip, grouped Sort / Show, quiet blocked note, toasts clear of Pick, Unpick first in its menu, desktop rows fit beside Pick), docs, after screenshots; PR #26 marked ready.
+- Next step: Vin reviews the preview and merges PR #26 before the draft on Sun 13 Dec.
+- Waiting on Vin: merge PR #26. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
+
+## Handover: v1.19.0 Teambuilder + Draft merge (2026-12-12, in review)
+Branch `claude/project-thread-cg3wfg`, draft PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (the production branch; no `main`). Preview: https://claude-project-thread-cg3wfg.metalensvgc.pages.dev (Cloudflare builds each push to the branch). Do NOT merge: Vin reviews first. The draft league is Sun 13 Dec.
+
+### Done (committed, unit tests pass: `node --test test/draft.test.js test/pokelist.test.js test/persist.test.js test/filter-suggest.test.js test/changelog.test.js test/teambuilder.test.js`)
+- One tool: the Draft header button is gone (`ui/modeswitch.js`), `tools/draft.js` deleted, draft mode is a layer in `tools/teambuilder.js` built by `tools/tb-draft.js` (`createDraft(ctx, host)`). `#tool=draft` links land in the Teambuilder with draft mode on (`main.js` `ctx.consumeDraftLink`). Saved `metalens.draft.v1` boards migrate via `lib/draft.js#migrateDraft` (tested).
+- Showdown-style list `lib/pokelist.js` (rows, filters, sort, usage / point sections, suggestion groups) + `ui/chipsearch.js` (search bar, suggestions become filter tags, Backspace removes the last). Sortable headers: name, types, abilities, each stat, BST, use, pts. Hidden ability column. Draft sorts: Points / Usage / A–Z; Show: All / Not taken / Open to me.
+- League code SMUDLS3 (case-insensitive, SMUDL invalid): `public/data/league-templates.json`, `findTemplate`, `boardFromTemplate` (14 players in roster order), unknown-code error, confirm before replacing a board with picks, then "Who are you?".
+- Pick ▾ per row (`ui/menu.js`): players with you first, blocked / can't afford disabled with the reason; picked rows show "Name ▾" (change picker / unpick with confirm). Undo covers take / release / move / board changes.
+- Confirms (`ui/confirm.js`, Cancel focused): remove player (names pick count), clear board, league code / backup / shared board replace, unpick, delete plan, delete team (undo toast).
+- Persistence: `lib/persist.js` (safe read/write, versioned defaults, debounced saver) + `ui/page-leave.js` flush on pagehide / hidden. UI state saved too (tab, filters, sort, selected slot, focus field).
+- Set editor: Enter moves species → item → ability → moves → nature.
+- Stuck Players card fixed: all dialogs and menus are appended once to `document.body`.
+- CSS: new `css/tb-list.css` (phone first, nothing sticky; container query `pl` switches rows to aligned columns at 720px). Dead rules removed from `teambuilder.css` / `draft.css`.
+- Pokédex: Backspace in the empty search removes the last tag (`sections/pokedex.js`).
+- v1.19.0 in package.json + changelog.js.
+
+### Left to do
+1. Done 2026-12-12: preview check, cleanliness pass, after screenshots in `docs/ux/2026-12-12/`, docs (CLAUDE.md, SCHEMA.md, TESTING.md), PR marked ready. Friction list status is below.
+2. Vin merges PR #26 (no merge without his yes).
+3. Decided 2026-12-12: Vin keeps the 14 first names in league-templates.json (public) as they are.
+4. Not checked in a browser yet: Tauros limit, remove-player confirm, keyboard editor flow, backup round trip, a real phone.
+
+### Vin's asks today (all in this one PR)
+- Progress must never be lost on close or refresh (save every change, survive storage errors, versioned, flush on hide, UI state too); report what survives.
+- More intuitive, less awkward; phone first; friction list + before/after screenshots; no features removed, no data changes.
+- Teambuilder at least as convenient as Pokémon Showdown's and easier to read: chip filters, sortable columns, one compact row per Pokémon (sprite, name, type badges, abilities, hidden ability column, labelled stats, BST greyed), section headers, search-as-you-type editor with Enter to the next field, legal-only lists with usage %.
+- Search bar like Showdown's / our VGC Pokédex: suggestions for ability, move, type, Pokémon become tags.
+- League templates: code SMUDLS3 (not SMUDL) loads the league with the 14 players from the Rosters tab: Karyl, Woody, Nanda, Jasper, Joshua, Chester, Xin Liang, Reuben, Jeron, Wai Chun, Darren, Russell, Vincent, Jordan.
+- "Are you sure?" on Remove player (and other destructive actions), undo still works.
+- Players card was stuck hovering: fixed. Merge Teambuilder and Draft: sort by draft points, usage or A–Z; the code unlocks draft mode in the Teambuilder.
+- Pick button opens a dropdown of names (me first) to choose who is picking.
+- Easy to use, intuitive and clean.
+
+### Friction list (before; status after the 2026-12-12 pass)
+Fixed: 1 (one-line tip with Got it), 2 (Undo + Board ⋯ only; Clear board inside Board ⋯ with a confirm), 3 (10 picks from the league code, no toggle), 4 (nothing sticky; strip ~160px), 5 (Pick ▾ + ⋯ per row), 6 (bar shows Teams ▾ + Draft board only in draft mode), 7 (aligned sortable columns from 720px, search tags), 8 (phone says "Tap a slot above"), 9 (Pick ▾ says what it does), 10, 11, 12, 13.
+1. 10-item how-to wall. 2. Six equal toolbar buttons with Clear board beside them. 3. Prominent 10/9 picks toggle. 4. Sticky budget bar ~240px on phone. 5. Pool rows with 7 controls and cryptic ☆✎⇄ + "Other…" select. 6. Teambuilder bar with 6 buttons. 7. Unaligned stats, no sortable headers, big filter panel. 8. "Choose a Pokémon on the left" on phone. 9. Unclear + / tap meaning. 10. Stuck Players dialog. 11. Remove player no confirm, disabled with picks. 12. Teambuilder Delete no confirm. 13. Two tabs for one job.
+
 
 Continue work on **MetaLens VGC** (repo `vincentwesley/MetaLensVGC`, live at https://metalensvgc.pages.dev).
 Handover updated 2026-10-12 after v1.3.1 (smoke-test fixes). Everything is live and tests are green. Only do what the owner asks.

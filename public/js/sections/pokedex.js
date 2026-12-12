@@ -235,6 +235,10 @@ export default {
         choose(opts[active < 0 ? 0 : active]);
       } else if (e.key === 'Escape') {
         if (!pop.hidden) { e.stopPropagation(); closePop(); } else if (search.value) { e.stopPropagation(); search.value = ''; }
+      } else if (e.key === 'Backspace' && !search.value && search.selectionStart === 0 && tags.length) {
+        // Showdown-style: Backspace in an empty search removes the last filter tag
+        e.preventDefault();
+        tags = tags.slice(0, -1); shown = SHOWN; render();
       }
     });
     more.addEventListener('click', () => { shown += SHOWN; render(); });
