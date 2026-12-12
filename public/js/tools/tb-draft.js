@@ -934,7 +934,7 @@ export function createDraft(ctx, host) {
         return;
       }
       const same = st.league && st.league.code === tpl.code;
-      if (same) { st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
+      if (same) { host.joined?.(); st.enabled = true; changed(); onDone?.(); if (!st.board.me) openWhoAmI(); return; }
       const hasStuff = st.board.picks.length > 0;
       if (hasStuff && !(await confirmDialog({ title: `Replace this board with ${tpl.name}?`, body: `It loads ${plural(tpl.players.length, 'player')} (${tpl.budget} points, ${tpl.roster} picks each) and clears this board's ${plural(st.board.picks.length, 'pick')}. Plans, wishlist and notes stay. You can undo this.`, ok: 'Replace the board' }))) return;
       const next = boardFromTemplate(tpl, () => uid());
@@ -942,6 +942,7 @@ export function createDraft(ctx, host) {
       st.league = { code: tpl.code, name: tpl.name };
       if (hasStuff) boardChange(`Loaded ${tpl.name}`, next);
       else { st.board = next; changed(); toast(`${tpl.name}: ${plural(tpl.players.length, 'player')} loaded.`); }
+      host.joined?.();
       onDone?.();
       openWhoAmI();
     });

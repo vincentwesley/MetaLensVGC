@@ -145,6 +145,8 @@ export function mountTeambuilder(root, ctx) {
   const host = {
     get ix() { return ix; },
     refresh: () => renderAll(),
+    /** After a league code opens the board: land on the league list, not the Team tab. */
+    joined() { lib.ui.ptab = phone() ? 'list' : 'picks'; saveUi(); },
     selectedSlot: () => (doc?.sets[sel] ? sel : -1),
     addBox(name, sets) {
       const d = newDoc('box', 'M-D', sets, name);

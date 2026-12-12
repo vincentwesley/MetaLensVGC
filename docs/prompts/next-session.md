@@ -1,7 +1,7 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-12
-- This session: PR #26 (v1.19.0) merged and live. v1.20.0 on branch `claude/draft-code-gate`: draft board locked until the league code, one clear header strip with a grouped More menu, draft order editor (drag + up/down), no usage % column in the list, BST in gold.
+- This session: PR #26 (v1.19.0) merged and live. v1.20.0 on branch `claude/draft-code-gate`: draft board locked until the league code, one clear header strip with a grouped More menu, draft order editor (drag + up/down), no usage % column in the list, BST in gold, a "Join a draft league" box on first load (code never shown), Pokémon list on the left and panels on the right on wide screens, joining lands on the league list.
 - Next step: Vin checks the v1.20.0 preview on his phone and says yes to merge before the draft on Sun 13 Dec.
 - Waiting on Vin: yes to merge the v1.20.0 PR. (Vin, 2026-12-12: keep the 14 first names in league-templates.json as they are.)
 
