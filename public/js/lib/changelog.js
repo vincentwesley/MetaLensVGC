@@ -1,6 +1,15 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.21.0', date: '2026-12-12', title: 'Picks with pictures, names open details',
+    notes: [
+      { tag: 'NEW', text: 'Each player\'s box on the draft board shows every pick with its picture and typing.' },
+      { tag: 'NEW', text: 'Tap a Pokémon\'s name in the draft list, a player\'s box, the wishlist or Compare to open its details.' },
+      { tag: 'NEW', text: 'Your picks stay in view as a row of small pictures above All teams, Plans and Wishlist.' },
+      { tag: 'NEW', text: 'Details list the full movepool (every move it can learn, with its type) under the most-used moves.' },
+    ],
+  },
+  {
     version: '1.20.1', date: '2026-12-12', title: 'League code stays private',
     notes: [
       { tag: 'FIX', text: 'The league code no longer shows anywhere on the page: the draft header reads "League draft", and an older update note no longer names the code.' },

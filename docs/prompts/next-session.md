@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-12
-- This session: v1.20.0 (PR #27) merged and live: league code gate with a Join box, one header strip, draft order editor, no usage % anywhere in the Teambuilder (list, abilities, items, moves; usage still sets the order), gold BST, list on the left on wide screens. v1.20.1: the league code no longer shows on the page (header reads "League draft", old update note reworded).
+- This session: v1.20.0 and v1.20.1 (code gate, league code kept off the page) live. v1.21.0: draft board boxes show each pick's sprite and typing; Pokémon names in the draft list, player boxes, wishlist and Compare open the deep dive; the deep dive's Moves card has a folded "Full movepool" (learnsets file, A-Z with type); your picks stay in view (`.dr-mybar`) above All teams, Plans and Wishlist.
 - Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
 - Waiting on Vin: nothing. (Note: the code still sits in public/data/league-templates.json, which anyone can open; storing only a hash of it would hide it there too.)
 

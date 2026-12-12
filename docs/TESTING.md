@@ -663,3 +663,10 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Live site after the v1.20.0 merge showed the code as the league name in the draft header, and the v1.19.0 What's new note named it.
   Template name is now "League draft"; the header reads the name from the current template by code, so boards saved earlier show it too.
 - Unit: 493 pass locally; the 7 that import pokemon-showdown need node_modules (green in CI).
+
+### v1.21.0 (pick sprites, names open details, full movepool), 2026-12-12
+- Draft board "Picks by player": each pick row = sm sprite, name, type pills, points (checked at 500 px and 1280 px).
+- Name buttons (`.dr-namelink`) in the draft list, player boxes, wishlist rows and Compare open the deep dive for the entry's
+  form (Mega entries open the Mega). The Teambuilder's normal list rows still add the Pokémon on click (the "i" button opens details).
+- Deep dive Moves card: "Full movepool (N)" `<details>` loads `learnsets-<family>.json` on first open; Mega keys fall back to the base form.
+- `.dr-mybar` (your picks, sm sprites, n/roster) sits in the flow at the top of the All teams, Plans and Wishlist panels; tapping a sprite opens details.

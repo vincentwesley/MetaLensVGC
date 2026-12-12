@@ -105,6 +105,12 @@ export function createDraft(ctx, host) {
     return usedMoves.get(e.id);
   };
   const spriteKey = (e) => (e.mega ? e.megaNames[0] : e.species[0]);
+  /** A Pokémon's name as a button that opens its deep dive (usage, sets, full movepool). */
+  const nameLink = (e, cls = '') => {
+    const b = btn(e.label, `dr-namelink ${cls}`.trim(), `Details for ${e.label}`);
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); ctx.openDetails(spriteKey(e), FORMAT); });
+    return b;
+  };
   const activePlan = () => st.plans.find((p) => p.id === st.activePlan) || st.plans[0];
   const pushHistory = (h) => { st.history.push(h); if (st.history.length > HISTORY_MAX) st.history.splice(0, st.history.length - HISTORY_MAX); };
   const nextWish = () => (readOnly() || !me() ? null : wishNext(st.wishlist, st.board, me(), byId));
@@ -457,12 +463,33 @@ export function createDraft(ctx, host) {
   function renderPanel(tab, side) {
     side.innerHTML = '';
     if (readOnly()) return renderBoard(side);
+    if (tab !== 'picks') myPicksBar(side);
     if (tab === 'picks') renderMine(side);
     else if (tab === 'wish') renderWish(side);
     else if (tab === 'plans') renderPlans(side);
     else renderBoard(side);
   }
   const sub = (side, label) => side.appendChild(el('h3', 'dr-h', label));
+
+  /** Your picks as a row of small pictures at the top of the All teams, Plans and Wishlist panels, so they stay in view. */
+  function myPicksBar(side) {
+    if (!me()) return;
+    const mine = picksOf(st.board, me(), byId);
+    const bar = el('div', 'dr-mybar');
+    bar.setAttribute('aria-label', 'Your picks');
+    bar.appendChild(el('span', 'dr-mybar__label', `My picks ${mine.length}/${board().roster}`));
+    const row = el('div', 'dr-mybar__mons');
+    if (!mine.length) row.appendChild(el('span', 'tb-hint', 'None yet'));
+    for (const e of mine) {
+      const b = btn('', 'dr-mybar__mon', `${e.label} (${e.points} pts): details`);
+      b.setAttribute('aria-label', `${e.label}, ${e.points} points. Details`);
+      b.appendChild(ctx.sprite(spriteKey(e), { size: 'sm' }));
+      b.addEventListener('click', () => ctx.openDetails(spriteKey(e), FORMAT));
+      row.appendChild(b);
+    }
+    bar.appendChild(row);
+    side.appendChild(bar);
+  }
 
   function miniRow(e, { reason = '', extra = null } = {}) {
     const r = el('div', `dr-row ${rowClass(e)}`);
@@ -473,7 +500,7 @@ export function createDraft(ctx, host) {
     const line = el('div', 'dr-row__line');
     const types = el('span', 'dr-row__types');
     for (const t of e.types) types.appendChild(typeBadge(t));
-    line.append(el('span', 'dr-row__name', e.label), types);
+    line.append(nameLink(e, 'dr-row__name'), types);
     info.appendChild(line);
     const subl = el('div', 'dr-row__sub');
     const u = usePct(e);
@@ -842,7 +869,13 @@ export function createDraft(ctx, host) {
       const ul = el('ul', 'dr-player__list');
       for (const e of picks) {
         const li = el('li');
-        li.append(el('span', null, e.label), el('span', 'dr-pts dr-pts--small', String(e.points)));
+        const img = ctx.sprite(spriteKey(e), { size: 'sm' });
+        img.classList.add('dr-player__sprite');
+        const name = el('span', 'dr-player__mon');
+        const types = el('span', 'dr-row__types');
+        for (const t of e.types) types.appendChild(typeBadge(t));
+        name.append(nameLink(e, 'dr-player__name'), types);
+        li.append(img, name, el('span', 'dr-pts dr-pts--small', String(e.points)));
         if (!readOnly()) {
           const x = btn('⋯', 'tb-btn tb-btn--small tb-btn--icon', `Change who picked ${e.label}, or unpick`);
           x.setAttribute('aria-label', `${e.label}: change who picked it, or unpick`);
@@ -1187,7 +1220,9 @@ export function createDraft(ctx, host) {
       hr.appendChild(el('th', null, ''));
       for (const e of list) {
         const th = el('th');
-        th.append(ctx.sprite(spriteKey(e), { size: 'sm' }), el('div', null, e.label));
+        const nm = el('div');
+        nm.appendChild(nameLink(e));
+        th.append(ctx.sprite(spriteKey(e), { size: 'sm' }), nm);
         hr.appendChild(th);
       }
       const thead = el('thead'); thead.appendChild(hr);
