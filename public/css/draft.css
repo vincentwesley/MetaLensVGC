@@ -130,3 +130,8 @@
 .dr-paste-out p { margin: var(--space-2) 0 0; font-size: var(--fs-small); }
 
 .dr-search:focus-visible, .dr-give:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* v1.16.0: scouting dialog headings, player card actions */
+.dr-h--small { font-size: var(--fs-small); margin-top: var(--space-3); }
+.dr-player__acts { margin-top: var(--space-2); flex-wrap: wrap; gap: 6px; }
+.dr-player__acts .tb-btn--small { min-height: 32px; }

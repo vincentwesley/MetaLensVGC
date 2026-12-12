@@ -522,6 +522,10 @@ These skills are available in every session. The user never types slash commands
 - Synergy (`SYNERGY_RULES`): weather / terrain setters by ability only; abusers by ability or signature move; Trick Room / Tailwind
   by base stats; setup support (Intimidate, Follow Me, Rage Powder, Fake Out) -> setup movers with base Atk or SpA 100+. Reasons quote
   the data's ability / move text. Partners = real co-usage by display key `k` from Reg M-D sheets.
+- v1.16.0 extras: `draftSet(ix, entry, f, teams)` = the one way to turn an entry into a Teambuilder set (league item rules +
+  most common ability / moves / item from sheets of the entry's own display keys via `entrySetUsage`; a base entry never gets a
+  banned stone; no Stat Points / natures). `showdownText`, `rosterText` (Copy buttons on My team and each Board card),
+  `bestAvailable` (My team, open to you by `statusOf`, usage first), Board "Scout" dialog reuses the type / speed / gaps renderers.
 
 
 Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:

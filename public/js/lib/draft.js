@@ -2,7 +2,7 @@
 // A league list names draft entries ("Incineroar", "Mega Charizard Y", "Tauros-Aqua"); each entry is resolved
 // to Pokémon Showdown data (teambuilder.json) by fixed rules, never by fuzzy matching: what does not resolve is
 // reported as unmatched, never guessed.
-import { toID, legalPool, legalAbilities, STAPLES } from './teambuilder.js';
+import { toID, legalPool, legalAbilities, STAPLES, blankSet, popularSet, exportTeam } from './teambuilder.js';
 import { TYPES, effectiveness } from './types.js';
 import { calcStat } from './stats.js';
 
@@ -306,4 +306,69 @@ export function synergy(ix, mine, candidates, f) {
     if (reasons.length) out.push({ entry: c, fit: reasons.length, reasons });
   }
   return out;
+}
+
+// ---------- sets for drafted entries (v1.16.0) ----------
+/**
+ * What real sheets give one entry: share of sheets with each item / ability / move, counted only on mons whose usage
+ * key is one of the entry's keys (so Mega Charizard Y counts Charizard-Mega-Y sheets, plain Charizard the rest).
+ */
+export function entrySetUsage(teams, e) {
+  const items = new Map(), abilities = new Map(), moves = new Map();
+  let n = 0;
+  for (const t of teams || []) {
+    for (const m of t.mons) {
+      if (!e.keys.includes(m.k)) continue;
+      n++;
+      if (m.item) items.set(m.item, (items.get(m.item) || 0) + 1);
+      if (m.ability) abilities.set(m.ability, (abilities.get(m.ability) || 0) + 1);
+      for (const mv of new Set(m.moves || [])) moves.set(mv, (moves.get(mv) || 0) + 1);
+    }
+  }
+  const share = (map) => new Map([...map].sort((a, b) => b[1] - a[1]).map(([k, c]) => [k, c / n]));
+  return { n, items: share(items), abilities: share(abilities), moves: share(moves) };
+}
+
+/**
+ * A Teambuilder set for a drafted entry, with the league's item rules: a Mega holds (and locks) its stone, a base
+ * entry may not hold its own stones. With sheets (`teams`), fills the most common legal ability, moves and (base
+ * entries only) item. Stat Points and nature stay blank: sheets have none. `filled` says whether sheets were used.
+ */
+export function draftSet(ix, e, f, teams) {
+  const s = ix.byId.get(toID(e.species[0]));
+  const set = blankSet(s, f, ix);
+  if (e.mega) { set.item = e.stone; set.lock = e.stone; } else if (e.forbidStones.length) set.ban = [...e.forbidStones];
+  set.draft = e.label;
+  let filled = false;
+  const pop = s && teams?.length ? popularSet(ix, entrySetUsage(teams, e), s, f) : null;
+  if (pop) {
+    if (pop.ability) set.ability = pop.ability;
+    if (pop.moves.length) set.moves = pop.moves.slice(0, 4);
+    if (!e.mega && pop.item && !(set.ban || []).includes(pop.item)) {
+      // the most common item that isn't a stone the league bans for this entry
+      set.item = pop.item;
+    }
+    filled = pop.moves.length > 0;
+  }
+  return { set, filled };
+}
+
+/** Showdown text for a list of entries (draftSet per entry). */
+export function showdownText(ix, list, f, teams) {
+  return exportTeam(list.map((e) => draftSet(ix, e, f, teams).set), f);
+}
+
+/** Plain roster text for chat: one line per pick with points, then the total. */
+export function rosterText(name, list, budget) {
+  const spent = list.reduce((a, e) => a + e.points, 0);
+  const lines = list.map((e) => `${e.label} (${e.points})`);
+  return `${name}: ${list.length} picks, ${spent}${budget ? ` of ${budget}` : ''} points\n${lines.join('\n')}\n`;
+}
+
+/** Entries a player can still take right now, most used first (Best available). */
+export function bestAvailable(entries, board, pid, byId, usage, limit = 8) {
+  return entries
+    .filter((e) => statusOf(board, e, pid, byId).state === 'open')
+    .sort((a, b) => (usage.get(b.id)?.pct || 0) - (usage.get(a.id)?.pct || 0) || b.points - a.points)
+    .slice(0, limit);
 }

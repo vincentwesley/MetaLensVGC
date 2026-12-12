@@ -1,9 +1,9 @@
 // Draft tab (header tool): a points draft board for Reg M-D. One board per browser (localStorage), nothing leaves the
 // device except a read-only snapshot link the user chooses to share. Rules and analysis live in lib/draft.js.
-import { indexData, toID, blankSet } from '../lib/teambuilder.js';
+import { indexData, toID } from '../lib/teambuilder.js';
 import {
   resolveEntries, ownerOf, picksOf, budgetOf, statusOf, blockReason, matchPasted, encodeBoard, decodeBoard,
-  typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy,
+  typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
 } from '../lib/draft.js';
 import { TYPE_COLORS } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -466,10 +466,39 @@ export function mountDraft(root, ctx) {
       const send = btn('Send to Teambuilder', 'tb-btn tb-btn--primary', 'Open your picks as a box in the Teambuilder');
       send.textContent = 'Send to Teambuilder';
       send.addEventListener('click', () => sendToTeambuilder(mine, `Draft: ${playerName(me())}`));
-      row.appendChild(send);
+      row.append(send, copyButtons(mine, playerName(me())));
       side.appendChild(row);
     }
+    renderBest();
     analysis(mine, 'mine');
+  }
+
+  // Copy roster (plain text with points) and Showdown text (most common sets from Reg M-D sheets).
+  function copyButtons(list, name) {
+    const wrap = document.createDocumentFragment();
+    const roster = btn('Copy roster', 'tb-btn', 'Copy the picks with their points as text');
+    roster.addEventListener('click', async () => {
+      toast((await copyText(rosterText(name, list, board().budget))) ? 'Roster copied.' : 'Copy failed.');
+    });
+    const sd = btn('Copy Showdown text', 'tb-btn', 'Copy the picks as Showdown text with the most common sets');
+    sd.addEventListener('click', async () => {
+      toast((await copyText(showdownText(ix, list, f, teams))) ? 'Showdown text copied: most common item, ability and moves from Reg M-D sheets. Add Stat Points and natures yourself.' : 'Copy failed.', { duration: 6000 });
+    });
+    wrap.append(roster, sd);
+    return wrap;
+  }
+
+  // Best available: what you could take right now, most used first.
+  function renderBest() {
+    const b = board();
+    if (budgetOf(b, me(), byId).slotsLeft < 1) return;
+    const rows = bestAvailable(entries, b, me(), byId, usage, 8);
+    if (!rows.length) return;
+    sub('Best available for you');
+    side.appendChild(el('p', 'tb-hint', `Not taken, not blocked for you and within your budget, most used first (${teams.length ? `share of ${teams.length.toLocaleString('en-US')} Reg M-D tournament teams` : 'no usage data loaded'}).`));
+    const list = el('div', 'dr-list');
+    for (const e of rows) list.appendChild(poolRow(e, { compact: true }));
+    side.appendChild(list);
   }
 
   // Analysis tabs over a list of entries (my picks or a plan).
@@ -712,6 +741,15 @@ export function mountDraft(root, ctx) {
       }
       if (!ul.children.length) ul.appendChild(el('li', 'tb-muted', 'No picks'));
       card.appendChild(ul);
+      const picks = picksOf(b, p.id, byId);
+      if (picks.length) {
+        const acts = el('div', 'tb-row dr-player__acts');
+        const scout = btn('Scout', 'tb-btn tb-btn--small', `Type chart, speed and roles of ${p.name}'s picks`);
+        scout.addEventListener('click', () => openScout(p.name, picks));
+        acts.append(scout, copyButtons(picks, p.name));
+        for (const x of acts.querySelectorAll('.tb-btn')) x.classList.add('tb-btn--small');
+        card.appendChild(acts);
+      }
       grid.appendChild(card);
     }
     side.appendChild(grid);
@@ -752,6 +790,19 @@ export function mountDraft(root, ctx) {
     dlg.append(head, body);
     fill(body);
     if (!dlg.open) dlg.showModal();
+  }
+
+  // Opponent scouting: the same type chart, speed and role checks, for anyone's picks.
+  function openScout(name, picks) {
+    openDialog(`Scout · ${name}`, (body) => {
+      body.appendChild(el('p', 'tb-hint', `${picks.length} picks: ${picks.map((e) => e.label).join(', ')}.`));
+      body.appendChild(el('h4', 'dr-h dr-h--small', 'Type chart'));
+      renderTypes(picks, body);
+      body.appendChild(el('h4', 'dr-h dr-h--small', 'Speed'));
+      renderSpeed(picks, body);
+      body.appendChild(el('h4', 'dr-h dr-h--small', 'Roles'));
+      renderGaps(picks, body);
+    });
   }
 
   function openPlayers() {
@@ -841,19 +892,18 @@ export function mountDraft(root, ctx) {
     let lib;
     try { lib = JSON.parse(localStorage.getItem(TB_KEY) || 'null'); } catch { lib = null; }
     if (!lib || !Array.isArray(lib.docs)) lib = { v: 1, docs: [], current: null };
+    let filled = 0;
     const sets = list.map((e) => {
-      const s = ix.byId.get(toID(e.species[0]));
-      const set = blankSet(s, f, ix);
-      if (e.mega) { set.item = e.stone; set.lock = e.stone; } else if (e.forbidStones.length) set.ban = e.forbidStones;
-      set.draft = e.label;
-      return set;
+      const r = draftSet(ix, e, f, teams);
+      if (r.filled) filled++;
+      return r.set;
     });
     const doc = { id: uid(), kind: 'box', format: FORMAT, name: name.slice(0, 40), sets, updated: Date.now() };
     lib.docs.push(doc);
     lib.current = doc.id;
     try { localStorage.setItem(TB_KEY, JSON.stringify(lib)); } catch { toast('Could not save the box in this browser.', { type: 'error' }); return; }
     ctx.store.set({ tool: 'teambuilder' });
-    toast(`${name} is in the Teambuilder as a box. Megas are locked to their stones.`);
+    toast(`${name} is in the Teambuilder as a box. Megas are locked to their stones. ${filled} of ${sets.length} start on the most common Reg M-D set (Stat Points and natures are yours to add).`, { duration: 7000 });
   }
 
   return { show() { if (ix) renderAll(); } };
