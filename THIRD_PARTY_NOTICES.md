@@ -7,6 +7,7 @@ MetaLens VGC code is MIT-licensed (`LICENSE`). Everything below belongs to its r
 |---|---|---|
 | [Apache ECharts](https://echarts.apache.org/) 5 (`public/vendor/echarts.min.js`, licence in `public/vendor/echarts.LICENSE`) | Apache-2.0 | Charts (vendored) |
 | [pokemon-showdown](https://www.npmjs.com/package/pokemon-showdown) (dev dependency) | MIT | Dex data at build time (types, base stats, abilities, moves, learnsets) |
+| [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) data files (`data/pokedex.ts`, `learnsets.ts`, `moves.ts`, `items.ts`, `abilities.ts`, `mods/champions/*`, `config/formats.ts`, `data/rulesets.ts`, `data/natures.ts`) at commit `24c80eefdadc02bbcac1d3a3e69c9f89dad244f7` (2026-12-10) | MIT (Copyright (c) 2011-2026 Guangcong Luo and other contributors) | Teambuilder legal pools: species, base stats, types, abilities, learnsets, move and item data and text, format rules. Parsed as data by `scripts/build-teambuilder.js` into `public/data/teambuilder.json`; Showdown code is never run or shipped |
 | [Playwright](https://playwright.dev/) (dev dependency) | Apache-2.0 | End-to-end tests |
 | [@axe-core/playwright](https://www.npmjs.com/package/@axe-core/playwright) (dev dependency) | MPL-2.0 | Accessibility checks in e2e |
 

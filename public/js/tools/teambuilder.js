@@ -164,6 +164,17 @@ export function mountTeambuilder(root, ctx) {
     const su = usageNow.perSpecies.get(name);
     return su.n ? su : null;
   }
+  // A new slot starts on the ability most players run, when the sheets say (Showdown starts on the first one).
+  function newSet(s) {
+    const set = blankSet(s, fmt(), ix);
+    const su = s && setsFor(s.name);
+    if (su) {
+      const legal = new Set(legalAbilities(s, fmt()));
+      const top = [...su.abilities.keys()].find((a) => legal.has(a));
+      if (top) set.ability = top;
+    }
+    return set;
+  }
   function usageLine() {
     if (!usageNow) return 'Usage: no MetaLens tournament data for this regulation yet.';
     return `Usage: share of ${usageNow.n.toLocaleString('en-US')} Reg ${fmt().reg} tournament teams (MetaLens, updated ${usageNow.generated || '—'}).`;
@@ -688,11 +699,11 @@ export function mountTeambuilder(root, ctx) {
     pick.addEventListener('click', () => {
       if (set) {
         const keep = set.species === s.name;
-        if (!keep) Object.assign(set, blankSet(s, f, ix));
+        if (!keep) Object.assign(set, newSet(s));
         focus = 'item';
       } else {
         if (doc.kind === 'team' && doc.sets.length >= TEAM_MAX) { toast('A team has at most 6 Pokémon. Make a box for a bigger pool.'); return; }
-        doc.sets.push(blankSet(s, f, ix));
+        doc.sets.push(newSet(s));
         sel = doc.sets.length - 1;
         focus = 'item';
       }
@@ -704,7 +715,7 @@ export function mountTeambuilder(root, ctx) {
     add.setAttribute('aria-label', `Add ${s.name} as a new slot`);
     add.addEventListener('click', () => {
       if (doc.kind === 'team' && doc.sets.length >= TEAM_MAX) { toast('A team has at most 6 Pokémon. Make a box for a bigger pool.'); return; }
-      doc.sets.push(blankSet(s, f, ix));
+      doc.sets.push(newSet(s));
       touch(); renderRoster();
       toast(`Added ${s.name}.`);
     });

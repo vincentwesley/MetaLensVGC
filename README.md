@@ -45,6 +45,12 @@ instead of guessing; an empty state appears only when there is truly nothing, an
   - Pokémon deep-dive drawer
   - Credits (made by Vin: vwesley.dev, Instagram @vinnql, X @Vin_Koe)
   - Data & methodology, with JSON/CSV download
+- **Teambuilder tab** (header switch): build a team of 6 or a box of any size, Showdown-style, for VGC 2026 Reg M-D
+  (default), BSS Reg M-D or VGC 2026 Reg M-C. Only legal Pokémon, moves, items and abilities are offered, taken from
+  [Pokémon Showdown](https://github.com/smogon/pokemon-showdown)'s data files (MIT, pinned commit in
+  `public/data/teambuilder.json`). Filters (type, learns moves, ability, VGC staples, weak to / resists, base stats), MetaLens
+  usage beside every choice, Stat Points + nature + Lv50 stats, Mega preview, Showdown text import / export. Teams are saved
+  only in your browser (localStorage); nothing is sent anywhere.
 - **Two skins, green palettes:** Pro (default: JetBrains Mono and Inter, the palette of vwesley.dev) and Retro
   (Press Start 2P, Silkscreen, VT323, CRT scanlines, pixel borders, Game Boy greens). Each comes in light and dark;
   dark is the default. A faint animated pixel field sits behind the page (still under reduced motion).
