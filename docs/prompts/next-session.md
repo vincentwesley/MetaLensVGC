@@ -2,7 +2,7 @@
 - Status: Shipped
 - Updated: 2026-12-12
 - This session: v1.23.0 (Teambuilder stat bars, 32+ nature marks) and v1.23.1 (Teambuilder links show a loading line before first paint: prefs-init.js sets data-tool from the hash; teambuilder.css shows the tool section). Draft board untouched.
-- Next step: nothing planned; fix real bugs Vin reports after the draft on Sun 13 Dec.
+- Next step: none. The Teambuilder finish line in CLAUDE.md "Done when" is met (import/export, Stat Points with a left count, rule warnings, phone width with saved progress untouched); only fix real bugs.
 - Waiting on Vin: nothing. (The old plain code is still in the public repo's git history; a new code would need only a new hash in league-templates.json.)
 
 ## Handover: v1.20.0 (2026-12-12, in review)

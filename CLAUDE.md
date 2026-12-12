@@ -575,6 +575,13 @@ Commit it with the session's work. Skip this only when the session changed nothi
 
 The site stays live with usage, teammates and ladder data refreshed weekly for the current regulation.
 
+Teambuilder finish line (Vin, 2026-12-12: "set a realistic goal ... and after we reach that then you work on smth else"). Met as of v1.23.1:
+1. Import and export Showdown team text (Teams menu; Copy as Showdown text).
+2. Stat Points (Champions' EVs; there are no IVs in Champions) set per stat with a remaining-points count ("N of 66 left").
+3. A team that breaks the format's rules shows a clear warning ("N problems" on the team card, with the list).
+4. Everything works at phone width, and saved progress (`metalens.teambuilder.v1`, `metalens.draft.v1`) is never changed or dropped by an update.
+Nothing more is planned for the Teambuilder (type coverage, keyboard editing etc. are out of scope). The draft board stays as it is until after Sun 13 Dec 2026.
+
 Once this is met, the project is finished: don't add features or polish, only fix real bugs.
 
 ## Safety and quality (every session)
