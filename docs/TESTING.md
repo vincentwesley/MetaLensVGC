@@ -675,3 +675,16 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Unit: templates hold only a 64-hex hash, no `code`; `findTemplate` by hash ignores case and spaces, rejects near misses;
   `migrateDraft` parks picks / plan ids / wishes / notes of unknown entries and restores them; storage keys pinned.
 - Locally: the real code (any capitals, spaces) finds `league-1`; shorter and longer variants don't (about 40 ms each in Node).
+
+### v1.23.2 (draft budget hard limit, type chart), 2026-12-14
+- Vin's report: late in the draft a player with 6 points and 2 slots was refused anything over 3 ("can spend up to 3"), and Metagross showed weak to Fighting.
+- Cause 1: `budgetOf().maxNext` / `statusOf` blocked on the `fillCost` forecast (cheapest entries open right now; with every
+  1- and 2-pointer gone that reserved 3 for the last slot). Now the hard limit is left - (slots left - 1); the forecast is
+  `safeNext` and an over-forecast pick is open with `warn` (toast "Heads up", "Tight" flag, "tight for the other slots" in Pick ▾).
+- Cause 2: `lib/types.js` Fighting row had `Normal: 1` (should be 2) and no `Psychic` (should be 0.5). Fire's no-op `Fairy: 1` removed.
+- Unit: `test/types.test.js` checks all 324 single-type cells against the official chart and every dual-type pair (multiplied);
+  `test/draft.test.js` covers 6 left / 2 slots (5-pointer open with a warning, 6 over), the 10th pick spending all 6, the
+  over reason text, and that Best available / wishlist Next skip warned picks. 520 unit pass.
+- Also checked: every species' types in teambuilder.json, dex.json, dex-natdex.json and both pokedex files match the
+  pokemon-showdown package (0 mismatches), so the chart was the only type error.
+- Not checked in a browser in this session (no Chromium here); the live site was checked after the merge.

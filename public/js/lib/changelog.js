@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.2', date: '2026-12-14', title: 'Draft budget and type chart fixes',
+    notes: [
+      { tag: 'FIX', text: 'Late in a draft you can pick anything that leaves 1 point for each of your other slots. Before, the most you could spend also saved points for the cheapest Pok\u00e9mon still open, so with 6 points and 2 slots left and no 1- or 2-pointers open it refused anything over 3. That case now shows a warning instead of blocking the pick, and Best available and the wishlist still suggest only picks that fill your roster.' },
+      { tag: 'FIX', text: 'Type chart: Fighting is not very effective against Psychic and super effective against Normal. Metagross no longer shows a Fighting weakness, and every weakness, resistance and coverage view uses the corrected chart.' },
+    ],
+  },
+  {
     version: '1.23.1', date: '2026-12-12', title: 'Teambuilder links open cleanly',
     notes: [
       { tag: 'IMPROVED', text: 'A link straight to the Teambuilder now shows "Loading the Teambuilder…" right away, instead of a page with only the Credits card while the data loads.' },
