@@ -156,10 +156,11 @@ export function createDraft(ctx, host) {
     if (readOnly() || ownerOf(st.board, e.id)) return;
     const why = cantTake(e, pid);
     if (why) { toast(`${playerName(pid)} can't pick ${e.label}: ${why}.`, { type: 'error' }); return; }
+    const { warn } = statusOf(st.board, e, pid, byId);
     st.board.picks.push({ e: e.id, p: pid, t: Date.now() });
     pushHistory({ op: 'take', e: e.id, p: pid, t: Date.now() });
     changed();
-    toast(`${e.label} → ${pid === me() ? 'you' : playerName(pid)}`, { duration: 6000, action: { label: 'Undo', onClick: undo } });
+    toast(`${e.label} → ${pid === me() ? 'you' : playerName(pid)}${warn ? `. Heads up: ${warn}.` : ''}`, { duration: warn ? 9000 : 6000, action: { label: 'Undo', onClick: undo } });
   }
   function reassign(e, pid) {
     const x = st.board.picks.find((p) => p.e === e.id);
@@ -245,9 +246,10 @@ export function createDraft(ctx, host) {
     for (const p of order) {
       const why = cantTake(e, p.id);
       const bud = budgetOf(st.board, p.id, byId);
+      const tight = !why && statusOf(st.board, e, p.id, byId).warn ? ' · tight for the other slots' : '';
       items.push({
         label: p.id === me() ? `${p.name} (you)` : p.name,
-        sub: why || `${bud.left} points left · ${bud.slotsLeft} ${bud.slotsLeft === 1 ? 'slot' : 'slots'}`,
+        sub: why || `${bud.left} points left · ${bud.slotsLeft} ${bud.slotsLeft === 1 ? 'slot' : 'slots'}${tight}`,
         disabled: Boolean(why), current: p.id === me(),
         onClick: () => take(e, p.id),
       });
@@ -321,6 +323,7 @@ export function createDraft(ctx, host) {
     // taken / yours: the row's picker button already names who picked it
     if (s.state === 'blocked') out.push(['blocked', `Blocked: you have ${s.reason.replace(/^You have (.+?):.*/, '$1')}`]);
     if (s.state === 'over') out.push(['over', s.reason.startsWith('Roster') ? s.reason : `Over your budget (up to ${Math.max(0, budgetOf(st.board, me(), byId).maxNext)})`]);
+    if (s.warn) out.push(['over', 'Tight: may leave too few points for your other slots']);
     if (s.state === 'illegal') out.push(['blocked', s.reason]);
     if (!readOnly()) {
       const wp = st.wishlist.indexOf(e.id);

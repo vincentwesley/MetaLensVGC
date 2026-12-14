@@ -114,12 +114,15 @@ export function budgetOf(board, pid, byId) {
   const spent = mine.reduce((a, e) => a + e.points, 0);
   const left = board.budget - spent;
   const slotsLeft = Math.max(0, board.roster - mine.length);
-  // Most for the next pick: what is left after filling the other slots with the cheapest entries still open to this
-  // player (1-pointers run out in an 8-player league); 1 point a slot when the pool can't fill them at all.
+  // Most for the next pick: what is left after keeping 1 point for each other slot (nothing costs less than 1).
+  // This is the only hard limit. The cheapest entries still open (1-pointers run out late in a big league) are a
+  // forecast, not a rule: other players haven't picked yet and the league allows the pick, so `safeNext` (what is left
+  // after filling the other slots with the cheapest entries open to this player right now) only feeds a warning.
+  const maxNext = slotsLeft ? left - (slotsLeft - 1) : 0;
   const rest = slotsLeft ? fillCost(board, pid, byId, slotsLeft - 1) : 0;
-  const maxNext = slotsLeft ? left - (Number.isFinite(rest) ? rest : slotsLeft - 1) : 0;
+  const safeNext = slotsLeft ? left - (Number.isFinite(rest) ? rest : slotsLeft - 1) : 0;
   // over = picks past the roster size (the size can drop from 10 to 9 mid-draft)
-  return { spent, left, count: mine.length, slotsLeft, avg: slotsLeft ? left / slotsLeft : 0, maxNext, over: Math.max(0, mine.length - board.roster) };
+  return { spent, left, count: mine.length, slotsLeft, avg: slotsLeft ? left / slotsLeft : 0, maxNext, safeNext, over: Math.max(0, mine.length - board.roster) };
 }
 
 /** Why a player can't add an entry (league rules), or null. Used for picks, plans and best available. */
@@ -128,7 +131,11 @@ export function blockReason(owned, entry) {
   return same ? `You have ${same.label}: one variant of ${entry.group} per player` : null;
 }
 
-/** Status of an entry for a player: mine | taken | blocked | over | illegal | open, with by / reason. */
+/**
+ * Status of an entry for a player: mine | taken | blocked | over | illegal | open, with by / reason. An open entry
+ * that would leave too few points to fill the other slots from what is still open right now carries `warn` (the pick
+ * is allowed; the league only needs 1 point kept for each other slot).
+ */
 export function statusOf(board, entry, pid, byId) {
   const owner = ownerOf(board, entry.id);
   if (owner != null) return owner === pid ? { state: 'mine' } : { state: 'taken', by: owner };
@@ -138,9 +145,16 @@ export function statusOf(board, entry, pid, byId) {
   if (why) return { state: 'blocked', reason: why };
   const b = budgetOf(board, pid, byId);
   if (!b.slotsLeft) return { state: 'over', reason: 'Roster is full' };
-  const rest = fillCost(board, pid, byId, b.slotsLeft - 1, entry);
-  if (entry.points + (Number.isFinite(rest) ? rest : b.slotsLeft - 1) > b.left) {
-    return { state: 'over', reason: `Costs ${entry.points}; you can spend ${Math.max(0, b.maxNext)} and still fill your roster with what is left` };
+  if (entry.points > b.maxNext) {
+    const others = b.slotsLeft - 1;
+    return { state: 'over', reason: `Costs ${entry.points}; you have ${b.left} ${b.left === 1 ? 'point' : 'points'} left${others ? ` and must keep 1 for each of your other ${others} ${others === 1 ? 'slot' : 'slots'}, so you can spend up to ${Math.max(0, b.maxNext)}` : ''}` };
+  }
+  const others = b.slotsLeft - 1;
+  if (!others) return { state: 'open' };
+  const rest = fillCost(board, pid, byId, others, entry);
+  if (!Number.isFinite(rest)) return { state: 'open', warn: `Not enough Pok\u00e9mon are still open to you to fill your other ${others} ${others === 1 ? 'slot' : 'slots'}` };
+  if (entry.points + rest > b.left) {
+    return { state: 'open', warn: `The cheapest Pok\u00e9mon still open to you cost ${rest} for your other ${others} ${others === 1 ? 'slot' : 'slots'}, and this would leave ${b.left - entry.points}` };
   }
   return { state: 'open' };
 }
@@ -400,21 +414,22 @@ export function rosterText(name, list, budget) {
   return `${name}: ${plural(list.length, 'pick')}, ${spent}${budget ? ` of ${budget}` : ''} points\n${lines.join('\n')}\n`;
 }
 
-/** Entries a player can still take right now, most used first (Best available). */
+/** Entries a player can still take right now and still fill the roster, most used first (Best available). */
 export function bestAvailable(entries, board, pid, byId, usage, limit = 8) {
   return entries
-    .filter((e) => statusOf(board, e, pid, byId).state === 'open')
+    .filter((e) => { const s = statusOf(board, e, pid, byId); return s.state === 'open' && !s.warn; })
     .sort((a, b) => (usage.get(b.id)?.pct || 0) - (usage.get(a.id)?.pct || 0) || b.points - a.points)
     .slice(0, limit);
 }
 
 // ---- v1.17.0: wishlist, notes / tags, compare, draft order ----------------------------------------------------
 
-/** First wishlist entry still open to `pid` (not taken, not blocked, legal, fits the budget). */
+/** First wishlist entry still open to `pid` (not taken, not blocked, legal, fits the budget with room to fill the roster). */
 export function wishNext(wishlist, board, pid, byId) {
   for (const id of wishlist || []) {
     const e = byId.get(id);
-    if (e && statusOf(board, e, pid, byId).state === 'open') return e;
+    const s = e && statusOf(board, e, pid, byId);
+    if (s && s.state === 'open' && !s.warn) return e;
   }
   return null;
 }

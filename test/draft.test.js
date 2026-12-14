@@ -232,7 +232,7 @@ test('mock draft: 8 players, 10 picks, 95 points, snake order, nobody breaks a r
   const pool = [...R.entries].sort((x, y) => y.points - x.points || x.id.localeCompare(y.id));
   for (const { pid } of order) {
     const cap = Math.ceil(budgetOf(b, pid, E).avg * 1.5);
-    const e = pool.find((x) => x.points <= cap && statusOf(b, x, pid, E).state === 'open');
+    const e = pool.find((x) => { const s = statusOf(b, x, pid, E); return x.points <= cap && s.state === 'open' && !s.warn; });
     assert.ok(e, `${pid} found an open pick`);
     b.picks.push({ e: e.id, p: pid, t: 0 });
   }
@@ -368,7 +368,7 @@ test('team card: priciest first, total and budget', () => {
   assert.equal(d.count, 3);
 });
 
-test('next-pick limit counts the cheapest entries still open, not 1 point a slot', () => {
+test('next-pick limit keeps 1 point a slot; the cheapest entries still open only warn', () => {
   const ones = R.entries.filter((e) => e.points === 1);
   // another player has every 1-pointer: filling the other 5 slots now costs 2 points each
   const mine = ['incineroar', 'rillaboom', 'megacharizardy', 'megagengar'].map((e) => ({ e, p: 'a' }));
@@ -376,11 +376,66 @@ test('next-pick limit counts the cheapest entries still open, not 1 point a slot
   const x = budgetOf(b, 'a', E);
   assert.equal(x.left, 15);
   assert.equal(x.slotsLeft, 6);
-  assert.equal(x.maxNext, 15 - 5 * 2); // the old 1-point rule said 10
-  const at = R.entries.find((e) => e.points === x.maxNext && statusOf(b, e, 'a', E).state !== 'taken');
-  const above = R.entries.find((e) => e.points === x.maxNext + 1);
-  assert.equal(statusOf(b, at, 'a', E).state, 'open');
-  assert.equal(statusOf(b, above, 'a', E).state, 'over');
+  assert.equal(x.maxNext, 15 - 5); // the league's rule: keep 1 point for each other slot
+  assert.equal(x.safeNext, 15 - 5 * 2); // what still fills the roster from what is open right now
+  const open = (pts) => R.entries.find((e) => e.points === pts && ['open', 'over'].includes(statusOf(b, e, 'a', E).state));
+  assert.deepEqual(statusOf(b, open(5), 'a', E), { state: 'open' });
+  const tight = statusOf(b, open(10), 'a', E);
+  assert.equal(tight.state, 'open');
+  assert.match(tight.warn, /cost 10 for your other 5 slots, and this would leave 5/);
+  const over = statusOf(b, open(11), 'a', E);
+  assert.equal(over.state, 'over');
+  assert.match(over.reason, /Costs 11; you have 15 points left and must keep 1 for each of your other 5 slots, so you can spend up to 10/);
+  // a tight pick is never suggested
+  assert.equal(bestAvailable([open(10)], b, 'a', E, new Map()).length, 0);
+  assert.equal(wishNext([open(10).id, open(5).id], b, 'a', E)?.points, 5);
+});
+
+/** A late-draft board: player a has `ids`, player b holds every entry cheaper than `floor` (except a's). */
+function lateBoard(ids, floor) {
+  const picks = ids.map((e) => ({ e, p: 'a' }));
+  const own = new Set(ids);
+  for (const e of R.entries) if (e.points < floor && !own.has(e.id)) picks.push({ e: e.id, p: 'b' });
+  return board(picks);
+}
+
+test('last picks: 6 points left with 2 slots can take up to 5, and the 10th pick can spend all 6', () => {
+  // 8 picks for 89 points: 4 x 20, three 1-pointers and a 6-pointer
+  const seven = ['incineroar', 'megacharizardy', 'megagengar', 'megafloette', 'banette', 'castform', 'chimecho'];
+  const filler = R.entries.find((e) => e.points === 6 && !seven.some((id) => g(id).group === e.group));
+  assert.ok(seven.every((id) => g(id)) && filler, 'test entries exist');
+  const ids = [...seven, filler.id];
+  assert.equal(ids.reduce((a, id) => a + g(id).points, 0), 89);
+  // every 1- and 2-pointer is gone, so the cheapest entry still open costs 3
+  const b = lateBoard(ids, 3);
+  const x = budgetOf(b, 'a', E);
+  assert.deepEqual([x.left, x.slotsLeft, x.maxNext, x.safeNext], [6, 2, 5, 3]);
+  const open = (pts) => R.entries.find((e) => e.points === pts && ['open', 'over'].includes(statusOf(b, e, 'a', E).state));
+  const five = open(5);
+  const s5 = statusOf(b, five, 'a', E);
+  assert.equal(s5.state, 'open', 'the reported bug: a 5-pointer was refused with "can spend up to 3"');
+  assert.ok(s5.warn);
+  assert.deepEqual(statusOf(b, open(3), 'a', E), { state: 'open' });
+  assert.equal(statusOf(b, open(6), 'a', E).state, 'over');
+  // take a 3: the 10th pick may spend every point left
+  b.picks.push({ e: open(3).id, p: 'a' });
+  const y = budgetOf(b, 'a', E);
+  assert.deepEqual([y.count, y.left, y.slotsLeft, y.maxNext, y.safeNext], [9, 3, 1, 3, 3]);
+  assert.deepEqual(statusOf(b, open(3), 'a', E), { state: 'open' });
+  assert.equal(statusOf(b, open(4), 'a', E).state, 'over');
+  assert.match(statusOf(b, open(4), 'a', E).reason, /^Costs 4; you have 3 points left$/);
+});
+
+test('10th pick: 6 points left takes a 6-pointer with no warning, even with every cheap entry gone', () => {
+  const nine = ['incineroar', 'megacharizardy', 'megagengar', 'megafloette', 'banette', 'castform', 'chimecho', 'beedrill'];
+  const spent = nine.reduce((a, id) => a + g(id).points, 0);
+  const ninth = R.entries.find((e) => e.points === 89 - spent && !nine.some((id) => g(id).group === e.group));
+  assert.ok(ninth);
+  const b = lateBoard([...nine, ninth.id], 6);
+  const x = budgetOf(b, 'a', E);
+  assert.deepEqual([x.count, x.left, x.slotsLeft, x.maxNext], [9, 6, 1, 6]);
+  const six = R.entries.find((e) => e.points === 6 && statusOf(b, e, 'a', E).state === 'open');
+  assert.deepEqual(statusOf(b, six, 'a', E), { state: 'open' });
 });
 
 const tpl = JSON.parse(readFileSync(new URL('../public/data/league-templates.json', import.meta.url)));

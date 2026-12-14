@@ -532,7 +532,10 @@ These skills are available in every session. The user never types slash commands
   filter + search); draft order from `draftOrder(players, roster, snake)`, current pick = picks on the board + `order.offset`.
   "Bargains (a guide)" = usage / points. Pure helpers in lib/draft.js, tested in test/draft.test.js.
 - v1.18.0 draft day: `budgetOf().maxNext` = left minus `fillCost` (cheapest entries still open to that player for the other
-  slots; falls back to 1 a slot only when the pool can't fill them), `statusOf` uses the same with the entry left out;
+  slots; falls back to 1 a slot only when the pool can't fill them), `statusOf` uses the same with the entry left out.
+  **Changed in v1.23.2 (Vin's bug report, 2026-12-14):** `maxNext` = left - (slotsLeft - 1) is the only hard limit; the
+  `fillCost` forecast is `safeNext` and an open entry that breaks it carries `statusOf().warn` (pick allowed with a warning
+  toast and a "Tight" flag; `bestAvailable` / `wishNext` skip warned entries). A forecast must never block a real pick;
   `over` = picks past the roster size. Backup file = `backupOf` / `readBackup` (kind `metalens-draft-backup`, v 1; validated
   like decodeBoard, unknowns dropped and counted, history not kept). Coverage: `superEffective` / `hitsType` / `answers`
   (move type vs defender types, damaging moves with bp > 0 only, only-ability immunities; sheet moves named first via
