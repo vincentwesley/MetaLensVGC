@@ -10,7 +10,7 @@ import {
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
-import { readJSON, writeJSON, makeSaver } from '../lib/persist.js';
+import { readJSON, writeJSON, makeSaver, keepUnreadable } from '../lib/persist.js';
 import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
 import { usage } from '../lib/aggregate.js';
@@ -53,7 +53,12 @@ function natureLabel(n) {
 const UI_DEFAULTS = { sel: -1, focus: 'species', sort: 'use', dir: 1, chips: [], q: '', ptab: 'team' };
 function loadLib() {
   const raw = readJSON(localStorage, STORE_KEY);
-  const lib = raw && Array.isArray(raw.docs) ? raw : { v: 1, docs: [], current: null };
+  const ok = raw && Array.isArray(raw.docs);
+  // A save this version can't read is copied aside before the empty library below is ever written over it.
+  if (!ok && keepUnreadable(localStorage, STORE_KEY)) {
+    toast('Your saved teams could not be read, so a copy was kept in this browser and the Teambuilder started empty.', { type: 'error' });
+  }
+  const lib = ok ? raw : { v: 1, docs: [], current: null };
   const ui = lib.ui && typeof lib.ui === 'object' ? lib.ui : {};
   lib.ui = { ...UI_DEFAULTS, ...ui, chips: Array.isArray(ui.chips) ? ui.chips.filter((c) => c && typeof c.kind === 'string') : [] };
   return lib;

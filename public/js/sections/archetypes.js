@@ -5,6 +5,7 @@
 import { archetypeSplit, archetypeMatrix, atMinN, weekly } from '../lib/aggregate.js';
 import { ALL_ARCHETYPES, archetypeLabelOf } from '../lib/site-archetypes.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
+import { esc } from '../lib/html.js';
 
 function card(title) {
   const el = document.createElement('div');
@@ -225,7 +226,7 @@ export default {
           formatter: (p) => {
             const r = lastSplit[p.dataIndex];
             const win = r.winPct != null ? `${(r.winPct * 100).toFixed(1)}%` : '—';
-            return `<b>${labelOf(r.id)}</b><br/>n=${r.n} (${(r.pct * 100).toFixed(1)}%)<br/>win rate ${win}`;
+            return `<b>${esc(labelOf(r.id))}</b><br/>n=${r.n} (${(r.pct * 100).toFixed(1)}%)<br/>win rate ${win}`;
           },
         },
         series: [{
@@ -253,7 +254,7 @@ export default {
             const r = lastSplit[p.dataIndex];
             if (!r) return '';
             const win = r.winPct != null ? `${(r.winPct * 100).toFixed(1)}%` : '—';
-            return `<b>${labelOf(r.id)}</b><br/>${(r.pct * 100).toFixed(1)}% of teams match (n=${r.n})<br/>win rate ${win}`;
+            return `<b>${esc(labelOf(r.id))}</b><br/>${(r.pct * 100).toFixed(1)}% of teams match (n=${r.n})<br/>win rate ${win}`;
           },
         },
         grid: { left: 8, right: 44, top: 6, bottom: 6, containLabel: true },
@@ -343,7 +344,7 @@ export default {
           textStyle: { color: theme.ink, fontFamily: theme.fontFamily },
           formatter: (p) => {
             const [c, r, val, n] = p.data.value;
-            const row = labels[r]; const col = labels[c];
+            const row = esc(labels[r]); const col = esc(labels[c]);
             if (val == null) return `<b>${row}</b> vs <b>${col}</b><br/>insufficient data (n=${n})`;
             return `<b>${row}</b> vs <b>${col}</b><br/>${row} wins ${val}% (n=${n}${mode === 'all' ? ' match-ups; a match counts for every archetype pair the two teams match' : ''})`;
           },

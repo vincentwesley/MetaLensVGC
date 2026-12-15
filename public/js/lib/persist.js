@@ -9,6 +9,28 @@ export function readJSON(storage, key) {
   } catch { return null; }
 }
 
+/**
+ * Copy a saved value this version can't read to `<key>.unreadable-<time>` before anything writes over it, so a
+ * corrupt save or one from a newer version is never lost (it can be recovered by hand or by a later version).
+ * Skips the copy when an identical backup already exists. Returns the backup key (new or existing), or null when
+ * there was nothing to keep or the copy couldn't be written. Never throws.
+ */
+export function keepUnreadable(storage, key, now = Date.now()) {
+  try {
+    const raw = storage?.getItem(key);
+    if (!raw) return null;
+    const prefix = `${key}.unreadable-`;
+    const n = typeof storage.length === 'number' ? storage.length : 0;
+    for (let i = 0; i < n; i++) {
+      const k = storage.key(i);
+      if (k && k.startsWith(prefix) && storage.getItem(k) === raw) return k;
+    }
+    const bak = prefix + now;
+    storage.setItem(bak, raw);
+    return bak;
+  } catch { return null; }
+}
+
 /** Write a value; false when the storage is full or blocked. Never throws. */
 export function writeJSON(storage, key, value) {
   try { storage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }

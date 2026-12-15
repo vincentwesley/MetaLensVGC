@@ -7,7 +7,7 @@ import {
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
   fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
-  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
+  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, draftReadable, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
 
@@ -553,4 +553,11 @@ test('migrateDraft: v1.18 saves keep every pick, plan, wish and note; draft mode
   // a one-player board with no picks (never used) stays off
   assert.equal(migrateDraft({ v: 1, board: { players: [{ id: 'p1', name: 'Me' }], picks: [] } }, lg, E, ids).enabled, false);
   assert.deepEqual(Object.keys(draftDefaults(lg, ids)).sort(), Object.keys(m).filter((k) => k !== 'parked').sort());
+});
+
+test('draftReadable: only a v1 save with players is used; anything else is kept aside by the tool', () => {
+  assert.equal(draftReadable(null), false);
+  assert.equal(draftReadable({ v: 2, board: { players: [{ id: 'p1' }] } }), false);
+  assert.equal(draftReadable({ v: 1, board: { players: [] } }), false);
+  assert.equal(draftReadable({ v: 1, board: { players: [{ id: 'p1', name: 'Me' }] } }), true);
 });

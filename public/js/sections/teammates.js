@@ -5,6 +5,7 @@
 import { usage, atMinN, coUsage, cores, ladderMerge, rankedSeason, speciesDetail } from '../lib/aggregate.js';
 import { ladderCoMatrix, ladderPairs } from '../lib/ladder-field.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
+import { esc } from '../lib/html.js';
 
 function card(title) {
   const el = document.createElement('div');
@@ -261,11 +262,12 @@ export default {
           textStyle: { color: theme.ink, fontFamily: theme.fontFamily },
           formatter: (p) => {
             const [c, r, val, n] = p.data.value;
-            if (lad) return r === c ? `<b>${keys[r]}</b>` : val == null ? `<b>${keys[r]}</b> + <b>${keys[c]}</b><br/>not in top 20` : `<b>${keys[c]}</b> is ${val.toFixed(1)}% of <b>${keys[r]}</b>'s teammates`;
-            if (r === c) return `<b>${keys[r]}</b><br/>solo usage n=${n}`;
-            if (val == null) return `<b>${keys[r]}</b> + <b>${keys[c]}</b><br/>insufficient data (n=${n})`;
+            const k = keys.map(esc);
+            if (lad) return r === c ? `<b>${k[r]}</b>` : val == null ? `<b>${k[r]}</b> + <b>${k[c]}</b><br/>not in top 20` : `<b>${k[c]}</b> is ${val.toFixed(1)}% of <b>${k[r]}</b>'s teammates`;
+            if (r === c) return `<b>${k[r]}</b><br/>solo usage n=${n}`;
+            if (val == null) return `<b>${k[r]}</b> + <b>${k[c]}</b><br/>insufficient data (n=${n})`;
             const label = mode === 'lift' ? `lift ${val.toFixed(2)}×` : `${val.toFixed(1)}% of teams together`;
-            return `<b>${keys[r]}</b> + <b>${keys[c]}</b><br/>${label} (n=${n})`;
+            return `<b>${k[r]}</b> + <b>${k[c]}</b><br/>${label} (n=${n})`;
           },
         },
         grid: { left: narrow ? 24 : 40, right: 20, top: 10, bottom: narrow ? 40 : 70, containLabel: false },

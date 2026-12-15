@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJSON, writeJSON, withDefaults, makeSaver } from '../public/js/lib/persist.js';
+import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable } from '../public/js/lib/persist.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
@@ -52,4 +52,23 @@ test('makeSaver: debounces, flush writes at once, reports a failure streak once'
   ok = true;
   s.save(); s.flush(); ok = false; s.save(); s.flush();
   assert.equal(errors, 2);
+});
+
+test('keepUnreadable copies a save aside once, before it can be written over', () => {
+  const m = new Map();
+  const s = {
+    getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)),
+    get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null,
+  };
+  assert.equal(keepUnreadable(s, 'tb'), null); // nothing saved: nothing to keep
+  s.setItem('tb', '{not json');
+  assert.equal(keepUnreadable(s, 'tb', 111), 'tb.unreadable-111');
+  assert.equal(m.get('tb.unreadable-111'), '{not json');
+  assert.equal(keepUnreadable(s, 'tb', 222), 'tb.unreadable-111'); // same content: no second copy
+  assert.equal(m.size, 2);
+  s.setItem('tb', '{"v":2}');
+  assert.equal(keepUnreadable(s, 'tb', 333), 'tb.unreadable-333');
+  assert.equal(keepUnreadable(full, 'tb'), null);
+  assert.equal(keepUnreadable(blocked, 'tb'), null);
+  assert.equal(keepUnreadable(undefined, 'tb'), null);
 });
