@@ -1,6 +1,6 @@
 {
   "name": "metalensvgc",
-  "version": "1.23.2",
+  "version": "1.24.0",
   "scripts": {
     "data": "node scripts/build-data.js",
     "pokedex": "node scripts/build-pokedex.js",

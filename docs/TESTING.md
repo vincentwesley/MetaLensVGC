@@ -688,3 +688,13 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Also checked: every species' types in teambuilder.json, dex.json, dex-natdex.json and both pokedex files match the
   pokemon-showdown package (0 mismatches), so the chart was the only type error.
 - Not checked in a browser in this session (no Chromium here); the live site was checked after the merge.
+
+### v1.24.0 (league codes checked on the server), 2026-12-15
+- Unit: `test/league-code-function.test.js` runs the Pages Function with codes made up on each run: right code (any
+  capitals, spaces) gives `{ id }`, near misses 404, no `LEAGUE_CODES` 503, GET 405, cross-site 403, non-JSON 415, bad
+  bodies 400, oversized 413; server and page normalise codes the same way. `test/draft.test.js`: templates hold no hash
+  or code, `checkLeagueCode` posts the normalised code and throws on 503 / offline, `findTemplate` picks by the answer's id.
+- Locally with `wrangler pages dev public` and a made-up code in `.dev.vars` (gitignored), headless Chromium: wrong code
+  shows "That code isn't right", the right code loads league-1 (14 players) and the saved board holds no code; reload with
+  the endpoint unreachable keeps the board open and unchanged; a 503 shows "Couldn't check the code right now"; a board
+  saved before v1.22 with the code stored keeps its players and ends with `league: { id: 'league-1' }` and no code.

@@ -7,7 +7,7 @@ import {
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
   fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
-  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
+  findTemplate, templateById, checkLeagueCode, normCode, LEAGUE_CODE_URL, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
 
@@ -441,27 +441,67 @@ test('10th pick: 6 points left takes a 6-pointer with no warning, even with ever
 const tpl = JSON.parse(readFileSync(new URL('../public/data/league-templates.json', import.meta.url)));
 const LEAGUE = ['Karyl', 'Woody', 'Nanda', 'Jasper', 'Joshua', 'Chester', 'Xin Liang', 'Reuben', 'Jeron', 'Wai Chun', 'Darren', 'Russell', 'Vincent', 'Jordan'];
 
-test('league templates hold only a hash of each code, never the code', () => {
+test('league templates hold no code and nothing to check a code against', () => {
+  assert.equal(tpl.version, 3);
   for (const t of tpl.templates) {
-    assert.match(t.hash, /^[0-9a-f]{64}$/);
     assert.equal('code' in t, false);
+    assert.equal('hash' in t, false);
     assert.ok(t.id);
   }
+  // No 64-hex string (an old-style hash) anywhere in the file.
+  assert.doesNotMatch(JSON.stringify(tpl), /[0-9a-f]{64}/);
 });
 
-test('findTemplate: matches by hash, case and spaces ignored, other codes are not valid', async () => {
-  const kdf = { salt: 'test', iterations: 1000 };
-  const h = await leagueCodeHash('Ab C1', kdf);
-  assert.equal(h, await leagueCodeHash('abc1', kdf));
-  assert.notEqual(h, await leagueCodeHash('ABC', kdf));
-  assert.equal(await leagueCodeHash('', kdf), null);
-  const real = await leagueCodeHash('TESTCODE9');
-  const file = { templates: [{ id: 'x', hash: real, name: 'T', players: ['A'] }] };
-  for (const c of ['TESTCODE9', 'testcode9', ' TestCode9 ', 'TEST CODE9']) assert.equal((await findTemplate(file, c))?.id, 'x', c);
-  for (const c of ['TESTCODE', 'TESTCODE99', '', null, undefined]) assert.equal(await findTemplate(file, c), null, String(c));
-  assert.equal(await findTemplate(null, 'TESTCODE9'), null);
+/** A stand-in for the server: answers like functions/api/league-code.js for one made-up code. */
+function fakeServer(secret, id, calls = []) {
+  return async (url, init) => {
+    calls.push({ url, init });
+    const { code } = JSON.parse(init.body);
+    const ok = code === secret;
+    return { ok, status: ok ? 200 : 404, json: async () => (ok ? { id } : { error: 'no_match' }) };
+  };
+}
+
+test('checkLeagueCode: posts the code with spaces dropped and capitals, gives the id or null', async () => {
+  const secret = `T${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+  const calls = [];
+  const f = fakeServer(secret, 'x', calls);
+  assert.equal(await checkLeagueCode(` ${secret.toLowerCase().slice(0, 3)} ${secret.slice(3)} `, f), 'x');
+  assert.equal(calls[0].url, LEAGUE_CODE_URL);
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { code: secret });
+  assert.equal(await checkLeagueCode(`${secret}9`, f), null);
+  const before = calls.length;
+  for (const c of ['', '   ', null, undefined]) assert.equal(await checkLeagueCode(c, f), null);
+  assert.equal(calls.length, before, 'an empty code never reaches the server');
+});
+
+test('checkLeagueCode: a failed check throws instead of saying the code is wrong', async () => {
+  const down = async () => ({ ok: false, status: 503, json: async () => ({ error: 'not_set_up' }) });
+  await assert.rejects(checkLeagueCode('ABC', down), /503/);
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(checkLeagueCode('ABC', offline), /Failed to fetch/);
+  const odd = async () => ({ ok: true, status: 200, json: async () => ({ id: 7 }) });
+  assert.equal(await checkLeagueCode('ABC', odd), null);
+});
+
+test('findTemplate: the server answer picks the template by id; unknown ids and empty lists give null', async () => {
+  const file = { templates: [{ id: 'x', name: 'T', players: ['A'] }] };
+  assert.equal((await findTemplate(file, 'anything', async () => 'x'))?.name, 'T');
+  assert.equal(await findTemplate(file, 'anything', async () => 'gone'), null);
+  assert.equal(await findTemplate(file, 'anything', async () => null), null);
+  let asked = false;
+  assert.equal(await findTemplate(null, 'anything', async () => { asked = true; return 'x'; }), null);
+  assert.equal(asked, false, 'no templates: nothing to unlock, so the server is not asked');
+  await assert.rejects(findTemplate(file, 'anything', async () => { throw new Error('down'); }), /down/);
   assert.equal(templateById(file, 'x').name, 'T');
   assert.equal(templateById(file, 'nope'), null);
+});
+
+test('normCode: spaces dropped, capitals', () => {
+  assert.equal(normCode(' ab c\t1 '), 'ABC1');
+  assert.equal(normCode(null), '');
 });
 
 test('the league template: Reg M-D, the league budget and roster', () => {
