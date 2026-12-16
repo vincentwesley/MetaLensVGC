@@ -720,13 +720,16 @@ export const draftDefaults = (preset, makeId) => ({
   ui: { tab: 'picks', sort: 'pts', dir: 1, q: '', chips: [], show: 'all' },
 });
 
+/** True when migrateDraft can use a saved value; anything else would be replaced by defaults. */
+export const draftReadable = (raw) => Boolean(raw && raw.v === 1 && Array.isArray(raw.board?.players) && raw.board.players.length);
+
 /**
  * A saved draft state (any earlier v1 save) brought up to date: missing fields get defaults, unknown entries are
  * dropped, and a board saved before draft mode existed (v1.18) opens with draft mode on when it has picks or players.
  */
 export function migrateDraft(raw, preset, byId, makeId) {
   const d = draftDefaults(preset, makeId);
-  if (!raw || raw.v !== 1 || !Array.isArray(raw.board?.players) || !raw.board.players.length) return d;
+  if (!draftReadable(raw)) return d;
   const st = { ...d, ...raw };
   st.board = { ...d.board, ...raw.board };
   // Nothing a user saved is thrown away when the league list changes: picks, plan entries, wishes and notes for

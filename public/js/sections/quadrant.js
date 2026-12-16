@@ -4,6 +4,7 @@
 import { usage, atMinN, ladderMerge } from '../lib/aggregate.js';
 import { ladderQuadrant } from '../lib/ladder-field.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
+import { esc } from '../lib/html.js';
 
 const QUADRANTS = [
   { id: 'pillars', label: 'Meta Pillars', xHigh: true, yHigh: true },
@@ -110,8 +111,8 @@ export default {
         tooltip: {
           backgroundColor: theme.tooltipBg, borderColor: theme.border, textStyle: { color: theme.ink },
           formatter: (p) => (lad
-            ? `<b>${p.data.key}</b><br/>rated usage: ${p.data.value[0].toFixed(1)}%<br/>equal-weight usage: ${p.data.value[1].toFixed(1)}%<br/>raw n=${p.data.n}`
-            : `<b>${p.data.key}</b><br/>usage: ${(p.data.value[0]).toFixed(1)}%<br/>win: ${(p.data.value[1]).toFixed(1)}%<br/>n=${p.data.n}`),
+            ? `<b>${esc(p.data.key)}</b><br/>rated usage: ${p.data.value[0].toFixed(1)}%<br/>equal-weight usage: ${p.data.value[1].toFixed(1)}%<br/>raw n=${p.data.n}`
+            : `<b>${esc(p.data.key)}</b><br/>usage: ${(p.data.value[0]).toFixed(1)}%<br/>win: ${(p.data.value[1]).toFixed(1)}%<br/>n=${p.data.n}`),
         },
         xAxis: {
           type: 'log', logBase: 10, name: 'Usage % (log scale)', nameLocation: 'middle', nameGap: 28,

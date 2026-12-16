@@ -11,9 +11,9 @@ import {
   typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
   wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder, blockReason,
   fixUsageKeys, backupOf, readBackup, hitsType, answers, entrySetUsage, teamCardData,
-  findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, HISTORY_MAX,
+  findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, HISTORY_MAX,
 } from '../lib/draft.js';
-import { readJSON, writeJSON, makeSaver } from '../lib/persist.js';
+import { readJSON, writeJSON, makeSaver, keepUnreadable } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
 import { TYPE_COLORS, TYPES } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -72,7 +72,7 @@ export function createDraft(ctx, host) {
     templates = tp || { templates: [] };
     ({ entries, unmatched, illegal } = resolveEntries(ix, lg.entries, f));
     byId = new Map(entries.map((e) => [e.id, e]));
-    st = migrateDraft(readJSON(localStorage, DRAFT_KEY), preset, byId, uid);
+    st = loadDraft();
     forgetSavedCode();
     const q = new URLSearchParams(location.search).get('board');
     if (q) {
@@ -87,13 +87,23 @@ export function createDraft(ctx, host) {
     }).catch(() => { /* no usage: lists show no % */ });
     // Another tab of this site changed the board: take its version (the last write wins either way).
     window.addEventListener('storage', (ev) => {
-      if (ev.key !== DRAFT_KEY || !ev.newValue) return;
-      st = migrateDraft(readJSON(localStorage, DRAFT_KEY), preset, byId, uid);
+      // Keep this tab's version while it has a change waiting to be saved (it is written next anyway).
+      if (ev.key !== DRAFT_KEY || !ev.newValue || saver.pending) return;
+      st = loadDraft();
       forgetSavedCode();
       host.refresh();
       toast('The draft board was updated in another tab.');
     });
   });
+
+  /** The saved board, brought up to date. A save that can't be read is copied aside first, never written over. */
+  function loadDraft() {
+    const raw = readJSON(localStorage, DRAFT_KEY);
+    if (!draftReadable(raw) && keepUnreadable(localStorage, DRAFT_KEY)) {
+      toast('Your saved draft board could not be read, so a copy was kept in this browser and a new board was started.', { type: 'error' });
+    }
+    return migrateDraft(raw, preset, byId, uid);
+  }
 
   /**
    * Boards saved before v1.22.0 kept the typed league code, and 1.19 saved the code as the league's name too. Keep the

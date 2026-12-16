@@ -7,6 +7,7 @@
 import { usage, ladderMerge, rankedSeason, metaSpeed, speedSpecies } from '../lib/aggregate.js';
 import { rankedSource } from '../ui/meta.js';
 import { calcStat, RULES } from '../lib/stats.js';
+import { esc } from '../lib/html.js';
 
 function card(title) {
   const el = document.createElement('div');
@@ -290,11 +291,11 @@ export default {
           backgroundColor: theme.tooltipBg, borderColor: theme.border, textStyle: { color: theme.ink, fontFamily: theme.fontFamily },
           formatter: (p) => {
             // The "You" benchmark markLine has its own tooltip (no row behind it).
-            if (p.componentType === 'markLine') return `You (${bench0?.key}): ${p.value}`;
+            if (p.componentType === 'markLine') return `You (${esc(bench0?.key)}): ${p.value}`;
             const r = rowsRev[p.dataIndex];
             if (!r) return '';
             const rangeTxt = r.modMin === r.modMax ? `${r.modMin}` : `${r.modMin}–${r.modMax}`;
-            return `<b>${r.key}</b><br/>Speed: ${rangeTxt}<br/>${SOURCE_LABEL[r.source]} — ${r.detail}<br/>${r.rank ? `in-game rank #${r.rank}` : `n=${ctx.fmt.n(r.n)}`}`;
+            return `<b>${esc(r.key)}</b><br/>Speed: ${rangeTxt}<br/>${esc(SOURCE_LABEL[r.source])} — ${esc(r.detail)}<br/>${r.rank ? `in-game rank #${r.rank}` : `n=${ctx.fmt.n(r.n)}`}`;
           },
         },
         grid: { left: 30, right: 30, top: 10, bottom: 20, containLabel: false },

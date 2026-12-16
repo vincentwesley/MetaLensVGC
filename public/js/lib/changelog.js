@@ -8,6 +8,14 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.23.3', date: '2026-12-15', title: 'Saved work is never written over',
+    notes: [
+      { tag: 'FIX', text: 'If your saved teams or draft board ever can\u2019t be read (a damaged save, or one made by a newer version), a copy is now kept in this browser before anything new is saved, and a message says so. Before, the Teambuilder or the draft board started empty and the empty one could replace the old save.' },
+      { tag: 'FIX', text: 'Two tabs open on the draft board: a change you just made in one tab is no longer replaced by the other tab\u2019s older version before it saves.' },
+      { tag: 'FIX', text: 'Chart tooltips and the Compare table show names as plain text, and a CSV export opens safely in Excel or Sheets even when a player name starts with = + - or @.' },
+    ],
+  },
+  {
     version: '1.23.2', date: '2026-12-14', title: 'Draft budget and type chart fixes',
     notes: [
       { tag: 'FIX', text: 'Late in a draft you can pick anything that leaves 1 point for each of your other slots. Before, the most you could spend also saved points for the cheapest Pok\u00e9mon still open, so with 6 points and 2 slots left and no 1- or 2-pointers open it refused anything over 3. That case now shows a warning instead of blocking the pick, and Best available and the wishlist still suggest only picks that fill your roster.' },
