@@ -120,7 +120,7 @@ Percentages via `fmt.pct` (one decimal; a nonzero share shows "<0.1%", never 0).
 ## Name
 The site is **MetaLens VGC** (`metalensvgc.pages.dev`, repo `MetaLensVGC`). Use this name everywhere.
 Creator credits (owner's request): the "Credits" card at the end of `index.html` ("Made by Vin", no full name) links vwesley.dev, Instagram @vinnql
-and X @Vin_Koe, with the owner's character art (`public/img/creator.webp`, white keyed out); the footer links vwesley.dev.
+and X @Vinnql_, with the owner's character art (`public/img/creator.webp`, white keyed out); the footer links vwesley.dev.
 
 ## Sections at a glance (page order)
 Header (gear settings panel + meta clock) -> sticky filter bar + active-filter chips -> Meta Snapshot (top cards + KPIs) -> Pokédex (every species; a card opens the deep dive, never filters) ->
