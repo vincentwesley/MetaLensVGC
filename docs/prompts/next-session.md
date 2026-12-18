@@ -4,6 +4,7 @@
 - This session: v1.23.4 (main account, security review follow-up): Paste a list of picks and moving a pick now use the same rules as a single Pick (`pickProblem` in lib/draft.js: legality, one variant, roster, points), so a pasted list can't go over budget. Merged #37 (unreadable saves kept), #35 (X @Vinnql_) and #39 (tracker rule). Separate PR keeps the data workflows' write token out of .git/config.
 - Next step: none. Only fix real bugs.
 - Waiting on Vin: #38 (league codes checked on the server) needs a new league code saved as the Pages secret `LEAGUE_CODES` first; steps are in #38. The old code is still in the public git history until then.
+
 ## Handover: v1.20.0 (2026-12-12, in review)
 Branch `claude/draft-code-gate` from the merged v1.19.0, PR into `claude/pokemon-vgc-metagame-dashboard-9whe1a` (production). Preview: https://claude-draft-code-gate.metalensvgc.pages.dev. Merge only on Vin's yes. What changed: see CLAUDE.md "v1.20.0" bullet and the changelog.
 
