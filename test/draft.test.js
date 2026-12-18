@@ -7,7 +7,7 @@ import {
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
   fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
-  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, draftReadable, HISTORY_MAX,
+  findTemplate, templateById, leagueCodeHash, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, draftReadable, pickProblem, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
 
@@ -60,6 +60,18 @@ test('budget planner: most for the next pick leaves 1 point per remaining slot',
   assert.equal(x.slotsLeft, 8);
   assert.equal(x.maxNext, 55 - 7);
   assert.equal(budgetOf(board([], 9), 'a', E).maxNext, 87);
+});
+
+test('pickProblem: the same rules for Pick, a pasted list and moving a pick', () => {
+  const rich = board(['incineroar', 'rillaboom', 'sneasler', 'megagengar'].map((e) => ({ e, p: 'a' })));
+  // 80 spent, 15 left, 6 slots: at most 10 for the next pick, so a pasted 20-pointer is refused
+  assert.equal(pickProblem(rich, g('basculegion'), 'a', E), 'can spend up to 10');
+  assert.equal(pickProblem(rich, g('basculegion'), 'b', E), null);
+  assert.equal(pickProblem(board([{ e: 'megacharizardy', p: 'a' }]), g('charizard'), 'a', E), 'has Mega Charizard Y');
+  const full = board([{ e: 'incineroar', p: 'a' }, { e: 'rillaboom', p: 'a' }], 2);
+  assert.equal(pickProblem(full, g('sneasler'), 'a', E), 'roster is full');
+  assert.equal(pickProblem(board(), { ...g('incineroar'), legal: false }, 'a', E), 'not legal in Reg M-D');
+  assert.equal(pickProblem(board(), g('incineroar'), 'a', E), null);
 });
 
 test('league rules: one variant per species, other players unaffected, taken and over budget', () => {

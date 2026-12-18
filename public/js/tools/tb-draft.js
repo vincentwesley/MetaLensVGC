@@ -11,7 +11,7 @@ import {
   typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
   wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder, blockReason,
   fixUsageKeys, backupOf, readBackup, hitsType, answers, entrySetUsage, teamCardData,
-  findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, HISTORY_MAX,
+  findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, pickProblem, HISTORY_MAX,
 } from '../lib/draft.js';
 import { readJSON, writeJSON, makeSaver, keepUnreadable } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
@@ -153,14 +153,7 @@ export function createDraft(ctx, host) {
     return statusOf(board(), e, me(), byId);
   }
   /** Can this player take the entry now? null = yes, else the reason in a few words. */
-  function cantTake(e, pid) {
-    if (!e.legal) return 'not legal in Reg M-D';
-    const why = blockReason(picksOf(st.board, pid, byId), e);
-    if (why) return `has ${why.match(/^You have (.+?):/)?.[1] || 'a form of it'}`;
-    const s = statusOf(st.board, e, pid, byId);
-    if (s.state === 'over') return budgetOf(st.board, pid, byId).slotsLeft ? `can spend up to ${Math.max(0, budgetOf(st.board, pid, byId).maxNext)}` : 'roster is full';
-    return null;
-  }
+  function cantTake(e, pid) { return pickProblem(st.board, e, pid, byId); }
 
   function take(e, pid) {
     if (readOnly() || ownerOf(st.board, e.id)) return;
@@ -176,8 +169,8 @@ export function createDraft(ctx, host) {
     const x = st.board.picks.find((p) => p.e === e.id);
     if (!x || x.p === pid) return;
     const others = { ...st.board, picks: st.board.picks.filter((p) => p !== x) };
-    const why = !e.legal ? 'not legal' : blockReason(picksOf(others, pid, byId), e);
-    if (why) { toast(`${playerName(pid)} can't have ${e.label}: ${why.replace(/^You have/, 'has')}.`, { type: 'error' }); return; }
+    const why = pickProblem(others, e, pid, byId);
+    if (why) { toast(`${playerName(pid)} can't have ${e.label}: ${why}.`, { type: 'error' }); return; }
     pushHistory({ op: 'move', e: e.id, from: x.p, p: pid, t: Date.now() });
     x.p = pid;
     changed();
@@ -1299,8 +1292,9 @@ export function createDraft(ctx, host) {
         const done = [], skipped = [];
         for (const e of matched) {
           if (ownerOf(st.board, e.id)) { skipped.push(`${e.label} (already picked)`); continue; }
-          const why = blockReason(picksOf(st.board, pid, byId), e);
-          if (why) { skipped.push(`${e.label} (${why})`); continue; }
+          // Same rules as a single Pick, checked against the picks marked so far, so a long list can't go over budget.
+          const why = pickProblem(st.board, e, pid, byId);
+          if (why) { skipped.push(`${e.label} (${playerName(pid)} ${why})`); continue; }
           st.board.picks.push({ e: e.id, p: pid, t: Date.now() });
           done.push(e.id);
         }

@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.4', date: '2026-12-18', title: 'Pasted picks follow the points budget',
+    notes: [
+      { tag: 'FIX', text: 'Paste a list of picks now checks each name the same way a single Pick does: the points you can still spend, a full roster and legality. Before, a long list could take a player over their budget. Names it can\u2019t mark are listed with the reason.' },
+      { tag: 'FIX', text: 'Moving a pick to another player checks their budget and roster too, not only the one-variant rule.' },
+    ],
+  },
+  {
     version: '1.23.3', date: '2026-12-15', title: 'Saved work is never written over',
     notes: [
       { tag: 'FIX', text: 'If your saved teams or draft board ever can\u2019t be read (a damaged save, or one made by a newer version), a copy is now kept in this browser before anything new is saved, and a message says so. Before, the Teambuilder or the draft board started empty and the empty one could replace the old save.' },
