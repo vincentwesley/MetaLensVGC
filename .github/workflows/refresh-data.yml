@@ -31,6 +31,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history so the pre-push rebase below always finds a merge base
+          # The build steps run npm scripts and the data pipeline; keep the write token out of .git/config while they
+          # run. Only the commit step below gets it, through the environment.
+          persist-credentials: false
 
       - name: Set up Node
         id: setup-node
@@ -84,6 +87,8 @@ jobs:
 
       - name: Commit data if changed
         id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         # The pipeline can run for a long time; other commits may land on the branch
         # meanwhile. Rebase the data commit onto the latest branch tip before pushing
         # (retrying if the branch moves again). The data commit only touches
@@ -94,6 +99,10 @@ jobs:
           set -o pipefail
           {
             echo "== Commit data if changed"
+            # Give git the token for this step only (checkout above doesn't store it).
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            echo "::add-mask::$auth"
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0='http.https://github.com/.extraheader' GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add public/data
