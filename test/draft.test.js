@@ -6,7 +6,7 @@ import {
   resolveEntries, budgetOf, statusOf, picksOf, blockReason, matchPasted, encodeBoard, decodeBoard, typeChart, gapCheck,
   speedOf, entryUsage, partnersOf, synergy, SYNERGY_RULES, LEAGUE_ALIASES, draftSet, entrySetUsage, showdownText,
   rosterText, bestAvailable, wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder,
-  fixUsageKeys, backupOf, readBackup, BACKUP_KIND, superEffective, hitsType, answers, teamCardData,
+  fixUsageKeys, backupOf, readBackup, BACKUP_KIND, extrasOf, putExtras, superEffective, hitsType, answers, teamCardData,
   findTemplate, templateById, checkLeagueCode, normCode, LEAGUE_CODE_URL, boardFromTemplate, removePlayer, migrateDraft, draftDefaults, draftReadable, pickProblem, HISTORY_MAX,
 } from '../public/js/lib/draft.js';
 import { decode } from '../public/js/lib/aggregate.js';
@@ -334,6 +334,39 @@ test('backup file: full round-trip, then unknown entries and players are dropped
   assert.equal(readBackup('{"kind":"something else"}', E), null);
   assert.equal(readBackup('not json', E), null);
   assert.equal(readBackup(JSON.stringify({ kind: BACKUP_KIND, v: 1, board: { players: [] } }), E), null);
+});
+
+test('restoring a backup can be undone in full: plans, wishlist, notes and order come back too', () => {
+  const st = {
+    plans: [{ id: 'x1', name: 'Plan A', ids: ['incineroar'] }, { id: 'x2', name: 'Rain', ids: ['rillaboom'] }],
+    activePlan: 'x2', wishlist: ['megagengar'], notes: { incineroar: { text: 'lead', tags: ['fake out'] } },
+    order: { snake: false, offset: 3 },
+  };
+  const before = extrasOf(st);
+  // the copy is deep: the restore below can't change it
+  Object.assign(st, { plans: [{ id: 'r0', name: 'From file', ids: [] }], activePlan: 'r0', wishlist: [], notes: {}, order: { snake: true, offset: 0 } });
+  st.plans[0].ids.push('rillaboom');
+  assert.equal(before.plans.length, 2);
+  // the history entry goes through a save and a reload as JSON
+  const saved = JSON.parse(JSON.stringify(before));
+  assert.equal(putExtras(st, saved), true);
+  assert.deepEqual(st.plans, [{ id: 'x1', name: 'Plan A', ids: ['incineroar'] }, { id: 'x2', name: 'Rain', ids: ['rillaboom'] }]);
+  assert.equal(st.activePlan, 'x2');
+  assert.deepEqual(st.wishlist, ['megagengar']);
+  assert.deepEqual(st.notes, { incineroar: { text: 'lead', tags: ['fake out'] } });
+  assert.deepEqual(st.order, { snake: false, offset: 3 });
+  // a damaged entry changes nothing it can't read, and never leaves the board without a plan
+  const st2 = { plans: [{ id: 'k', name: 'Keep', ids: [] }], activePlan: 'k', wishlist: ['a'], notes: { a: { text: 'n', tags: [] } }, order: { snake: true, offset: 1 } };
+  assert.equal(putExtras(st2, null), false);
+  assert.equal(putExtras(st2, { plans: [], wishlist: 'x', notes: [], activePlan: 'gone' }), true);
+  assert.deepEqual(st2.plans, [{ id: 'k', name: 'Keep', ids: [] }]);
+  assert.equal(st2.activePlan, 'k');
+  assert.deepEqual(st2.wishlist, ['a']);
+  assert.deepEqual(st2.order, { snake: true, offset: 1 });
+  // a saved board whose history holds a restore still loads, with the entry kept for Undo
+  const raw = { v: 1, board: { players: [{ id: 'a', name: 'Me' }], me: 'a', picks: [] }, history: [{ op: 'board', prev: { players: [{ id: 'a', name: 'Me' }], picks: [] }, label: 'Restored a backup', t: 1, extras: saved }] };
+  const m = migrateDraft(raw, { roster: 9, budget: 90 }, E, () => 'id1');
+  assert.deepEqual(m.history[0].extras, saved);
 });
 
 test('coverage: super effective moves come from the real movepool, answers explain why', () => {

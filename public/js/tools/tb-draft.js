@@ -10,10 +10,10 @@ import {
   resolveEntries, ownerOf, picksOf, budgetOf, statusOf, matchPasted, encodeBoard, decodeBoard,
   typeChart, gapCheck, speedOf, entryUsage, partnersOf, synergy, draftSet, showdownText, rosterText, bestAvailable,
   wishNext, moveItem, parseTags, allTags, noteMatches, compareRows, draftOrder, blockReason,
-  fixUsageKeys, backupOf, readBackup, hitsType, answers, entrySetUsage, teamCardData,
+  fixUsageKeys, backupOf, readBackup, extrasOf, putExtras, hitsType, answers, entrySetUsage, teamCardData,
   findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, pickProblem, HISTORY_MAX,
 } from '../lib/draft.js';
-import { readJSON, writeJSON, makeSaver, keepUnreadable } from '../lib/persist.js';
+import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
 import { TYPE_COLORS, TYPES } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -62,7 +62,15 @@ export function createDraft(ctx, host) {
   document.body.appendChild(dlg); // outside every re-rendered node, so an open dialog never gets stuck
 
   const saver = makeSaver(() => writeJSON(localStorage, DRAFT_KEY, st), {
-    delay: 120, onError: () => toast('Could not save the draft board in this browser (storage full or blocked).', { type: 'error' }),
+    delay: 120,
+    // Stays up long enough to read, and offers the one thing that keeps the board safe: a backup file.
+    onError: () => toast('Could not save the draft board in this browser (storage full or blocked). Your changes stay on this page until you close it, so download a backup now.', {
+      type: 'error', duration: 20000, action: { label: 'Download backup', onClick: downloadBackup },
+    }),
+    isNearFull: () => nearFull(localStorage),
+    onNearFull: () => toast('This browser\'s storage for MetaLens is almost full, so saving may stop working soon. Download a backup of the draft board to keep a copy.', {
+      type: 'error', duration: 20000, action: { label: 'Download backup', onClick: downloadBackup },
+    }),
   });
   const save = () => saver.save();
   const changed = () => { save(); host.refresh(); };
@@ -189,8 +197,9 @@ export function createDraft(ctx, host) {
     toast(`${e.label} is back in the pool.`, { duration: 6000, action: { label: 'Undo', onClick: undo } });
   }
   // Board-wide changes (remove a player, clear the board, apply a league code) keep the whole board for Undo.
-  function boardChange(label, next) {
-    pushHistory({ op: 'board', prev: clone(st.board), label, t: Date.now() });
+  function boardChange(label, next, extras = null) {
+    // extras: the plans, wishlist, notes and order a restore replaced, so Undo brings those back too.
+    pushHistory({ op: 'board', prev: clone(st.board), label, t: Date.now(), ...(extras ? { extras } : {}) });
     st.board = next;
     changed();
     toast(`${label}.`, { duration: 8000, action: { label: 'Undo', onClick: undo } });
@@ -209,7 +218,7 @@ export function createDraft(ctx, host) {
       const x = st.board.picks.find((p) => p.e === h.e);
       if (x) { x.p = h.from; msg = `Undone: ${lab(h.e)} is back with ${playerName(h.from)}.`; }
     } else if (h.op === 'bulk') { st.board.picks = st.board.picks.filter((x) => !h.list.includes(x.e)); msg = `Undone: ${h.list.length} pasted picks removed.`; }
-    else if (h.op === 'board') { st.board = h.prev; msg = `Undone: ${h.label.charAt(0).toLowerCase()}${h.label.slice(1)}.`; }
+    else if (h.op === 'board') { st.board = h.prev; if (h.extras) putExtras(st, h.extras); msg = `Undone: ${h.label.charAt(0).toLowerCase()}${h.label.slice(1)}.`; }
     changed();
     toast(msg, msg.startsWith("Can't") ? { type: 'error' } : undefined);
   }
@@ -1349,18 +1358,22 @@ export function createDraft(ctx, host) {
     });
   }
 
+  /** Save the whole board as a file on this device (also offered when the browser can't save). */
+  function downloadBackup() {
+    const text = JSON.stringify(backupOf(st), null, 1);
+    const a = el('a');
+    a.href = `data:application/json;charset=utf-8,${encodeURIComponent(text)}`;
+    a.download = `metalens-draft-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Backup saved.');
+  }
   function openBackup() {
     openDialog('Backup and restore', (body) => {
       body.appendChild(el('p', 'tb-hint', 'Save this board as a file to move it to another phone or computer, then restore it there. The file holds your players, picks, plans, wishlist, notes and draft order. It stays on your device: nothing is uploaded.'));
       const row = el('div', 'tb-row');
       const save1 = btn('Download backup', 'tb-btn tb-btn--primary');
       save1.addEventListener('click', () => {
-        const text = JSON.stringify(backupOf(st), null, 1);
-        const a = el('a');
-        a.href = `data:application/json;charset=utf-8,${encodeURIComponent(text)}`;
-        a.download = `metalens-draft-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a); a.click(); a.remove();
-        toast('Backup saved.');
+        downloadBackup();
       });
       const input = el('input');
       input.type = 'file';
@@ -1377,12 +1390,13 @@ export function createDraft(ctx, host) {
         const r = readBackup(await file.text(), byId);
         if (!r) { out.textContent = 'That file is not a MetaLens draft backup.'; return; }
         const summary = `${plural(r.board.players.length, 'player')}, ${plural(r.board.picks.length, 'pick')}, ${plural(r.plans.length, 'plan')}, ${r.wishlist.length} on the wishlist, ${plural(Object.keys(r.notes).length, 'note')}`;
-        if (!(await confirmDialog({ title: `Replace this board with the backup${r.saved ? ` from ${r.saved.slice(0, 10)}` : ''}?`, body: `${summary}. Undo brings back this board's picks and players.`, ok: 'Restore' }))) return;
+        if (!(await confirmDialog({ title: `Replace this board with the backup${r.saved ? ` from ${r.saved.slice(0, 10)}` : ''}?`, body: `${summary}. Undo brings back this board with its plans, wishlist and notes.`, ok: 'Restore' }))) return;
+        const before = extrasOf(st);
         Object.assign(st, { plans: r.plans.length ? r.plans : [{ id: uid(), name: 'Plan A', ids: [] }], wishlist: r.wishlist, notes: r.notes, order: r.order });
         st.activePlan = st.plans.some((p) => p.id === r.activePlan) ? r.activePlan : st.plans[0].id;
         st.enabled = true;
         if (dlg.open) dlg.close();
-        boardChange('Restored a backup', r.board);
+        boardChange('Restored a backup', r.board, before);
         toast(`Restored: ${summary}.${r.dropped ? ` ${plural(r.dropped, 'unknown item was', 'unknown items were')} left out.` : ''}`, { duration: 7000 });
       });
       row.append(save1, load, input);
