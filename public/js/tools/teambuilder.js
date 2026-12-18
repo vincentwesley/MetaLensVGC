@@ -10,7 +10,7 @@ import {
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
-import { readJSON, writeJSON, makeSaver, keepUnreadable } from '../lib/persist.js';
+import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull } from '../lib/persist.js';
 import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
 import { usage } from '../lib/aggregate.js';
@@ -91,7 +91,10 @@ export function mountTeambuilder(root, ctx) {
   const draftOn = () => Boolean(draft?.on);
   const U = () => (draftOn() ? draft.ui : lib.ui); // list settings: separate for the draft list and the teambuilder list
   const libSaver = makeSaver(() => writeJSON(localStorage, STORE_KEY, lib), {
-    delay: 150, onError: () => toast('Could not save in this browser (storage full or blocked).', { type: 'error' }),
+    delay: 150,
+    onError: () => toast('Could not save your teams in this browser (storage full or blocked). Your changes stay on this page until you close it: copy them out with Teams ▾ > Export as Showdown text > All teams and boxes.', { type: 'error', duration: 20000 }),
+    isNearFull: () => nearFull(localStorage),
+    onNearFull: () => toast('This browser\'s storage for MetaLens is almost full, so saving may stop working soon. Copy your teams out with Teams ▾ > Export as Showdown text > All teams and boxes.', { type: 'error', duration: 20000 }),
   });
   const saveUi = () => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); if (draftOn()) draft.save(); };
   function touch() { doc.updated = Date.now(); saveUi(); }

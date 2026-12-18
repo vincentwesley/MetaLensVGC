@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable } from '../public/js/lib/persist.js';
+import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL } from '../public/js/lib/persist.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
@@ -71,4 +71,31 @@ test('keepUnreadable copies a save aside once, before it can be written over', (
   assert.equal(keepUnreadable(full, 'tb'), null);
   assert.equal(keepUnreadable(blocked, 'tb'), null);
   assert.equal(keepUnreadable(undefined, 'tb'), null);
+});
+
+test('storageUsed / nearFull count keys and values, and never throw', () => {
+  const m = new Map([['ab', 'xyz'], ['k', '1234']]);
+  const s = { getItem: (k) => (m.has(k) ? m.get(k) : null), get length() { return m.size; }, key: (i) => [...m.keys()][i] ?? null };
+  assert.equal(storageUsed(s), 2 + 3 + 1 + 4);
+  assert.equal(nearFull(s, 10), true);
+  assert.equal(nearFull(s, 11), false);
+  assert.equal(nearFull(s), false);
+  assert.ok(NEAR_FULL > 1_000_000 && NEAR_FULL < 5_000_000);
+  assert.equal(storageUsed(undefined), 0);
+  assert.equal(storageUsed({ get length() { throw new Error('SecurityError'); } }), 0);
+});
+
+test('makeSaver warns once when storage is almost full, only after a write that worked', () => {
+  const t = { q: [], setTimeout(fn) { this.q.push(fn); return this.q.length; }, clearTimeout(id) { this.q[id - 1] = null; } };
+  let ok = false, near = true, warned = 0, errors = 0;
+  const s = makeSaver(() => ok, { timers: t, onError: () => errors++, isNearFull: () => near, onNearFull: () => warned++ });
+  s.save(); s.flush();
+  assert.equal(warned, 0); // a failed write is reported as an error, not as "almost full"
+  assert.equal(errors, 1);
+  ok = true;
+  s.save(); s.flush(); s.save(); s.flush();
+  assert.equal(warned, 1); // once, however many saves follow
+  const s2 = makeSaver(() => true, { timers: t, isNearFull: () => { throw new Error('x'); }, onNearFull: () => warned++ });
+  s2.save(); assert.equal(s2.flush(), true); // a check that throws never breaks saving
+  assert.equal(warned, 1);
 });

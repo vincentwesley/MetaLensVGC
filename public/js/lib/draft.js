@@ -557,6 +557,26 @@ export function backupOf(st, now = new Date()) {
 }
 
 /**
+ * A copy of the parts of a draft state, besides the board, that restoring a backup replaces (plans, wishlist,
+ * notes, draft order), so undoing the restore can put them back. Kept in the board's undo history entry.
+ */
+export function extrasOf(st) {
+  return JSON.parse(JSON.stringify({
+    plans: st.plans, activePlan: st.activePlan ?? null, wishlist: st.wishlist, notes: st.notes, order: st.order,
+  }));
+}
+/** Put back what extrasOf copied. Fields that are missing or the wrong shape are left as they are. */
+export function putExtras(st, x) {
+  if (!x || typeof x !== 'object') return false;
+  if (Array.isArray(x.plans) && x.plans.length) st.plans = x.plans;
+  if (Array.isArray(x.wishlist)) st.wishlist = x.wishlist;
+  if (x.notes && typeof x.notes === 'object' && !Array.isArray(x.notes)) st.notes = x.notes;
+  if (x.order && typeof x.order === 'object') st.order = { snake: x.order.snake !== false, offset: Number(x.order.offset) || 0 };
+  st.activePlan = st.plans.some((p) => p.id === x.activePlan) ? x.activePlan : st.plans[0]?.id ?? null;
+  return true;
+}
+
+/**
  * Read a backup file's text. Returns null when it isn't a MetaLens draft backup; otherwise the state pieces, with
  * every unknown entry, unknown player or duplicate dropped and counted (like decodeBoard). History starts empty.
  */

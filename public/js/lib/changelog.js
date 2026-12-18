@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.5', date: '2026-12-18', title: 'Undoing a restore brings everything back',
+    notes: [
+      { tag: 'FIX', text: 'Undo after Restore from file now brings back the draft board\u2019s plans, wishlist, notes and draft order as well as its players and picks. Before, Undo only brought back the board, so the plans and notes the restore replaced were gone.' },
+      { tag: 'FIX', text: 'When this browser can\u2019t save (storage full or blocked), the message now stays up for 20 seconds instead of 4, says your changes are only on the page until you close it, and the draft board\u2019s message has a Download backup button.' },
+      { tag: 'NEW', text: 'A warning when this browser\u2019s storage for MetaLens is almost full, before saving stops working, with a way to keep a copy of your teams or draft board.' },
+    ],
+  },
+  {
     version: '1.23.4', date: '2026-12-18', title: 'Pasted picks follow the points budget',
     notes: [
       { tag: 'FIX', text: 'Paste a list of picks now checks each name the same way a single Pick does: the points you can still spend, a full roster and legality. Before, a long list could take a player over their budget. Names it can\u2019t mark are listed with the reason.' },

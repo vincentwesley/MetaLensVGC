@@ -58,11 +58,31 @@ export function withDefaults(defaults, saved) {
 const structuredCloneSafe = (x) => (x && typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : x);
 
 /**
- * A debounced saver: save() schedules a write, flush() writes now if one is pending (call it when the page is
- * hidden or closed). write() returns false on failure; onError runs once per failure streak.
+ * Characters this origin's localStorage holds (keys plus values). Browsers cap it at about 5 million characters,
+ * and every write fails once it is full. Returns 0 when the storage can't be read. Never throws.
  */
-export function makeSaver(write, { delay = 150, onError = () => {}, timers = globalThis } = {}) {
-  let timer = null, pending = false, failing = false;
+export function storageUsed(storage) {
+  try {
+    let n = 0;
+    const len = typeof storage?.length === 'number' ? storage.length : 0;
+    for (let i = 0; i < len; i++) {
+      const k = storage.key(i);
+      if (k != null) n += k.length + (storage.getItem(k)?.length || 0);
+    }
+    return n;
+  } catch { return 0; }
+}
+/** About 70% of the smallest common localStorage cap: past this, warn before saves start to fail. */
+export const NEAR_FULL = 3_500_000;
+export const nearFull = (storage, limit = NEAR_FULL) => storageUsed(storage) >= limit;
+
+/**
+ * A debounced saver: save() schedules a write, flush() writes now if one is pending (call it when the page is
+ * hidden or closed). write() returns false on failure; onError runs once per failure streak. After a write that
+ * worked, isNearFull() is asked and onNearFull runs once per saver (storage almost full, saves may fail soon).
+ */
+export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull = () => false, onNearFull = () => {}, timers = globalThis } = {}) {
+  let timer = null, pending = false, failing = false, warned = false;
   const run = () => {
     timer = null;
     if (!pending) return true;
@@ -70,6 +90,11 @@ export function makeSaver(write, { delay = 150, onError = () => {}, timers = glo
     const ok = write();
     if (!ok && !failing) onError();
     failing = !ok;
+    if (ok && !warned) {
+      let near = false;
+      try { near = isNearFull(); } catch { near = false; }
+      if (near) { warned = true; onNearFull(); }
+    }
     return ok;
   };
   return {

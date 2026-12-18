@@ -688,3 +688,17 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Also checked: every species' types in teambuilder.json, dex.json, dex-natdex.json and both pokedex files match the
   pokemon-showdown package (0 mismatches), so the chart was the only type error.
 - Not checked in a browser in this session (no Chromium here); the live site was checked after the merge.
+
+### v1.23.5 (undo a restore in full, storage warnings), 2026-12-18
+- Bug (security review follow-up): Restore from file replaced plans, wishlist, notes and order, but Undo only put the board back.
+  The board history entry now carries `extras` (`extrasOf` / `putExtras` in lib/draft.js) and Undo puts them back.
+- Save failure toast (`makeSaver` onError) stays 20 s; draft one has Download backup. New `storageUsed` / `nearFull` / `NEAR_FULL`
+  (3.5M characters, about 70% of the smallest common localStorage cap) in lib/persist.js: one "almost full" warning per saver.
+- Unit: 527 pass (new: restore undo round trip through JSON and `migrateDraft`, damaged entries, `storageUsed`, near-full once).
+- Browser (`e2e/draft-saving.spec.js`, cloud config, 1 pass): restore then Undo brings plans, active plan, order and players
+  back and survives a reload; with a 3.6M-character filler key a save shows one "almost full" toast with Download backup;
+  with setItem throwing, the error toast is still up after 5 s, Download backup gives a file with the current board, and the
+  old save in localStorage is unchanged. No page errors.
+- `e2e/app.spec.js` on the cloud config: 74 of 75 pass. "one sprite scale (24/32/48/96)" fails here on the unchanged code too
+  (a sprite width outside the list in this sandbox's Chromium), so it is not from this change; worth a look in a normal browser.
+
