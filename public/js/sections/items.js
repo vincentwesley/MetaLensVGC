@@ -9,6 +9,7 @@ import {
 } from '../lib/aggregate.js';
 import { RANKED_NA, rankedSource, clickHint } from '../ui/meta.js';
 import { nameMatcher } from '../lib/names.js';
+import { esc } from '../lib/html.js';
 
 const TOP_ITEMS = 20;
 const TOP_MONS = 20;
@@ -116,12 +117,12 @@ export default {
           textStyle: { color: theme.ink, fontFamily: theme.fontFamily },
           formatter: (p) => {
             const r = p.data.row;
-            const lines = [`<b>${r.name}</b>`, `${ctx.fmt.pct(r.pct)} ${pctLabel}`];
+            const lines = [`<b>${esc(r.name)}</b>`, `${ctx.fmt.pct(r.pct)} ${pctLabel}`];
             if (mode !== 'ladder') {
               lines.push(`${ctx.fmt.n(r.n)} teams · ${ctx.fmt.n(r.slots)} Pokémon`);
               if (r.winPct != null) lines.push(`win ${ctx.fmt.pct(r.winPct)} (${ctx.fmt.pct(r.ci[0])}–${ctx.fmt.pct(r.ci[1])})`);
             }
-            if (r.holders.length) lines.push(`held by: ${r.holders.slice(0, 4).map((h) => `${h.key} ${ctx.fmt.pct(h.pct)}`).join(', ')}`);
+            if (r.holders.length) lines.push(`held by: ${r.holders.slice(0, 4).map((h) => `${esc(h.key)} ${ctx.fmt.pct(h.pct)}`).join(', ')}`);
             return lines.join('<br/>');
           },
         },

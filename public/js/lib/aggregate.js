@@ -966,8 +966,11 @@ export function toJSONRows(teams) {
 }
 
 function csvEscape(v) {
-  const s = String(v ?? '');
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  let s = String(v ?? '');
+  // Text from the data (player names) that starts like a formula would run as one when the file is opened in
+  // Excel or Sheets; a leading ' makes it plain text. Numbers are left alone.
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export function toCSV(teams) {

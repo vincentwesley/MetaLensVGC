@@ -263,6 +263,13 @@ test('toCSV / toJSONRows: header row + one row per team, values escaped', () => 
   assert.ok(lines[0].startsWith('id,player,country'));
 });
 
+test('toCSV: a player name that looks like a formula is written as plain text', () => {
+  const t = { ...teams[0], player: '=HYPERLINK("http://x","hi")', placing: -1 };
+  const row = toCSV([t]).split('\n')[1];
+  assert.ok(row.includes(`"'=HYPERLINK(""http://x"",""hi"")"`));
+  assert.ok(row.includes(',-1,'), 'numbers are left alone');
+});
+
 test('ladderMerge weights months by battles and filters by date', async () => {
   const { ladderMerge } = await import('../public/js/lib/aggregate.js');
   const ladder = { cutoff: 1760, months: [

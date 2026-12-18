@@ -3,6 +3,7 @@
 // plus biggest risers / fallers. Reads the raw view.ladder.months (not the merged range).
 import { compareMonths } from '../lib/compare.js';
 import { clickHint } from '../ui/meta.js';
+import { esc } from '../lib/html.js';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -122,7 +123,7 @@ export default {
       const showChange = !!r.a;
       const wrap = el('div', 'table-wrap table-wrap--scroll');
       const table = el('table', 'data-table');
-      table.innerHTML = `<thead><tr><th>#</th><th><span class="sr-only">Sprite</span></th><th>Pokémon</th>${showChange ? `<th>${r.a}</th>` : ''}<th>${r.b}</th>${showChange ? '<th>Change</th>' : ''}<th>Top item</th></tr></thead><tbody></tbody>`;
+      table.innerHTML = `<thead><tr><th>#</th><th><span class="sr-only">Sprite</span></th><th>Pokémon</th>${showChange ? `<th>${esc(r.a)}</th>` : ''}<th>${esc(r.b)}</th>${showChange ? '<th>Change</th>' : ''}<th>Top item</th></tr></thead><tbody></tbody>`;
       const tbody = table.querySelector('tbody');
       r.rows.forEach((x, i) => {
         const tr = el('tr');
