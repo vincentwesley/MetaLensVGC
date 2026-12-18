@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-18
-- This session: v1.23.4 (main account, security review follow-up): Paste a list of picks and moving a pick now use the same rules as a single Pick (`pickProblem` in lib/draft.js: legality, one variant, roster, points), so a pasted list can't go over budget. Merged #37 (unreadable saves kept), #35 (X @Vinnql_) and #39 (tracker rule). Separate PR keeps the data workflows' write token out of .git/config.
+- This session: v1.23.5 (main account, security review follow-up): Undo after Restore from file brings back plans, wishlist, notes and order too (before, only the board came back). Save-failure messages stay up 20 s (draft one has Download backup), and a new one-time warning when localStorage is almost full. New browser check `e2e/draft-saving.spec.js`. Earlier the same day: v1.23.4 (pasted picks follow the budget).
 - Next step: none. Only fix real bugs.
 - Waiting on Vin: #38 (league codes checked on the server) needs a new league code saved as the Pages secret `LEAGUE_CODES` first; steps are in #38. The old code is still in the public git history until then.
 
