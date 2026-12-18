@@ -132,6 +132,22 @@ export function blockReason(owned, entry) {
 }
 
 /**
+ * Why `pid` can't add `entry` to `board` right now, in a few words, or null when the pick is allowed. Same rules as a
+ * single Pick: legal in the regulation, one variant per species, room on the roster and within what the player can
+ * spend. Used by Pick, by the pasted list and by moving a pick to another player, so none of them can go past a rule.
+ */
+export function pickProblem(board, entry, pid, byId) {
+  if (!entry.legal) return 'not legal in Reg M-D';
+  const why = blockReason(picksOf(board, pid, byId), entry);
+  if (why) return `has ${why.match(/^You have (.+?):/)?.[1] || 'a form of it'}`;
+  if (statusOf(board, entry, pid, byId).state === 'over') {
+    const b = budgetOf(board, pid, byId);
+    return b.slotsLeft ? `can spend up to ${Math.max(0, b.maxNext)}` : 'roster is full';
+  }
+  return null;
+}
+
+/**
  * Status of an entry for a player: mine | taken | blocked | over | illegal | open, with by / reason. An open entry
  * that would leave too few points to fill the other slots from what is still open right now carries `warn` (the pick
  * is allowed; the league only needs 1 point kept for each other slot).

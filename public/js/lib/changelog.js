@@ -1,10 +1,17 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
-    version: '1.24.0', date: '2026-12-15', title: 'League codes are checked on the server',
+    version: '1.24.0', date: '2026-12-18', title: 'League codes are checked on the server',
     notes: [
       { tag: 'IMPROVED', text: 'The site\u2019s files no longer hold anything a league code can be checked against. When you join a draft league, the site asks its server whether the code is right, and the codes are kept in the site\u2019s hosting settings. Boards that already joined stay open with every pick, plan and note.' },
       { tag: 'FIX', text: 'If the code can\u2019t be checked (for example you\u2019re offline), the Join form says so and asks you to try again, instead of saying the code is wrong.' },
+    ],
+  },
+  {
+    version: '1.23.4', date: '2026-12-18', title: 'Pasted picks follow the points budget',
+    notes: [
+      { tag: 'FIX', text: 'Paste a list of picks now checks each name the same way a single Pick does: the points you can still spend, a full roster and legality. Before, a long list could take a player over their budget. Names it can\u2019t mark are listed with the reason.' },
+      { tag: 'FIX', text: 'Moving a pick to another player checks their budget and roster too, not only the one-variant rule.' },
     ],
   },
   {

@@ -121,7 +121,7 @@ Percentages via `fmt.pct` (one decimal; a nonzero share shows "<0.1%", never 0).
 ## Name
 The site is **MetaLens VGC** (`metalensvgc.pages.dev`, repo `MetaLensVGC`). Use this name everywhere.
 Creator credits (owner's request): the "Credits" card at the end of `index.html` ("Made by Vin", no full name) links vwesley.dev, Instagram @vinnql
-and X @Vin_Koe, with the owner's character art (`public/img/creator.webp`, white keyed out); the footer links vwesley.dev.
+and X @Vinnql_, with the owner's character art (`public/img/creator.webp`, white keyed out); the footer links vwesley.dev.
 
 ## Sections at a glance (page order)
 Header (gear settings panel + meta clock) -> sticky filter bar + active-filter chips -> Meta Snapshot (top cards + KPIs) -> Pokédex (every species; a card opens the deep dive, never filters) ->
@@ -572,6 +572,8 @@ Before a session ends, update `docs/prompts/next-session.md`. Both of Vin's Clau
 - This session: what changed
 - Next step: the single next thing to do
 - Waiting on Vin: anything only Vin can do, or "nothing"
+
+At the end of every session, before reporting, update this project's row in its source tab of Vin's Projects (Focus Projects, Autopilot Projects or IRL & Robotics): status, next step, open PRs and progress toward Done when. Never edit the Now or Shipped & Upkeep tabs.
 
 Commit it with the session's work. Skip this only when the session changed nothing.
 

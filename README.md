@@ -43,7 +43,7 @@ instead of guessing; an empty state appears only when there is truly nothing, an
     evidence from real matches of similar teams: best and worst matchups (Pokémon and archetypes),
     an item check (with item clause), common teammate picks and the weakest link
   - Pokémon deep-dive drawer
-  - Credits (made by Vin: vwesley.dev, Instagram @vinnql, X @Vin_Koe)
+  - Credits (made by Vin: vwesley.dev, Instagram @vinnql, X @Vinnql_)
   - Data & methodology, with JSON/CSV download
 - **Teambuilder tab** (header switch): build a team of 6 or a box of any size, Showdown-style, for VGC 2026 Reg M-D
   (default), BSS Reg M-D or VGC 2026 Reg M-C. Only legal Pokémon, moves, items and abilities are offered, taken from
