@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.6', date: '2026-12-19', title: 'Rows stay still when sprites are slow',
+    notes: [
+      { tag: 'FIX', text: 'When the Showdown sprite server misses a Pok\u00e9mon picture, its placeholder shows at once and the real sprite swaps in if a quiet retry a few seconds later works. Before, the missing picture showed as the Pok\u00e9mon\u2019s name for those seconds, a different width per name, so leaderboard rows jumped around.' },
+      { tag: 'IMPROVED', text: 'The page\u2019s security rules now also block plugins and form posts, which the site never uses.' },
+    ],
+  },
+  {
     version: '1.23.5', date: '2026-12-18', title: 'Undoing a restore brings everything back',
     notes: [
       { tag: 'FIX', text: 'Undo after Restore from file now brings back the draft board\u2019s plans, wishlist, notes and draft order as well as its players and picks. Before, Undo only brought back the board, so the plans and notes the restore replaced were gone.' },
