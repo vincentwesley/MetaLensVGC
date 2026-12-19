@@ -29,3 +29,19 @@ test('full page: report violations outside credits (informational)', async ({ pa
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).exclude(CREDITS).analyze();
   console.log('FULL-PAGE (excl. credits):', violations.map((v) => `${v.id} x${v.nodes.length}`).join(', ') || 'none');
 });
+
+// Teambuilder's Pokémon list (wide screens show sortable column headers). Before v1.23.7: aria-sort on plain spans and
+// section dividers + "Show all" inside role=list (axe critical: aria-allowed-attr, aria-required-children).
+test('Teambuilder Pokémon list, sorted and expanded, has no axe violations (desktop)', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/#tool=teambuilder');
+  const list = page.locator('.pl-rows');
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await page.locator('.pl-sort', { hasText: 'Atk' }).click();
+  await expect(page.locator('.pl-h--on .pl-sort')).toContainText('sorted descending');
+  const more = page.locator('.pl-after .tb-more');
+  if (await more.count()) await more.click();
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).include('.pl').analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+});

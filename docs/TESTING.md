@@ -93,6 +93,7 @@ Cloud-session notes:
   under a type chip that reorders the split; clicking a line adds an Archetype chip.
 - Sprite scale: every rendered sprite is 24/32/48/96 px; item shares in the items table have one decimal and none reads 0.
   (2026-12-19: this check failed offline because a failed sprite showed as alt text during its 3 s retry; fixed in v1.23.6.)
+- Teambuilder Pokémon list at 1280 px, sorted by Atk and expanded with Show all: axe (wcag2a/aa) clean inside `.pl` (e2e/a11y.spec.js, v1.23.7).
 - Sprite host drops each sprite once (503, then 200): leaderboard sprites stay 32 px through the retry window (sampled
   every 200 ms for 4 s) and the real sprites swap in after the quiet retry (v1.23.6).
 - Fireflies: the snapshot's leader card carries 4 fireflies and the card is `is-live` only while on screen; only a newly
