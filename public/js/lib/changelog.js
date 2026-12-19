@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.7', date: '2026-12-19', title: 'Teambuilder list reads well with a screen reader',
+    notes: [
+      { tag: 'FIX', text: 'The Teambuilder\u2019s Pok\u00e9mon list now tells screen readers which column it is sorted by and in which direction, on the sort button itself, and its section dividers and Show all button no longer break the list for them. Nothing changes on screen.' },
+    ],
+  },
+  {
     version: '1.23.6', date: '2026-12-19', title: 'Rows stay still when sprites are slow',
     notes: [
       { tag: 'FIX', text: 'When the Showdown sprite server misses a Pok\u00e9mon picture, its placeholder shows at once and the real sprite swaps in if a quiet retry a few seconds later works. Before, the missing picture showed as the Pok\u00e9mon\u2019s name for those seconds, a different width per name, so leaderboard rows jumped around.' },

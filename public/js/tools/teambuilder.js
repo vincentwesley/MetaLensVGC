@@ -753,8 +753,12 @@ export function mountTeambuilder(root, ctx) {
       if (k) {
         const b = btn(l, 'pl-sort', `Sort by ${l}`);
         const on = u.sort === k;
-        c.setAttribute('aria-sort', on ? ((u.dir === 1) === ['name', 'type', 'ability'].includes(k) ? 'ascending' : 'descending') : 'none');
-        if (on) b.append(el('span', 'pl-sort__arrow', u.dir === 1 ? ' ▾' : ' ▴'));
+        // A span can't carry aria-sort (only a column header can), so the sort state is read out from the button itself.
+        if (on) {
+          c.classList.add('pl-h--on');
+          const asc = (u.dir === 1) === ['name', 'type', 'ability'].includes(k);
+          b.append(el('span', 'pl-sort__arrow', u.dir === 1 ? ' ▾' : ' ▴'), el('span', 'sr-only', asc ? ', sorted ascending' : ', sorted descending'));
+        }
         b.addEventListener('click', () => { if (u.sort === k) u.dir = -u.dir; else { u.sort = k; u.dir = 1; } saveUi(); renderList(); });
         c.appendChild(b);
       } else c.textContent = l;
@@ -765,7 +769,9 @@ export function mountTeambuilder(root, ctx) {
 
     const rowsEl = el('div', 'pl-rows');
     rowsEl.setAttribute('role', 'list');
-    body.appendChild(rowsEl);
+    // Show all and the empty state sit after the list: a list may only hold list items.
+    const afterEl = el('div', 'pl-after');
+    body.append(rowsEl, afterEl);
 
     drawPool = () => {
       const uu = U();
@@ -777,16 +783,22 @@ export function mountTeambuilder(root, ctx) {
       count.textContent = `${sorted.length} of ${rowsNow.length} ${dm ? 'entries' : 'Pokémon'}${filters ? ` · ${plural(filters, 'filter')} on` : ''}`
         + (dm ? '' : set ? ` · tap a row to put it in slot ${sel + 1}, + adds a new slot` : ' · tap a row to add it');
       rowsEl.innerHTML = '';
+      afterEl.innerHTML = '';
       const shown = shownAll ? sorted : sorted.slice(0, SHOWN);
       let last = null;
       shown.forEach((r, i) => {
-        if (secs[i] && secs[i] !== last) { rowsEl.appendChild(el('div', 'pl-sec', secs[i])); last = secs[i]; }
+        if (secs[i] && secs[i] !== last) {
+          const sec = el('div', 'pl-sec', secs[i]);
+          sec.setAttribute('role', 'listitem');
+          rowsEl.appendChild(sec);
+          last = secs[i];
+        }
         rowsEl.appendChild(dm ? draftRow(r) : poolRow(r, set));
       });
       if (sorted.length > shown.length) {
         const more = btn(`Show all ${sorted.length}`, 'tb-btn tb-more');
         more.addEventListener('click', () => { shownAll = true; drawPool(); });
-        rowsEl.appendChild(more);
+        afterEl.appendChild(more);
       }
       if (!sorted.length) {
         const empty = el('div', 'tb-empty');
@@ -796,7 +808,7 @@ export function mountTeambuilder(root, ctx) {
           c.addEventListener('click', () => { uu.q = ''; uu.chips = []; saveUi(); renderList(); });
           empty.appendChild(c);
         }
-        rowsEl.appendChild(empty);
+        afterEl.appendChild(empty);
       }
     };
     drawPool();

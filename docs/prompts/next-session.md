@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
 - Updated: 2026-12-19
-- This session: v1.23.6 (main account): a sprite the Showdown host misses now shows its placeholder at once and swaps in the real sprite after one quiet retry (before, the broken image showed as alt text for 3 s, so leaderboard rows jumped; this is why e2e "one sprite scale" failed offline). CSP adds object-src 'none' and form-action 'none'. New e2e check for the retry.
+- This session: v1.23.6 and v1.23.7 (main account). 1.23.6: a sprite the Showdown host misses shows its placeholder at once and swaps in the real sprite after one quiet retry (before, the broken image showed as alt text for 3 s, so leaderboard rows jumped; that is why e2e "one sprite scale" failed offline); CSP adds object-src 'none' and form-action 'none'. 1.23.7: Teambuilder list a11y (sort state on the sort button, not aria-sort on spans; section dividers are list items; Show all / empty state moved after the list), new axe test.
 - Next step: none. Only fix real bugs.
 - Waiting on Vin: #38 (league codes checked on the server) needs a new league code saved as the Pages secret `LEAGUE_CODES` first; steps are in #38. The old code is still in the public git history until then.
 
