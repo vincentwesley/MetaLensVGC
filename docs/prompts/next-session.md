@@ -1,7 +1,7 @@
 ## Status
 - Status: Shipped
-- Updated: 2026-12-18
-- This session: v1.23.5 (main account, security review follow-up): Undo after Restore from file brings back plans, wishlist, notes and order too (before, only the board came back). Save-failure messages stay up 20 s (draft one has Download backup), and a new one-time warning when localStorage is almost full. New browser check `e2e/draft-saving.spec.js`. Earlier the same day: v1.23.4 (pasted picks follow the budget).
+- Updated: 2026-12-19
+- This session: v1.23.6 (main account): a sprite the Showdown host misses now shows its placeholder at once and swaps in the real sprite after one quiet retry (before, the broken image showed as alt text for 3 s, so leaderboard rows jumped; this is why e2e "one sprite scale" failed offline). CSP adds object-src 'none' and form-action 'none'. New e2e check for the retry.
 - Next step: none. Only fix real bugs.
 - Waiting on Vin: #38 (league codes checked on the server) needs a new league code saved as the Pages secret `LEAGUE_CODES` first; steps are in #38. The old code is still in the public git history until then.
 
