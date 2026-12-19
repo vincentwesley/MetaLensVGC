@@ -1,5 +1,5 @@
 // Draft mode of the Teambuilder (v1.19.0): a points draft board for Reg M-D layered on the Teambuilder's Pokémon
-// list. Off by default and locked: only a league code (any capitals; league-templates.json holds only its hash) unlocks it.
+// list. Off by default and locked: only a league code (any capitals; the server checks it, the site's files never hold it) unlocks it.
 // One board per browser (localStorage metalens.draft.v1), saved on every change and on leaving the page; nothing
 // leaves the device except a read-only snapshot link or a backup file the user chooses to make. Rules and analysis:
 // lib/draft.js. The Teambuilder (tools/teambuilder.js) owns the list and the layout; this module gives it the
@@ -995,8 +995,16 @@ export function createDraft(ctx, host) {
     row.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       go.disabled = true;
-      const tpl = await findTemplate(templates, inp.value).catch(() => null);
+      let tpl = null;
+      let failed = false;
+      try { tpl = await findTemplate(templates, inp.value); } catch { failed = true; }
       go.disabled = false;
+      if (failed) {
+        msg.textContent = 'Couldn\'t check the code right now. Check your connection and try again.';
+        msg.className = 'dr-code__msg tb-bad';
+        inp.focus();
+        return;
+      }
       if (!tpl) {
         msg.textContent = inp.value.trim() ? 'That code isn\'t right. Check it with your league and try again.' : 'Type your league code first.';
         msg.className = 'dr-code__msg tb-bad';

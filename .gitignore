@@ -24,6 +24,7 @@ data-export/
 .env.*
 !.env.example
 .dev.vars
+.wrangler/
 *.db
 *.db-shm
 *.db-wal
