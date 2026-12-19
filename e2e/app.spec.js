@@ -1302,6 +1302,29 @@ test('tips strip stays pinned while scrolling; Pokédex sits after the usage + q
   expect(nav.indexOf('quadrant')).toBe(nav.indexOf('usage') + 1);
 });
 
+test('a sprite the host drops shows its placeholder at once (never alt text), then the real sprite after one quiet retry', async ({ page }) => {
+  // 1x1 PNG: the <img> keeps its 32 px box whatever the file's own size.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  const seen = new Set();
+  await page.route(/play\.pokemonshowdown\.com\/sprites\//, (r) => {
+    const url = r.request().url();
+    if (!seen.has(url)) { seen.add(url); return r.fulfill({ status: 503, body: '' }); }
+    return r.fulfill({ status: 200, contentType: 'image/png', body: png });
+  });
+  await page.goto('/');
+  await waitForUsageRendered(page);
+  const widths = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-section="usage"] img.sprite')]
+    .map((i) => i.getBoundingClientRect().width))]);
+  const srcs = () => page.locator('[data-section="usage"] img.sprite').evaluateAll((els) => els.map((e) => e.src.slice(0, 5)));
+  // Sampled through the retry window: a broken <img> would be drawn as its alt text, a different width per name.
+  for (let t = 0; t < 20; t++) {
+    expect(await widths()).toEqual([32]);
+    await page.waitForTimeout(200);
+  }
+  await expect.poll(async () => (await srcs()).filter((s) => s === 'https').length, { timeout: 8000 }).toBeGreaterThan(5);
+  expect(await widths()).toEqual([32]);
+});
+
 test('animated sprites keep their proportions (a tall 52x87 sprite is not stretched into a square)', async ({ page }) => {
   const { deflateSync, crc32 } = await import('node:zlib');
   const png = (w, h) => {

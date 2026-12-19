@@ -74,16 +74,23 @@ export function sprite(key, dex, { size = 'sm', animated = false } = {}) {
       + `padding:${padY}px ${px - w - padX}px ${px - h - padY}px ${padX}px;`
       + `image-rendering:${s >= 1 ? 'pixelated' : 'auto'}`; // nearest-neighbour shimmers when a GIF is shrunk by a fraction
   });
-  // A failed remote sprite gets one retry after a short wait before the next fallback: the sprite host sometimes
-  // drops requests for a moment (2026-12-12: Sneasler showed its placeholder while others loaded).
-  let i = 0, retried = false;
+  // A failed remote sprite moves to the next fallback at once, so the box never shows a broken image (a broken <img> is
+  // drawn as its alt text, a different width per name, and rows jumped). It still gets one quiet retry: the sprite host
+  // sometimes drops requests for a moment (2026-12-12: Sneasler showed its placeholder while others loaded), so the URL
+  // is fetched again off-screen after RETRY_MS and swapped back in only if it loads and beats what is showing now.
+  let i = 0;
+  const retried = new Set();
   img.addEventListener('error', () => {
-    if (!retried && chain[i].startsWith('http')) {
-      retried = true;
-      setTimeout(() => { img.src = chain[i]; }, RETRY_MS);
-      return;
+    const failed = chain[i];
+    if (failed.startsWith('http') && !retried.has(failed)) {
+      retried.add(failed);
+      const at = i;
+      setTimeout(() => {
+        const probe = new Image();
+        probe.onload = () => { if (at < i) { i = at; img.src = failed; } };
+        probe.src = failed;
+      }, RETRY_MS);
     }
-    retried = false;
     i += 1;
     if (i < chain.length) img.src = chain[i];
   });
