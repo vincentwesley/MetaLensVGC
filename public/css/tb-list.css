@@ -112,7 +112,7 @@
 .pl-ctl .segmented .tb-toggle { border: 0; border-radius: 0; min-height: 36px; }
 .pl-ctl .segmented + .pl-ctl__label { margin-left: var(--space-2); }
 .pl .tb-count { margin: 0; }
-.pl-rows { display: flex; flex-direction: column; }
+.pl-rows, .pl-after { display: flex; flex-direction: column; }
 .pl-sec {
   padding: 4px var(--space-2); margin-top: var(--space-2); background: var(--surface-2); border-block: 1px solid var(--border);
   font-family: var(--font-label); font-size: var(--fs-small); color: var(--ink-2);
@@ -180,7 +180,7 @@
   .pl-sort { all: unset; cursor: pointer; display: inline-block; min-height: 32px; line-height: 32px; white-space: nowrap; }
   .pl-sort:hover { color: var(--ink); }
   .pl-sort:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-  .pl-h[aria-sort="ascending"], .pl-h[aria-sort="descending"] { color: var(--ink); }
+  .pl-h--on { color: var(--ink); }
   .pl-acts { flex-direction: row; width: 72px; }
   .pl-acts .tb-btn { flex: 1 1 0; }
   .pl-acts--draft { width: 128px; }
