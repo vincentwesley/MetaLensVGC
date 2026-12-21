@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.8', date: '2026-12-21', title: 'The page no longer jumps while it loads',
+    notes: [
+      { tag: 'FIX', text: 'On wider screens the page below the filters jumped down once the data arrived, because the filter bar grew to its full height a moment after the page appeared. The bar now reaches its final size before anything below it shows, so the page stays still while it loads.' },
+      { tag: 'FIX', text: 'On phones the header no longer grows to a second row a moment after the page appears: the space for the VGC | Showdown | Teambuilder switch, the clock and the settings button is kept from the start.' },
+    ],
+  },
+  {
     version: '1.23.7', date: '2026-12-19', title: 'Teambuilder list reads well with a screen reader',
     notes: [
       { tag: 'FIX', text: 'The Teambuilder\u2019s Pok\u00e9mon list now tells screen readers which column it is sorted by and in which direction, on the sort button itself, and its section dividers and Show all button no longer break the list for them. Nothing changes on screen.' },

@@ -215,7 +215,16 @@ export function mountFilterbar(root, ctx, manifest) {
 
   const sample = document.createElement('span');
   sample.className = 'filterbar__sample';
-  sample.textContent = 'Loading…';
+  const loading = document.createElement('span');
+  loading.textContent = 'Loading…';
+  // Until update() paints the real line, an invisible stand-in the shape of it ("1,626 teams · 26 events · updated …")
+  // holds its width, so the bar wraps the same way before and after the data lands (desktop CLS, v1.23.8). update()
+  // replaces the text, which drops the stand-in.
+  const sizer = document.createElement('span');
+  sizer.className = 'filterbar__sizer';
+  sizer.setAttribute('aria-hidden', 'true');
+  sizer.textContent = `0,000 teams · 00 events · updated ${manifest?.generated ? manifest.generated.slice(0, 10) : '0000-00-00'}`;
+  sample.append(loading, sizer);
 
   body.append(regGroup, ratingGroup, srcGroup, tierGroup, placeGroup, stonesGroup, dateGroup, sliderGroup, sample);
 
