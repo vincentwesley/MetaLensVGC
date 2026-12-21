@@ -347,6 +347,12 @@ These skills are available in every session. The user never types slash commands
   `.filterbar__sizer` (invisible stand-in of the filled sample line) holds that line's width until `update()`; the mode
   switch mounts before the manifest (it reads it lazily); `.header__mode:empty` / `.header__controls:not(:has(*))` hold the
   header's filled sizes per skin. `e2e/cls.spec.js` keeps CLS < 0.1 at 1366/1100/768/390.
+  v1.23.10 (retro skin): `css/fonts.css` adds `'Press Start 2P Fallback'`, `'Silkscreen Fallback'` (400/700) and
+  `'VT323 Fallback'`: local 0.6em monospace (Courier New, Liberation Mono, Cousine, Droid Sans Mono) with size-adjust and
+  ascent/descent overrides from the woff2 metrics, placed second in `--font-retro-*`. In retro, `filterbarReady()` also
+  waits for the three pixel fonts (`document.fonts.load`, at most 1.5 s) and `.filterbar > *` stays hidden while
+  `data-fb-pending` is set, so the bar's rows can't rewrap visibly when the fonts land. Change a retro font = recompute
+  its fallback numbers. `e2e/cls.spec.js` also runs retro at 1366/1100/900/768/390 with fonts 400 and 1200 ms late.
 - Leaderboard sortable headers are `<button class="th-sort">` inside the `th`, which carries `aria-sort`.
 - >=1280px: filter-bar children 4+ get `order: 1`, so Copy link + Hide end the first row.
 - v1.5.1: the browser decodes team files with `decodeChunked(file, dex, yieldFn)` (500 teams / 5,000 matches per slice; same
@@ -557,7 +563,7 @@ These skills are available in every session. The user never types slash commands
   `pl` switches rows to aligned sortable columns at 720px (draft rows use tighter minimums so they fit beside Pick).
   League codes: `public/data/league-templates.json` (only a PBKDF2 hash of each code, `findTemplate` is async, case-insensitive; boards keep `league.id`, never the code) -> `boardFromTemplate`. Saving:
   `lib/persist.js` + `ui/page-leave.js` (flush on pagehide / hidden; UI state too); each saver's first working write calls
-  `askToKeep` (navigator.storage.persist, at most once per 30 days, noted in `metalens.persist.v1`, shows nothing; v1.23.9). In draft mode the bar hides the team fields
+  `askToKeep` (navigator.storage.persist, at most once per 30 days, noted in `metalens.persist.v1`, shows nothing; v1.23.11). In draft mode the bar hides the team fields
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.
 

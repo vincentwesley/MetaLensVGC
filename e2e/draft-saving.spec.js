@@ -72,7 +72,7 @@ test('draft board: undoing a restore brings plans and order back; full storage w
   expect(errors).toEqual([]);
 });
 
-// v1.23.9: the first save asks the browser to keep the site's data (navigator.storage.persist), once, with nothing shown.
+// v1.23.11: the first save asks the browser to keep the site's data (navigator.storage.persist), once, with nothing shown.
 test('first save asks the browser to keep saved data, once, and shows nothing', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

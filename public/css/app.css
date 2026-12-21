@@ -9,9 +9,9 @@
 
 /* ---------- tokens ---------- */
 :root {
-  --font-retro-head: 'Press Start 2P', monospace;
-  --font-retro-label: 'Silkscreen', monospace;
-  --font-retro-body: 'VT323', monospace;
+  --font-retro-head: 'Press Start 2P', 'Press Start 2P Fallback', monospace;
+  --font-retro-label: 'Silkscreen', 'Silkscreen Fallback', monospace;
+  --font-retro-body: 'VT323', 'VT323 Fallback', monospace;
   --font-pro-head: 'JetBrains Mono', monospace;
   --font-pro-label: 'JetBrains Mono', monospace;
   --font-pro-body: Inter, system-ui, -apple-system, sans-serif;
@@ -310,6 +310,8 @@ html { scroll-padding-top: calc(var(--header-real, var(--header-h)) + var(--stic
    filled height depends on the width, skin and data, so moving content would count as a layout shift (v1.23.8). */
 @media (min-width: 701px) {
   html[data-fb-pending]:not([data-filters-collapsed]) :is(#copy-link, #filterbar-toggle, #chips, #secnav, main, .site-footer) { visibility: hidden; }
+  /* Retro: the bar's own rows can rewrap when the pixel fonts land, so its contents wait for them too (main.js, v1.23.10). */
+  html[data-fb-pending][data-skin="retro"]:not([data-filters-collapsed]) .filterbar > * { visibility: hidden; }
 }
 /* reserve the populated height (filterbar.js fills it after first paint) so the page below does not jump */
 @media (min-width: 701px) { :root:not([data-filters-collapsed]) .filterbar { min-height: 85px; } }

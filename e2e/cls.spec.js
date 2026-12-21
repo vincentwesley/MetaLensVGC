@@ -1,11 +1,15 @@
 // Layout shift while the dashboard loads (v1.23.8). The October QA measured CLS ~0.7 on desktop: the filter bar grew
 // once the manifest and the sample line landed, and on phones the header wrapped when the mode switch mounted. This
 // replays a slow load (each data file held 300 ms) and sums layout-shift entries into CLS session windows.
+// v1.23.10: the opt-in retro skin measured up to ~0.8 when its pixel fonts arrived late (they are far wider than the
+// plain monospace shown meanwhile); fonts.css adds size-matched fallbacks and main.js waits for the fonts (max 1.5 s).
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.route(/play\.pokemonshowdown\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route(/\/data\/.*\.json/, async (r) => { await new Promise((s) => setTimeout(s, 300)); await r.continue(); });
+  // The retro tests hold the self-hosted fonts back as well, like a slow first visit.
+  await page.route(/\/fonts\/.*\.woff2/, async (r) => { await new Promise((s) => setTimeout(s, fontDelay)); await r.continue(); });
   await page.addInitScript(() => {
     window.__shifts = [];
     new PerformanceObserver((list) => {
@@ -13,6 +17,8 @@ test.beforeEach(async ({ page }) => {
     }).observe({ type: 'layout-shift', buffered: true });
   });
 });
+
+let fontDelay = 0; // read when each font is requested
 
 async function cls(page) {
   await page.goto('/');
@@ -34,6 +40,40 @@ for (const [name, viewport] of [['desktop 1366', { width: 1366, height: 900 }], 
     expect(await cls(page)).toBeLessThan(0.1);
   });
 }
+
+for (const [name, viewport] of [['desktop 1366', { width: 1366, height: 900 }], ['desktop 1100', { width: 1100, height: 900 }], ['desktop 900', { width: 900, height: 900 }], ['tablet 768', { width: 768, height: 1000 }], ['phone 390', { width: 390, height: 844 }]]) {
+  for (const delay of [400, 1200]) {
+    test(`retro skin, fonts ${delay} ms late: CLS < 0.1: ${name}`, async ({ page }) => {
+      fontDelay = delay;
+      try {
+        await page.addInitScript(() => localStorage.setItem('metalens.prefs', JSON.stringify({ skin: 'retro' })));
+        await page.setViewportSize(viewport);
+        expect(await cls(page)).toBeLessThan(0.1);
+      } finally { fontDelay = 0; }
+    });
+  }
+}
+
+test('retro fallbacks are size-matched to the pixel fonts', async ({ page }) => {
+  await page.goto('/');
+  const widths = await page.evaluate(async () => {
+    // The fallbacks use local() fonts; on a machine with none of them the faces fail to load and there is nothing to check.
+    const faces = [...document.fonts].filter((f) => / Fallback$/.test(f.family) && f.weight === '400');
+    const ok = (await Promise.allSettled(faces.map((f) => f.load()))).every((r) => r.status === 'fulfilled');
+    if (!ok || faces.length !== 3) return null;
+    const s = 'Tournaments 1,626 teams REG RATING';
+    const w = (fam) => { const el = document.createElement('span'); el.textContent = s; el.style.cssText = `font: 400 20px ${fam}; position: absolute; white-space: nowrap`; document.body.append(el); const x = el.getBoundingClientRect().width; el.remove(); return x; };
+    return { press: w("'Press Start 2P Fallback', monospace"), silk: w("'Silkscreen Fallback', monospace"), vt: w("'VT323 Fallback', monospace") };
+  });
+  test.skip(!widths, 'none of the local monospace fonts the fallbacks use is installed here');
+  const per = (x) => x / 34 / 20; // em per letter (34 letters at 20 px, where the pixel grid rounds little)
+  expect(per(widths.press)).toBeGreaterThan(0.95);
+  expect(per(widths.press)).toBeLessThan(1.05);
+  expect(per(widths.silk)).toBeGreaterThan(0.66);
+  expect(per(widths.silk)).toBeLessThan(0.73);
+  expect(per(widths.vt)).toBeGreaterThan(0.37);
+  expect(per(widths.vt)).toBeLessThan(0.43);
+});
 
 test('nothing stays hidden once the filter bar is built', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
