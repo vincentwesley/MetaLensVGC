@@ -85,8 +85,17 @@ async function loadLib() {
   return { stateCore, aggregate, types };
 }
 
-// Shows what prefs-init.js hid below the filter bar while it was being built (wide screens, CLS).
-function filterbarReady() { document.documentElement.removeAttribute('data-fb-pending'); }
+// Shows what prefs-init.js hid below the filter bar while it was being built (wide screens, CLS). The retro skin also
+// waits for its pixel fonts (at most 1.5 s): they are wider than any fallback, so the bar could rewrap when they land and
+// push the page down (CLS up to ~0.6 with a slow font, v1.23.10). fonts.css gives them size-matched fallbacks as well.
+const RETRO_FONTS = ["400 1em 'Silkscreen'", "400 1em 'Press Start 2P'", "400 1em 'VT323'"];
+function filterbarReady({ now = false } = {}) {
+  const root = document.documentElement;
+  const show = () => root.removeAttribute('data-fb-pending');
+  if (now || root.getAttribute('data-skin') !== 'retro' || !document.fonts?.load) { show(); return; }
+  const fonts = Promise.allSettled(RETRO_FONTS.map((f) => document.fonts.load(f)));
+  Promise.race([fonts, new Promise((resolve) => setTimeout(resolve, 1500))]).then(show, show);
+}
 
 async function boot() {
   installTips();
@@ -574,4 +583,4 @@ function mountShellOnly(manifest, dex) {
   filterbarReady();
 }
 
-boot().catch((err) => { filterbarReady(); throw err; });
+boot().catch((err) => { filterbarReady({ now: true }); throw err; });
