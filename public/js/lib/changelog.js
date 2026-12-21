@@ -1,10 +1,17 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
-    version: '1.24.0', date: '2026-12-19', title: 'League codes are checked on the server',
+    version: '1.24.0', date: '2026-12-21', title: 'League codes are checked on the server',
     notes: [
       { tag: 'IMPROVED', text: 'The site\u2019s files no longer hold anything a league code can be checked against. When you join a draft league, the site asks its server whether the code is right, and the codes are kept in the site\u2019s hosting settings. Boards that already joined stay open with every pick, plan and note.' },
       { tag: 'FIX', text: 'If the code can\u2019t be checked (for example you\u2019re offline), the Join form says so and asks you to try again, instead of saying the code is wrong.' },
+    ],
+  },
+  {
+    version: '1.23.8', date: '2026-12-21', title: 'The page no longer jumps while it loads',
+    notes: [
+      { tag: 'FIX', text: 'On wider screens the page below the filters jumped down once the data arrived, because the filter bar grew to its full height a moment after the page appeared. The bar now reaches its final size before anything below it shows, so the page stays still while it loads.' },
+      { tag: 'FIX', text: 'On phones the header no longer grows to a second row a moment after the page appears: the space for the VGC | Showdown | Teambuilder switch, the clock and the settings button is kept from the start.' },
     ],
   },
   {

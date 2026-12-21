@@ -706,6 +706,23 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - `e2e/app.spec.js` on the cloud config: 74 of 75 pass. "one sprite scale (24/32/48/96)" fails here on the unchanged code too
   (a sprite width outside the list in this sandbox's Chromium), so it is not from this change; worth a look in a normal browser.
 
+
+### v1.23.8 (layout shift while loading), 2026-12-21
+- Probe (Playwright 'layout-shift' observer, each data file held 300 ms, third parties stubbed, CLS session windows) on
+  the unchanged v1.23.7: pro skin 1350px 0.16, 1100px 0.71 (after a first fix attempt), 900px ~0.6, 390px 0.09. Causes:
+  (1) the filter bar's filled height depends on width, skin and the sample line, and the 85px reserve only fits >=1440px;
+  (2) the sample line grew from "Loading..." to "1,626 teams · 26 events · updated ..." and wrapped a new row; (3) phones:
+  the header wrapped to three rows when the mode switch and the clock/settings mounted (a module runs after first paint).
+- Fix: `html[data-fb-pending]` (prefs-init.js, cleared by main.js right after mountFilterbar, on a core-data error, if
+  boot throws, and by a 6 s timer) hides Copy link, Hide, chips, section nav, main and footer at >=701px while the bar is
+  built; an invisible stand-in the shape of the filled sample line holds its width (`.filterbar__sizer`); the mode switch
+  mounts before the manifest loads; `.header__mode:empty` and `.header__controls:not(:has(*))` hold their filled sizes per skin.
+- After (same probe): pro 320-1920px 0.00-0.09 (worst 900px 0.085, the usage card moving 8px when the snapshot fills);
+  glass/paper/terminal/soft <0.1 at 390/900/1350; retro 900px 0.18, mostly the Silkscreen font swap reflowing the header
+  (not this change; retro is opt-in).
+- New `e2e/cls.spec.js` (5): CLS < 0.1 at 1366, 1100, 768 and 390 on a slow load; nothing stays hidden. On v1.23.7 the
+  1366/1100/768 checks fail. Unit 527 pass; full e2e on the cloud config 128 of 129 pass (the logo opens vwesley.dev
+  in a new tab needs internet).
 ### v1.24.0 (league codes checked on the server), 2026-12-15
 - Unit: `test/league-code-function.test.js` runs the Pages Function with codes made up on each run: right code (any
   capitals, spaces) gives `{ id }`, near misses 404, no `LEAGUE_CODES` 503, GET 405, cross-site 403, non-JSON 415, bad

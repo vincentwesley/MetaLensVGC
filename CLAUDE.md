@@ -343,6 +343,11 @@ These skills are available in every session. The user never types slash commands
   lines use `emphasis.focus: 'series'` + `order: 'valueDesc'`.
 - CLS: `main.grid { align-content: start }` + first-screen min-heights (snapshot always, usage/quadrant while `data-rendering`),
   sized just under the filled height. Re-measure (PerformanceObserver layout-shift) if those cards change shape.
+  v1.23.8: at >=701px `html[data-fb-pending]` (set by prefs-init.js, cleared by main.js `filterbarReady()` right after
+  `mountFilterbar`, on errors, and by a 6 s fallback timer) keeps everything below the filter bar hidden until it is built;
+  `.filterbar__sizer` (invisible stand-in of the filled sample line) holds that line's width until `update()`; the mode
+  switch mounts before the manifest (it reads it lazily); `.header__mode:empty` / `.header__controls:not(:has(*))` hold the
+  header's filled sizes per skin. `e2e/cls.spec.js` keeps CLS < 0.1 at 1366/1100/768/390.
 - Leaderboard sortable headers are `<button class="th-sort">` inside the `th`, which carries `aria-sort`.
 - >=1280px: filter-bar children 4+ get `order: 1`, so Copy link + Hide end the first row.
 - v1.5.1: the browser decodes team files with `decodeChunked(file, dex, yieldFn)` (500 teams / 5,000 matches per slice; same
