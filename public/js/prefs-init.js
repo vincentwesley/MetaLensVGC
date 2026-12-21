@@ -26,3 +26,13 @@ try {
 try {
   if (/(?:^#|&)tool=(?:teambuilder|draft)(?:&|$)/.test(location.hash)) document.documentElement.setAttribute('data-tool', 'teambuilder');
 } catch { /* defaults */ }
+// Until the filter bar is built (main.js, after the manifest loads), wide screens hide what sits below it: the bar's
+// final height depends on the width, skin and data, so the page would otherwise jump down when it fills in (CLS,
+// v1.23.8). main.js clears this as soon as the bar is mounted; the timer is a fallback so a stuck load never hides the page.
+try {
+  const root = document.documentElement;
+  if (!root.hasAttribute('data-tool')) {
+    root.setAttribute('data-fb-pending', '');
+    setTimeout(() => root.removeAttribute('data-fb-pending'), 6000);
+  }
+} catch { /* defaults */ }

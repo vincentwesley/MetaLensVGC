@@ -85,6 +85,9 @@ async function loadLib() {
   return { stateCore, aggregate, types };
 }
 
+// Shows what prefs-init.js hid below the filter bar while it was being built (wide screens, CLS).
+function filterbarReady() { document.documentElement.removeAttribute('data-fb-pending'); }
+
 async function boot() {
   installTips();
   installKeyActivation();
@@ -111,17 +114,18 @@ async function boot() {
   const headerHost = document.getElementById('header-controls');
   const clock = mountClock(headerHost, fmt);
   mountSettings(headerHost, { howto });
-
   let manifest, dex;
+  mountModeSwitch(document.getElementById('header-mode'), store, () => manifest);
+
   try {
     [manifest, dex] = await Promise.all([data.loadManifest(), data.loadDex()]);
   } catch (err) {
     toast(`Could not load core data: ${err.message}`, { type: 'error', duration: 0 });
+    filterbarReady();
     document.querySelectorAll('.section__mount').forEach((el) => placeholderBox(el, 'Data unavailable'));
     return;
   }
   clock.setManifest(manifest);
-  mountModeSwitch(document.getElementById('header-mode'), store, manifest);
   store.setRegs((manifest.regs || []).map((r) => r.id), manifest.current);
   if (isStale(manifest.generated)) {
     const note = document.getElementById('stale-notice');
@@ -195,6 +199,7 @@ async function boot() {
   const drawerApi = mountDrawer(document.getElementById('deepdive'));
   const chipsApi = mountChips(document.getElementById('chips'), ctx);
   const filterbarApi = mountFilterbar(document.getElementById('filterbar'), ctx, manifest);
+  filterbarReady();
 
   // Mount grid sections (tolerant of missing modules) + the deepdive drawer module.
   const mounted = [];
@@ -566,6 +571,7 @@ function mountShellOnly(manifest, dex) {
   mountDrawer(document.getElementById('deepdive'));
   mountChips(document.getElementById('chips'), ctx);
   mountFilterbar(document.getElementById('filterbar'), ctx, manifest);
+  filterbarReady();
 }
 
-boot();
+boot().catch((err) => { filterbarReady(); throw err; });

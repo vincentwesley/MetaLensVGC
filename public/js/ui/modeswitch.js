@@ -2,8 +2,14 @@
 // through the URL; switching jumps to that family's default regulation and clears the chips.
 import { regFamily } from '../lib/state-core.js';
 
+// `manifest` may be the manifest or a function returning it (undefined until it loads): main.js mounts the switch before the
+// manifest arrives, so the header has its final size from the first paint (phones: it wraps to two rows; v1.23.8, CLS).
 export function mountModeSwitch(host, store, manifest) {
-  const defaults = { vgc: manifest.current || 'M-C', showdown: manifest.currentShowdown || 'ND' };
+  const getManifest = typeof manifest === 'function' ? manifest : () => manifest;
+  const defaultsNow = () => {
+    const m = getManifest() || {};
+    return { vgc: m.current || 'M-C', showdown: m.currentShowdown || 'ND' };
+  };
   const wrap = document.createElement('div');
   wrap.className = 'segmented modeswitch';
   wrap.setAttribute('role', 'radiogroup');
@@ -16,6 +22,7 @@ export function mountModeSwitch(host, store, manifest) {
     b.dataset.mode = fam;
     b.addEventListener('click', () => {
       const s = store.get();
+      const defaults = defaultsNow();
       if (fam === 'teambuilder') {
         if (s.tool === fam) return;
         // The tools use Champions data: from Showdown mode they open on the current VGC regulation.

@@ -233,6 +233,9 @@ html { scroll-padding-top: calc(var(--header-real, var(--header-h)) + var(--stic
 .brand__logo { width: 28px; height: 28px; flex: none; }
 .brand__name b { color: var(--accent); }
 .header__controls { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; flex-wrap: wrap; }
+/* Clock + settings are mounted by main.js (a module, so after the first paint): hold their size meanwhile (phones, CLS). */
+.header__controls:not(:has(*)) { min-width: 118px; min-height: 30px; }
+[data-style="retro"] .header__controls:not(:has(*)) { min-width: 170px; }
 
 /* ---------- segmented control ---------- */
 .segmented { display: inline-flex; border: 2px solid var(--frame); border-radius: var(--radius); overflow: hidden; }
@@ -297,8 +300,17 @@ html { scroll-padding-top: calc(var(--header-real, var(--header-h)) + var(--stic
 .filterbar__multi input { accent-color: var(--accent); }
 .filterbar__multi label:has(input:checked) { background: var(--accent); color: var(--surface-1); }
 .filterbar__sample { margin-left: auto; color: var(--ink-2); font-size: var(--fs-small); white-space: nowrap; }
+/* Loading: "Loading…" and the invisible stand-in share one grid cell, so the box is as wide as the filled line (filterbar.js). */
+.filterbar__sample:has(> .filterbar__sizer) { display: inline-grid; justify-items: end; }
+.filterbar__sample:has(> .filterbar__sizer) > * { grid-area: 1 / 1; }
+.filterbar__sizer { visibility: hidden; }
 .filterbar__body { display: contents; }
 
+/* While the bar is being built (html[data-fb-pending], prefs-init.js / main.js), what sits below it stays hidden: its
+   filled height depends on the width, skin and data, so moving content would count as a layout shift (v1.23.8). */
+@media (min-width: 701px) {
+  html[data-fb-pending]:not([data-filters-collapsed]) :is(#copy-link, #filterbar-toggle, #chips, #secnav, main, .site-footer) { visibility: hidden; }
+}
 /* reserve the populated height (filterbar.js fills it after first paint) so the page below does not jump */
 @media (min-width: 701px) { :root:not([data-filters-collapsed]) .filterbar { min-height: 85px; } }
 /* while sections are still filling in, keep the page tall so the footer and credits stay below the fold instead of jumping */
@@ -922,6 +934,11 @@ table.data-table tbody img.sprite:hover { animation: sprite-hop 360ms steps(3, j
 
 /* ---------- VGC | Showdown mode ---------- */
 .header__mode { display: flex; align-items: center; }
+/* Holds the switch's size until main.js mounts it, so the header wraps the same on phones from the first paint (CLS). */
+.header__mode:empty::before { content: ""; display: block; width: 230px; height: 26px; }
+[data-style="retro"] .header__mode:empty::before { width: 322px; height: 30px; }
+:is([data-style="glass"], [data-style="paper"]) .header__mode:empty::before { width: 227px; }
+[data-style="soft"] .header__mode:empty::before { width: 248px; height: 32px; }
 .modeswitch button { padding: 5px 12px; font-weight: 700; }
 .segmented button[hidden] { display: none; }
 .pill[hidden], .card[hidden], .mth-fact-list [hidden] { display: none; }
