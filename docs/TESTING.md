@@ -707,6 +707,17 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   (a sprite width outside the list in this sandbox's Chromium), so it is not from this change; worth a look in a normal browser.
 
 
+### v1.23.10 (retro skin layout shift while fonts load), 2026-12-21
+- Probe (same as v1.23.8, plus the self-hosted woff2 files held 0/400/1200 ms, retro skin saved in prefs) on the
+  unchanged v1.23.8: retro CLS 0.04-0.12 with fonts at once, up to 0.79 at 768px and 0.52 at 1100px with fonts 400 ms
+  late (the header, filter bar and section nav reflowing when Press Start 2P / Silkscreen / VT323 replaced the plain
+  monospace, which is 40% narrower than Press Start 2P and 13% narrower than Silkscreen). Pro skin with late fonts: <0.07.
+- Fix: size-matched local fallback faces in fonts.css; in retro `filterbarReady()` waits for the pixel fonts (max 1.5 s)
+  and the filter bar's own rows stay hidden while `data-fb-pending` is set.
+- After: retro <0.1 at 390/768/900/1100/1350 with fonts 0, 400 and 1200 ms late (worst 0.078 at 768px, 400 ms).
+- `e2e/cls.spec.js` +11: retro CLS at 5 widths x 2 font delays (all 10 fail on v1.23.8: 9 above 0.1 and one close to it),
+  and the fallbacks' widths per em (skipped where none of the local fonts exists).
+
 ### v1.23.8 (layout shift while loading), 2026-12-21
 - Probe (Playwright 'layout-shift' observer, each data file held 300 ms, third parties stubbed, CLS session windows) on
   the unchanged v1.23.7: pro skin 1350px 0.16, 1100px 0.71 (after a first fix attempt), 900px ~0.6, 390px 0.09. Causes:

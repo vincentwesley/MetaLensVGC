@@ -8,6 +8,12 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.23.10', date: '2026-12-21', title: 'Retro look: the page no longer jumps while its fonts load',
+    notes: [
+      { tag: 'FIX', text: 'With the Retro look, the page jumped down (and the filter rows rearranged) when the pixel fonts finished loading, because the plain stand-in font shown until then is much narrower. The stand-in is now sized like the pixel fonts, and the filters and everything below them wait a moment (never more than one and a half seconds) for the fonts, so the page stays still.' },
+    ],
+  },
+  {
     version: '1.23.8', date: '2026-12-21', title: 'The page no longer jumps while it loads',
     notes: [
       { tag: 'FIX', text: 'On wider screens the page below the filters jumped down once the data arrived, because the filter bar grew to its full height a moment after the page appeared. The bar now reaches its final size before anything below it shows, so the page stays still while it loads.' },
