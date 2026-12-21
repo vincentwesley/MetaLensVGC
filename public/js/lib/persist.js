@@ -80,9 +80,10 @@ export const nearFull = (storage, limit = NEAR_FULL) => storageUsed(storage) >= 
  * A debounced saver: save() schedules a write, flush() writes now if one is pending (call it when the page is
  * hidden or closed). write() returns false on failure; onError runs once per failure streak. After a write that
  * worked, isNearFull() is asked and onNearFull runs once per saver (storage almost full, saves may fail soon).
+ * onFirstWrite runs once, after the saver's first write that worked (tools ask the browser to keep their data then).
  */
-export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull = () => false, onNearFull = () => {}, timers = globalThis } = {}) {
-  let timer = null, pending = false, failing = false, warned = false;
+export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull = () => false, onNearFull = () => {}, onFirstWrite = () => {}, timers = globalThis } = {}) {
+  let timer = null, pending = false, failing = false, warned = false, wrote = false;
   const run = () => {
     timer = null;
     if (!pending) return true;
@@ -90,6 +91,7 @@ export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull =
     const ok = write();
     if (!ok && !failing) onError();
     failing = !ok;
+    if (ok && !wrote) { wrote = true; try { onFirstWrite(); } catch { /* best effort */ } }
     if (ok && !warned) {
       let near = false;
       try { near = isNearFull(); } catch { near = false; }
@@ -102,4 +104,28 @@ export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull =
     flush() { if (timer) { timers.clearTimeout(timer); timer = null; } return run(); },
     get pending() { return pending; },
   };
+}
+
+/** Where askToKeep notes when it last asked (not part of any saved teams or board). */
+export const KEEP_KEY = 'metalens.persist.v1';
+/** Ask again after this long: browsers grant persistence more readily to sites people keep using. */
+export const KEEP_RETRY_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Ask the browser to keep this site's saved data (navigator.storage.persist()), so it isn't cleared when the device is
+ * low on space or the browser tidies up sites. Without it, browsers may evict localStorage, teams and draft boards
+ * included. Asks at most once per KEEP_RETRY_MS (Firefox shows its own permission prompt; Chrome and Safari decide
+ * quietly). Shows nothing: a "no" is normal, and the full / failed save warnings still cover saving itself.
+ * Resolves to 'kept' | 'denied' | 'asked-recently' | 'unsupported' | 'error'. Never throws.
+ */
+export async function askToKeep(manager, storage, now = Date.now()) {
+  try {
+    if (!manager || typeof manager.persist !== 'function') return 'unsupported';
+    if (typeof manager.persisted === 'function' && await manager.persisted()) return 'kept';
+    const last = readJSON(storage, KEEP_KEY);
+    if (last && typeof last.asked === 'number' && now - last.asked < KEEP_RETRY_MS && now >= last.asked) return 'asked-recently';
+    const ok = await manager.persist();
+    writeJSON(storage, KEEP_KEY, { asked: now, granted: !!ok });
+    return ok ? 'kept' : 'denied';
+  } catch { return 'error'; }
 }

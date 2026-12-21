@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.9', date: '2026-12-21', title: 'Your saved teams are kept safer',
+    notes: [
+      { tag: 'IMPROVED', text: 'The first time the Teambuilder or the draft board saves, MetaLens asks your browser to keep this site\u2019s saved data, so it isn\u2019t cleared when your device runs low on space. Most browsers decide this on their own; Firefox may ask you. Nothing changes if the browser says no, and it asks again at most once a month.' },
+    ],
+  },
+  {
     version: '1.23.8', date: '2026-12-21', title: 'The page no longer jumps while it loads',
     notes: [
       { tag: 'FIX', text: 'On wider screens the page below the filters jumped down once the data arrived, because the filter bar grew to its full height a moment after the page appeared. The bar now reaches its final size before anything below it shows, so the page stays still while it loads.' },
