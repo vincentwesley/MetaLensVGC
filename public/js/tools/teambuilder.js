@@ -7,7 +7,7 @@
 // hidden or closed; nothing leaves the device.
 import {
   indexData, legalPool, legalMoves, legalItems, legalAbilities, megaOfSet, STAPLES, blankSet,
-  setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature,
+  setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature, sortDocs,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
 import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
@@ -197,10 +197,9 @@ export function mountTeambuilder(root, ctx) {
 
   /** Make the loaded library usable: known formats only, a current doc, the saved slot and chooser. */
   function adoptLib() {
-    // Teams in a format this version doesn't offer are parked in the save, never deleted, and come back with the format.
-    const all = [...lib.docs, ...(Array.isArray(lib.parked) ? lib.parked : [])];
-    lib.docs = all.filter((d) => d && ix.formatById.has(d.format));
-    lib.parked = all.filter((d) => d && !ix.formatById.has(d.format));
+    // Teams in a format this version doesn't offer, or not shaped like a saved team, are parked in the save, never
+    // deleted, and come back with the format (or a version that reads them).
+    ({ docs: lib.docs, parked: lib.parked } = sortDocs(lib.docs, lib.parked, (f) => ix.formatById.has(f)));
     if (!lib.parked.length) delete lib.parked;
     doc = lib.docs.find((d) => d.id === lib.current) || lib.docs[0];
     if (!doc) { doc = newDoc('team', ix.tb.formats[0].id); lib.docs.push(doc); }

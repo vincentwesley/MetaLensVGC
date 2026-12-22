@@ -563,7 +563,7 @@ These skills are available in every session. The user never types slash commands
   `pl` switches rows to aligned sortable columns at 720px (draft rows use tighter minimums so they fit beside Pick).
   League codes: `public/data/league-templates.json` (only a PBKDF2 hash of each code, `findTemplate` is async, case-insensitive; boards keep `league.id`, never the code) -> `boardFromTemplate`. Saving:
   `lib/persist.js` + `ui/page-leave.js` (flush on pagehide / hidden; UI state too); each saver's first working write calls
-  `askToKeep` (navigator.storage.persist, at most once per 30 days, noted in `metalens.persist.v1`, shows nothing; v1.23.11). In draft mode the bar hides the team fields
+  `askToKeep` (navigator.storage.persist, at most once per 30 days, noted in `metalens.persist.v1`, shows nothing; v1.23.11). Loading (v1.23.12): `sortDocs` parks Teambuilder docs in an unknown format or not shaped like a saved team; `migrateDraft` skips non-object players/plans; `test/saved-history.test.js` holds a draft save from each release shape (add one when the save shape changes). In draft mode the bar hides the team fields
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.
 

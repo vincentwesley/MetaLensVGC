@@ -745,7 +745,8 @@ export const draftDefaults = (preset, makeId) => ({
 });
 
 /** True when migrateDraft can use a saved value; anything else would be replaced by defaults. */
-export const draftReadable = (raw) => Boolean(raw && raw.v === 1 && Array.isArray(raw.board?.players) && raw.board.players.length);
+export const draftReadable = (raw) => Boolean(raw && raw.v === 1 && Array.isArray(raw.board?.players)
+  && raw.board.players.some((p) => p && typeof p === 'object'));
 
 /**
  * A saved draft state (any earlier v1 save) brought up to date: missing fields get defaults, unknown entries are
@@ -756,6 +757,7 @@ export function migrateDraft(raw, preset, byId, makeId) {
   if (!draftReadable(raw)) return d;
   const st = { ...d, ...raw };
   st.board = { ...d.board, ...raw.board };
+  st.board.players = st.board.players.filter((p) => p && typeof p === 'object'); // a null entry carries nothing
   // Nothing a user saved is thrown away when the league list changes: picks, plan entries, wishes and notes for
   // entries this version doesn't know are parked in the save and come back if the entry returns.
   const pk = raw.parked && typeof raw.parked === 'object' && !Array.isArray(raw.parked) ? raw.parked : {};
@@ -771,7 +773,7 @@ export function migrateDraft(raw, preset, byId, makeId) {
   if (st.board.me && !st.board.players.some((p) => p.id === st.board.me)) st.board.me = '';
   if (typeof raw.enabled !== 'boolean') st.enabled = st.board.picks.length > 0 || st.board.players.length > 1;
   const pkPlans = pk.plans && typeof pk.plans === 'object' ? pk.plans : {};
-  st.plans = arr(st.plans).map((p) => {
+  st.plans = arr(st.plans).filter((p) => p && typeof p === 'object').map((p) => {
     const all = [...new Set([...arr(p.ids), ...arr(pkPlans[p.id])])];
     const gone = all.filter((id) => !byId.has(id));
     if (gone.length) parked.plans[p.id] = gone;

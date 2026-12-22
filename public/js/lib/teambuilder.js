@@ -374,3 +374,17 @@ export function popularSet(ix, su, species, f) {
   const ability = [...su.abilities.keys()].find((a) => legalAb.has(a)) || '';
   return { item, ability, moves, shares: { item: su.items.get(item) || 0, ability: su.abilities.get(ability) || 0, moves: moves.map((m) => su.moves.get(m)) } };
 }
+
+/**
+ * Split saved Teambuilder docs into the ones this version can open and the ones it parks in the save. A doc is
+ * parked, never deleted, when its format isn't offered (it comes back with the format) or when it isn't shaped
+ * like a saved team (sets not a list of sets), so a damaged save can't stop the Teambuilder from opening and is
+ * still kept for a later version. Entries that aren't objects carry nothing and are dropped.
+ */
+export function sortDocs(docs, parked, hasFormat) {
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const all = [...arr(docs), ...arr(parked)].filter((d) => d && typeof d === 'object' && !Array.isArray(d));
+  const usable = (d) => hasFormat(d.format) && Array.isArray(d.sets)
+    && d.sets.every((x) => x && typeof x === 'object' && !Array.isArray(x) && Array.isArray(x.moves) && Array.isArray(x.sp));
+  return { docs: all.filter(usable), parked: all.filter((d) => !usable(d)) };
+}
