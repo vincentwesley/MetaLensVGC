@@ -71,3 +71,50 @@ test('draft board: undoing a restore brings plans and order back; full storage w
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe(before);
   expect(errors).toEqual([]);
 });
+
+// v1.23.11: the first save asks the browser to keep the site's data (navigator.storage.persist), once, with nothing shown.
+test('first save asks the browser to keep saved data, once, and shows nothing', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.route(/pokemonshowdown|smogon|fonts\.g/, (r) => r.abort());
+  await page.addInitScript(() => {
+    window.__persistCalls = 0;
+    const fake = { persisted: async () => false, persist: async () => { window.__persistCalls++; return false; },
+      estimate: async () => ({ usage: 0, quota: 1e9 }) };
+    Object.defineProperty(navigator, 'storage', { value: fake, configurable: true });
+  });
+  await page.addInitScript(([KEY]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, enabled: true, league: { id: null, name: 'League draft' },
+      board: { players: [{ id: 'p1', name: 'Vin' }, { id: 'p2', name: 'Sam' }], me: 'p1', picks: [], roster: 10, budget: 95 },
+      history: [], plans: [], activePlan: null, howto: false, wishlist: [], notes: {}, order: { snake: false, offset: 1 } }));
+  }, [KEY]);
+  await page.goto('/#tool=teambuilder');
+  await page.waitForSelector('.dr-strip__acts', { timeout: 30000 });
+  const before = await page.evaluate((k) => localStorage.getItem(k), KEY);
+  await page.getByRole('button', { name: 'More ⋯' }).click();
+  await page.getByText('Back up or restore').click();
+  const file = { kind: 'metalens-draft-backup', v: 1, saved: '2026-12-01T00:00:00Z',
+    board: { players: [{ id: 'z1', name: 'Other' }], me: 'z1', picks: [], roster: 10, budget: 95 },
+    plans: [], activePlan: null, wishlist: [], notes: {}, order: { snake: true, offset: 0 } };
+  await page.locator('dialog input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__persistCalls)).toBeGreaterThan(0);
+  const calls = await page.evaluate(() => window.__persistCalls);
+  expect(calls).toBeLessThanOrEqual(2); // at most one per saver (teams + board)
+  const note = await page.evaluate(() => JSON.parse(localStorage.getItem('metalens.persist.v1')));
+  expect(note.granted).toBe(false);
+  expect(typeof note.asked).toBe('number');
+  // saving itself still worked, and no message about it was shown
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  expect(saved.board.players[0].name).toBe('Other');
+  expect(before).not.toBe(JSON.stringify(saved));
+  await expect(page.locator('.toast--error')).toHaveCount(0);
+  // a reload within 30 days does not ask again
+  await page.reload();
+  await page.waitForSelector('.dr-strip__acts', { timeout: 30000 });
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => window.__persistCalls)).toBe(0);
+  expect(errors).toEqual([]);
+});

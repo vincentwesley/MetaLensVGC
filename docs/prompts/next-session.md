@@ -2,7 +2,7 @@
 - Status: Shipped
 - Updated: 2026-12-21
 - This session: v1.23.10 (main account): with the Retro look the page no longer jumps while its pixel fonts load (size-matched fallback fonts in css/fonts.css; the filter bar and the page below it wait up to 1.5 s for the fonts). Retro CLS with fonts 400 ms late: up to 0.79 -> under 0.08; tests in e2e/cls.spec.js. Earlier, v1.23.8 (main account): the page no longer jumps while it loads. The filter bar is built before anything below it shows on wide screens (`html[data-fb-pending]`), the sample line keeps its filled width from the start, and the phone header keeps room for the mode switch, clock and settings. CLS on a slow load: desktop 0.16-0.7 -> under 0.03 at most widths (0.085 at 900px), phone 0.09 -> 0.03. New e2e/cls.spec.js. Weekly data refresh of 21 Dec green.
-- Next step: none. Only fix real bugs.
+- Next step: none. Only fix real bugs. Draft v1.23.11 (ask the browser to keep saved data, Manager Queue row 11; was v1.23.9 before v1.23.10 shipped) waits for Vin's yes.
 - Waiting on Vin: #38 (league codes checked on the server) needs a new league code saved as the Pages secret `LEAGUE_CODES` first; steps are in #38. The old code is still in the public git history until then.
 
 ## Handover: v1.20.0 (2026-12-12, in review)

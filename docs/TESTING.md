@@ -743,3 +743,12 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   shows "That code isn't right", the right code loads league-1 (14 players) and the saved board holds no code; reload with
   the endpoint unreachable keeps the board open and unchanged; a 503 shows "Couldn't check the code right now"; a board
   saved before v1.22 with the code stored keeps its players and ends with `league: { id: 'league-1' }` and no code.
+
+### v1.23.11 (ask the browser to keep saved data), 2026-12-21 (draft)
+- `askToKeep(navigator.storage, localStorage)` in lib/persist.js, run by `makeSaver`'s new `onFirstWrite` in the
+  Teambuilder and draft savers: `persisted()` true -> nothing; else `persist()` once per 30 days, noted in
+  `metalens.persist.v1` (`{asked, granted}`); never touches `metalens.teambuilder.v1` / `metalens.draft.v1`; shows nothing.
+- Unit: persist.test.js +2 (onFirstWrite once and after a working write only, a throwing callback never breaks saving;
+  askToKeep unsupported / already kept / denied / 30-day retry / throwing persist / blocked storage).
+- Browser: `e2e/draft-saving.spec.js` +1 with a fake `navigator.storage`: a restore saves, persist is asked, the note is
+  written, the board saved, no error toast, a reload inside 30 days asks nothing.

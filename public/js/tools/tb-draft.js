@@ -13,7 +13,7 @@ import {
   fixUsageKeys, backupOf, readBackup, extrasOf, putExtras, hitsType, answers, entrySetUsage, teamCardData,
   findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, pickProblem, HISTORY_MAX,
 } from '../lib/draft.js';
-import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull } from '../lib/persist.js';
+import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
 import { TYPE_COLORS, TYPES } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -71,6 +71,7 @@ export function createDraft(ctx, host) {
     onNearFull: () => toast('This browser\'s storage for MetaLens is almost full, so saving may stop working soon. Download a backup of the draft board to keep a copy.', {
       type: 'error', duration: 20000, action: { label: 'Download backup', onClick: downloadBackup },
     }),
+    onFirstWrite: () => { askToKeep(navigator.storage, localStorage); }, // keep the board from being cleared by the browser
   });
   const save = () => saver.save();
   const changed = () => { save(); host.refresh(); };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL } from '../public/js/lib/persist.js';
+import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL, askToKeep, KEEP_KEY, KEEP_RETRY_MS } from '../public/js/lib/persist.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
@@ -98,4 +98,39 @@ test('makeSaver warns once when storage is almost full, only after a write that 
   const s2 = makeSaver(() => true, { timers: t, isNearFull: () => { throw new Error('x'); }, onNearFull: () => warned++ });
   s2.save(); assert.equal(s2.flush(), true); // a check that throws never breaks saving
   assert.equal(warned, 1);
+});
+
+test('makeSaver: onFirstWrite runs once, after the first write that worked', () => {
+  const timers = { setTimeout: (fn) => { timers.fn = fn; return 1; }, clearTimeout: () => {} };
+  let ok = false; let first = 0;
+  const saver = makeSaver(() => ok, { timers, onFirstWrite: () => { first++; } });
+  saver.save(); saver.flush();
+  assert.equal(first, 0, 'a failed write is not a first write');
+  ok = true;
+  saver.save(); saver.flush();
+  saver.save(); saver.flush();
+  assert.equal(first, 1);
+  const boom = makeSaver(() => true, { timers, onFirstWrite: () => { throw new Error('x'); } });
+  boom.save();
+  assert.equal(boom.flush(), true, 'a throwing callback never breaks saving');
+});
+
+test('askToKeep: asks once, remembers the answer, retries after 30 days, never throws', async () => {
+  const s = memStore();
+  const calls = [];
+  const mgr = (granted, already = false) => ({ persist: async () => { calls.push('persist'); return granted; }, persisted: async () => already });
+  assert.equal(await askToKeep(undefined, s), 'unsupported');
+  assert.equal(await askToKeep({}, s), 'unsupported');
+  assert.equal(await askToKeep(mgr(true, true), s, 1000), 'kept');
+  assert.equal(calls.length, 0, 'already persisted: nothing asked');
+  assert.equal(await askToKeep(mgr(false), s, 1000), 'denied');
+  assert.deepEqual(readJSON(s, KEEP_KEY), { asked: 1000, granted: false });
+  assert.equal(await askToKeep(mgr(false), s, 1000 + KEEP_RETRY_MS - 1), 'asked-recently');
+  assert.equal(calls.length, 1);
+  assert.equal(await askToKeep(mgr(true), s, 1000 + KEEP_RETRY_MS), 'kept');
+  assert.equal(calls.length, 2);
+  assert.equal(await askToKeep({ persist: async () => { throw new Error('nope'); } }, memStore()), 'error');
+  assert.equal(await askToKeep(mgr(true), blocked), 'kept', 'blocked storage: still asks, just cannot note it');
+  // The saved teams and board keys are never touched.
+  assert.deepEqual([...s.m.keys()], [KEEP_KEY]);
 });
