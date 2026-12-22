@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.12', date: '2026-12-23', title: 'A damaged save no longer stops the Teambuilder or draft board opening',
+    notes: [
+      { tag: 'FIX', text: 'If a saved draft board had an empty player or plan entry in it (for example after a save was cut off half way), the draft board failed to open. The empty entry is now skipped and everything else on the board opens as before.' },
+      { tag: 'FIX', text: 'A saved team that isn\u2019t shaped the way the Teambuilder expects no longer stops the Teambuilder opening. It is kept in your browser\u2019s save, untouched, the same way as a team from a format this version doesn\u2019t offer, and your other teams open as normal.' },
+    ],
+  },
+  {
     version: '1.23.11', date: '2026-12-21', title: 'Your saved teams are kept safer',
     notes: [
       { tag: 'IMPROVED', text: 'The first time the Teambuilder or the draft board saves, MetaLens asks your browser to keep this site\u2019s saved data, so it isn\u2019t cleared when your device runs low on space. Most browsers decide this on their own; Firefox may ask you. Nothing changes if the browser says no, and it asks again at most once a month.' },

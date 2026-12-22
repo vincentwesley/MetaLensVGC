@@ -743,3 +743,16 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   askToKeep unsupported / already kept / denied / 30-day retry / throwing persist / blocked storage).
 - Browser: `e2e/draft-saving.spec.js` +1 with a fake `navigator.storage`: a restore saves, persist is asked, the note is
   written, the board saved, no error toast, a reload inside 30 days asks nothing.
+
+### v1.23.12 (every saved-data shape still opens), 2026-12-23 (draft)
+- New `test/saved-history.test.js` (10): draft saves in the shape each release wrote (v1.16 first Draft tab, v1.17
+  wishlist/notes/order, v1.19 draft mode in the Teambuilder with `league {code}` and `ui`, v1.23.5 restore entries in
+  history) open with every pick, player, plan, wish, note, order and history entry, and load the same after a save;
+  v1.16 `hideTaken`/`sort:'cost'` carry over; Undo of a loaded v1.23.5 restore brings the extras back; entries the
+  league no longer lists are parked and come back; Teambuilder libraries of v1.18 open whole.
+- Bugs it found (both crashed the tool on load in v1.23.11): a `null` entry in `board.players` or `plans` (TypeError in
+  `migrateDraft`), and a saved doc whose `sets` isn't an array of set objects (render reads `doc.sets.length`). Fix:
+  `migrateDraft` skips non-object players and plans, `draftReadable` needs one object player (else the save is copied
+  aside by `keepUnreadable` as before), and `sortDocs` (lib/teambuilder.js) parks malformed docs with the unknown-format
+  ones, so they stay in the save untouched. Non-object docs (null, strings) carry nothing and are dropped.
+- Unit 539 pass. Browser tests not run here (no Chromium in this cloud); the public repo's CI runs them.
