@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.11', date: '2026-12-21', title: 'Your saved teams are kept safer',
+    notes: [
+      { tag: 'IMPROVED', text: 'The first time the Teambuilder or the draft board saves, MetaLens asks your browser to keep this site\u2019s saved data, so it isn\u2019t cleared when your device runs low on space. Most browsers decide this on their own; Firefox may ask you. Nothing changes if the browser says no, and it asks again at most once a month.' },
+    ],
+  },
+  {
     version: '1.23.10', date: '2026-12-21', title: 'Retro look: the page no longer jumps while its fonts load',
     notes: [
       { tag: 'FIX', text: 'With the Retro look, the page jumped down (and the filter rows rearranged) when the pixel fonts finished loading, because the plain stand-in font shown until then is much narrower. The stand-in is now sized like the pixel fonts, and the filters and everything below them wait a moment (never more than one and a half seconds) for the fonts, so the page stays still.' },

@@ -734,3 +734,12 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - New `e2e/cls.spec.js` (5): CLS < 0.1 at 1366, 1100, 768 and 390 on a slow load; nothing stays hidden. On v1.23.7 the
   1366/1100/768 checks fail. Unit 527 pass; full e2e on the cloud config 128 of 129 pass (the logo opens vwesley.dev
   in a new tab needs internet).
+
+### v1.23.11 (ask the browser to keep saved data), 2026-12-21 (draft)
+- `askToKeep(navigator.storage, localStorage)` in lib/persist.js, run by `makeSaver`'s new `onFirstWrite` in the
+  Teambuilder and draft savers: `persisted()` true -> nothing; else `persist()` once per 30 days, noted in
+  `metalens.persist.v1` (`{asked, granted}`); never touches `metalens.teambuilder.v1` / `metalens.draft.v1`; shows nothing.
+- Unit: persist.test.js +2 (onFirstWrite once and after a working write only, a throwing callback never breaks saving;
+  askToKeep unsupported / already kept / denied / 30-day retry / throwing persist / blocked storage).
+- Browser: `e2e/draft-saving.spec.js` +1 with a fake `navigator.storage`: a restore saves, persist is asked, the note is
+  written, the board saved, no error toast, a reload inside 30 days asks nothing.
