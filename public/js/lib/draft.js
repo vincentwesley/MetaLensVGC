@@ -686,32 +686,44 @@ export function teamCardData(name, list, budget) {
   return { name: String(name || 'My team').slice(0, 40), rows, spent: rows.reduce((a, r) => a + r.points, 0), budget, count: rows.length };
 }
 
-// ---------- league codes and saved state (v1.19.0; codes hashed since v1.22.0) ----------
-// The site's files never hold a league code, only a slow salted hash of it (PBKDF2-SHA-256), so reading the files
-// does not reveal the code. A short code can still be guessed by trying many: the slow hash only makes that slower.
-export const LEAGUE_CODE_KDF = Object.freeze({ salt: 'metalens-vgc/league-code/v1', iterations: 300000 });
+// ---------- league codes and saved state (v1.19.0; checked on the server since v1.24.0) ----------
+// The site's files never hold a league code or anything a code can be checked against offline. The server checks a
+// typed code (functions/api/league-code.js, codes in the Cloudflare Pages secret LEAGUE_CODES) and answers with the
+// league's id; league-templates.json then gives that league's players and rules.
 
-/** A typed code the way it is compared: spaces dropped, capitals. */
+/** A typed code the way it is compared: spaces dropped, capitals. The server uses the same rule (tested). */
 export const normCode = (code) => String(code ?? '').replace(/\s+/g, '').toUpperCase();
 
-/** The hash a template stores for a code (hex), or null for an empty code or no Web Crypto. */
-export async function leagueCodeHash(code, kdf = LEAGUE_CODE_KDF, subtle = globalThis.crypto?.subtle) {
+/** Where the server checks a code. Relative, like the data files, so the site works from any folder. */
+export const LEAGUE_CODE_URL = 'api/league-code';
+
+/**
+ * Asks the server which league a typed code opens: its id, or null when the code isn't right. Throws when the check
+ * couldn't run (offline, or the server isn't set up), so the page can say "try again" instead of "wrong code".
+ */
+export async function checkLeagueCode(code, fetchFn = globalThis.fetch) {
   const c = normCode(code);
-  if (!c || !subtle) return null;
-  const enc = new TextEncoder();
-  const key = await subtle.importKey('raw', enc.encode(c), 'PBKDF2', false, ['deriveBits']);
-  const bits = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: kdf.iterations, salt: enc.encode(kdf.salt) }, key, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (!c) return null;
+  if (typeof fetchFn !== 'function') throw new Error('league code check needs fetch');
+  const res = await fetchFn(LEAGUE_CODE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: c }),
+    credentials: 'same-origin',
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`league code check failed (${res.status})`);
+  const body = await res.json().catch(() => null);
+  return typeof body?.id === 'string' ? body.id : null;
 }
 
 const templateList = (file) => (Array.isArray(file?.templates) ? file.templates : []);
 
-/** The league template a typed code unlocks (case and spaces ignored), or null. Async: the code is hashed first. */
-export async function findTemplate(file, code) {
-  const list = templateList(file);
-  if (!list.length) return null;
-  const h = await leagueCodeHash(code);
-  return h ? list.find((t) => t.hash === h) || null : null;
+/** The league template a typed code unlocks (case and spaces ignored), or null. Async: the server checks the code. */
+export async function findTemplate(file, code, check = checkLeagueCode) {
+  if (!templateList(file).length) return null;
+  const id = await check(code);
+  return id ? templateById(file, id) : null;
 }
 
 /** A league template by its id (what a saved board keeps), or null. */

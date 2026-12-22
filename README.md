@@ -288,6 +288,18 @@ See `docs/TESTING.md` for test coverage and what has been verified.
    Optional: environment variable `SKIP_DEPENDENCY_INSTALL` = `1` skips the unneeded `npm ci`.
 6. **Save and Deploy.** Every push to the production branch redeploys, including the weekly data commits.
 
+### League codes for draft mode
+
+The draft board opens with a league code. The codes live only in the Pages project's settings, never in this repo:
+
+1. In the Cloudflare dashboard, open **Workers & Pages** → **metalensvgc** → **Settings** → **Variables and Secrets**.
+2. **Add**, Type **Secret**, Variable name **`LEAGUE_CODES`**, value `league-1=` followed by the code (more leagues:
+   separate pairs with commas). Spaces in a code are ignored and capitals don't matter. Save it for **Production**.
+3. Redeploy so the setting takes effect: **Deployments** → the latest production deployment → **⋯** → **Retry deployment**.
+
+To change a code later, edit the secret and redeploy. Boards that already joined stay open; only new joins need the new
+code. Locally, `LEAGUE_CODES='league-1=<code>' npm run serve` runs the same check.
+
 `public/_headers` sets the cache and security headers (a CSP that allows only this site, Google
 Fonts and Pokémon Showdown sprites).
 

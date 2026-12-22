@@ -26,6 +26,7 @@ public/js/          Browser shell: main.js, state.js, data.js, ui/*.js
 public/js/sections/ One module per dashboard section.
 public/css/         app.css (tokens + layout), skins in the same file via [data-skin] / [data-theme].
 public/vendor/      Vendored ECharts 5 (from npm). Don't load anything from CDNs except sprites; fonts are self-hosted in public/fonts (css/fonts.css, OFL).
+functions/          Cloudflare Pages Functions (one: api/league-code.js). Secrets come from the Pages settings, never files.
 test/               node:test unit tests (npm test). e2e/ Playwright checks (npm run e2e) and screenshots (npm run shot).
 ```
 
@@ -561,7 +562,7 @@ These skills are available in every session. The user never types slash commands
   sits first in the picked menu), confirms (`ui/confirm.js`, Cancel focused) and the My picks / Board / Plans / Wishlist tabs.
   List = `lib/pokelist.js` + `ui/chipsearch.js` (suggestions become filter tags, Backspace removes the last); container query
   `pl` switches rows to aligned sortable columns at 720px (draft rows use tighter minimums so they fit beside Pick).
-  League codes: `public/data/league-templates.json` (only a PBKDF2 hash of each code, `findTemplate` is async, case-insensitive; boards keep `league.id`, never the code) -> `boardFromTemplate`. Saving:
+  League codes: checked on the server since v1.24.0 (`functions/api/league-code.js`, Pages secret `LEAGUE_CODES`; `findTemplate` is async, case-insensitive, throws when the check can't run) -> `public/data/league-templates.json` by id (no code or hash in the repo; boards keep `league.id`, never the code) -> `boardFromTemplate`. Saving:
   `lib/persist.js` + `ui/page-leave.js` (flush on pagehide / hidden; UI state too); each saver's first working write calls
   `askToKeep` (navigator.storage.persist, at most once per 30 days, noted in `metalens.persist.v1`, shows nothing; v1.23.11). In draft mode the bar hides the team fields
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and

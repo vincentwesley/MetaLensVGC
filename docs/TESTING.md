@@ -734,6 +734,15 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - New `e2e/cls.spec.js` (5): CLS < 0.1 at 1366, 1100, 768 and 390 on a slow load; nothing stays hidden. On v1.23.7 the
   1366/1100/768 checks fail. Unit 527 pass; full e2e on the cloud config 128 of 129 pass (the logo opens vwesley.dev
   in a new tab needs internet).
+### v1.24.0 (league codes checked on the server), 2026-12-15
+- Unit: `test/league-code-function.test.js` runs the Pages Function with codes made up on each run: right code (any
+  capitals, spaces) gives `{ id }`, near misses 404, no `LEAGUE_CODES` 503, GET 405, cross-site 403, non-JSON 415, bad
+  bodies 400, oversized 413; server and page normalise codes the same way. `test/draft.test.js`: templates hold no hash
+  or code, `checkLeagueCode` posts the normalised code and throws on 503 / offline, `findTemplate` picks by the answer's id.
+- Locally with `wrangler pages dev public` and a made-up code in `.dev.vars` (gitignored), headless Chromium: wrong code
+  shows "That code isn't right", the right code loads league-1 (14 players) and the saved board holds no code; reload with
+  the endpoint unreachable keeps the board open and unchanged; a 503 shows "Couldn't check the code right now"; a board
+  saved before v1.22 with the code stored keeps its players and ends with `league: { id: 'league-1' }` and no code.
 
 ### v1.23.11 (ask the browser to keep saved data), 2026-12-21 (draft)
 - `askToKeep(navigator.storage, localStorage)` in lib/persist.js, run by `makeSaver`'s new `onFirstWrite` in the
