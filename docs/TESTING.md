@@ -756,3 +756,17 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   aside by `keepUnreadable` as before), and `sortDocs` (lib/teambuilder.js) parks malformed docs with the unknown-format
   ones, so they stay in the save untouched. Non-object docs (null, strings) carry nothing and are dropped.
 - Unit 539 pass. Browser tests not run here (no Chromium in this cloud); the public repo's CI runs them.
+
+### v1.23.13 (finecomb bug hunt, Manager Queue 41), 2026-12-23
+- tools/tb-draft.js: every toast's Undo calls `undo(entry)` for its own history entry; `undo(target)` acts only while
+  `target` is the newest entry, else an error toast and no change. The board's Undo button calls `undo()` (it used to
+  pass the click event, harmless before). Repro on v1.23.12: pick A, pick B, press Undo on A's toast: B was removed.
+- lib/teambuilder.js `importText`: a repeated move is kept once with a warning; a fifth move gives a warning.
+- lib/draft.js `decodeBoard`: a pick's player index must be an integer (`'length'` / `'__proto__'` found array
+  properties and made ownerless picks).
+- Tests: draft.test.js +1, teambuilder.test.js +1 (both fail on v1.23.12); new e2e/draft-undo.spec.js (fails on
+  v1.23.12). Browser tests ran here on Chromium 158 (@sparticuz/chromium, executablePath override); the dashboard
+  specs time out only under 2-3 workers on this machine and pass alone.
+- Checked, no change: state-core hash codec (200k random states round-trip), backup restore and saved-data loading
+  (v1.23.12 tests), budget rules, URL chips never used as dex keys. Listed only: a pasted "constructor" in the
+  Scanner shows as a known Pokémon (dex maps are plain objects; no crash, display only).

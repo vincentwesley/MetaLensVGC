@@ -606,3 +606,12 @@ test('draftReadable: only a v1 save with players is used; anything else is kept 
   assert.equal(draftReadable({ v: 1, board: { players: [] } }), false);
   assert.equal(draftReadable({ v: 1, board: { players: [{ id: 'p1', name: 'Me' }] } }), true);
 });
+
+test('share link: a pick whose player index is not a number is dropped, never kept with no owner (v1.23.13)', () => {
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const [a, b, c] = [...E.keys()];
+  const d = decodeBoard(b64({ v: 1, n: ['A', 'B'], p: [[a, 'length'], [b, '__proto__'], [c, 1.5], [a, 1]] }), E);
+  assert.deepEqual(d.picks.map((x) => [x.e, x.p]), [[a, 's1']]);
+  assert.equal(d.dropped, 3);
+  assert.ok(d.picks.every((x) => d.players.some((p) => p.id === x.p)));
+});

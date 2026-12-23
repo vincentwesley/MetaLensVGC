@@ -214,7 +214,8 @@ export function decodeBoard(str, byId) {
     let dropped = 0;
     const picks = [];
     for (const x of d.p) {
-      if (!Array.isArray(x) || !byId.has(x[0]) || !players[x[1]] || picks.some((y) => y.e === x[0])) { dropped++; continue; }
+      // x[1] must be a player's index: a string such as 'length' would find an array property, not a player.
+      if (!Array.isArray(x) || !byId.has(x[0]) || !Number.isInteger(x[1]) || !players[x[1]] || picks.some((y) => y.e === x[0])) { dropped++; continue; }
       picks.push({ e: x[0], p: players[x[1]].id, t: 0 });
     }
     const num = (v, lo, hi, dflt) => (Number.isInteger(v) && v >= lo && v <= hi ? v : dflt);
