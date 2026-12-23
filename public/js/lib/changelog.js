@@ -1,6 +1,14 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.13', date: '2026-12-23', title: 'Undo always takes back the change it names',
+    notes: [
+      { tag: 'FIX', text: 'On the draft board, with two pick messages on screen, pressing Undo on the older one took back the newer pick instead. Each message\u2019s Undo now takes back only the change it names. If the board has changed since, it says so and changes nothing; the Undo button by the board still steps back one change at a time.' },
+      { tag: 'FIX', text: 'Importing a team that lists a move twice now keeps it once instead of filling two of the four move slots with it, and a fifth move is named in the import notes instead of being left out without a word.' },
+      { tag: 'FIX', text: 'A damaged or hand-made share link can no longer put picks on the board that belong to nobody.' },
+    ],
+  },
+  {
     version: '1.23.12', date: '2026-12-23', title: 'A damaged save no longer stops the Teambuilder or draft board opening',
     notes: [
       { tag: 'FIX', text: 'If a saved draft board had an empty player or plan entry in it (for example after a save was cut off half way), the draft board failed to open. The empty entry is now skipped and everything else on the board opens as before.' },

@@ -191,3 +191,12 @@ test('markNature sets the boosted and lowered stat like Showdown', () => {
   assert.equal(markNature('Jolly', 0, '+'), 'Jolly'); // HP has no nature
   assert.equal(markNature('Jolly', 5, ''), 'Jolly');
 });
+
+test('import: a move listed twice is kept once and a fifth move is reported, not dropped silently (v1.23.13)', () => {
+  const text = 'Incineroar @ Sitrus Berry\nAbility: Intimidate\n- Fake Out\n- Fake Out\n- Parting Shot\n- Flare Blitz\n- Protect\n- Will-O-Wisp';
+  const { sets, warnings } = importText(ix, text, F);
+  assert.deepEqual(sets[0].moves, ['Fake Out', 'Parting Shot', 'Flare Blitz', 'Protect']);
+  assert.deepEqual(checkSet(ix, sets[0], F), []);
+  assert.ok(warnings.some((w) => /"Fake Out" is listed twice/.test(w)), warnings.join('|'));
+  assert.ok(warnings.some((w) => /more than 4 moves, "Will-O-Wisp" left out/.test(w)), warnings.join('|'));
+});

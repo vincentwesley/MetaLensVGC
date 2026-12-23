@@ -299,7 +299,11 @@ export function importText(ix, text, f) {
       } else if ((m = line.match(/^-\s*(.+)$/))) {
         const name = m[1].trim().replace(/\s*\[.*\]$/, '');
         const mv = ix.moveById.get(toID(name)) || (toID(name).startsWith('hiddenpower') ? null : null);
-        if (mv && ix.movesOf.get(s.name).has(mv.id)) { if (set.moves.length < 4) set.moves.push(mv.name); }
+        if (mv && ix.movesOf.get(s.name).has(mv.id)) {
+          if (set.moves.includes(mv.name)) warnings.push(`${s.name}: "${mv.name}" is listed twice, kept once.`);
+          else if (set.moves.length < 4) set.moves.push(mv.name);
+          else warnings.push(`${s.name}: more than 4 moves, "${mv.name}" left out.`);
+        }
         else warnings.push(`${s.name}: can't learn "${name}" in ${f.label}, skipped.`);
       } else if (/^(Level|IVs|Tera Type|Shiny|Happiness|Gigantamax|Dynamax Level|Hidden Power):/i.test(line)) {
         if (/^Tera Type:/i.test(line)) warnings.push(`${s.name}: Tera is not in Champions, ignored.`);

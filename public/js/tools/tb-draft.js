@@ -151,7 +151,10 @@ export function createDraft(ctx, host) {
     return b;
   };
   const activePlan = () => st.plans.find((p) => p.id === st.activePlan) || st.plans[0];
-  const pushHistory = (h) => { st.history.push(h); if (st.history.length > HISTORY_MAX) st.history.splice(0, st.history.length - HISTORY_MAX); };
+  const pushHistory = (h) => { st.history.push(h); if (st.history.length > HISTORY_MAX) st.history.splice(0, st.history.length - HISTORY_MAX); return h; };
+  // A toast's Undo undoes the change it reports, never a later one: with two toasts up, the older one's Undo would
+  // otherwise take back the newest pick instead.
+  const undoOf = (h) => ({ label: 'Undo', onClick: () => undo(h) });
   const nextWish = () => (readOnly() || !me() ? null : wishNext(st.wishlist, st.board, me(), byId));
 
   function stateOf(e) {
@@ -170,9 +173,9 @@ export function createDraft(ctx, host) {
     if (why) { toast(`${playerName(pid)} can't pick ${e.label}: ${why}.`, { type: 'error' }); return; }
     const { warn } = statusOf(st.board, e, pid, byId);
     st.board.picks.push({ e: e.id, p: pid, t: Date.now() });
-    pushHistory({ op: 'take', e: e.id, p: pid, t: Date.now() });
+    const h = pushHistory({ op: 'take', e: e.id, p: pid, t: Date.now() });
     changed();
-    toast(`${e.label} → ${pid === me() ? 'you' : playerName(pid)}${warn ? `. Heads up: ${warn}.` : ''}`, { duration: warn ? 9000 : 6000, action: { label: 'Undo', onClick: undo } });
+    toast(`${e.label} → ${pid === me() ? 'you' : playerName(pid)}${warn ? `. Heads up: ${warn}.` : ''}`, { duration: warn ? 9000 : 6000, action: undoOf(h) });
   }
   function reassign(e, pid) {
     const x = st.board.picks.find((p) => p.e === e.id);
@@ -180,10 +183,10 @@ export function createDraft(ctx, host) {
     const others = { ...st.board, picks: st.board.picks.filter((p) => p !== x) };
     const why = pickProblem(others, e, pid, byId);
     if (why) { toast(`${playerName(pid)} can't have ${e.label}: ${why}.`, { type: 'error' }); return; }
-    pushHistory({ op: 'move', e: e.id, from: x.p, p: pid, t: Date.now() });
+    const h = pushHistory({ op: 'move', e: e.id, from: x.p, p: pid, t: Date.now() });
     x.p = pid;
     changed();
-    toast(`${e.label} is now ${pid === me() ? 'yours' : `${playerName(pid)}'s`}.`, { duration: 6000, action: { label: 'Undo', onClick: undo } });
+    toast(`${e.label} is now ${pid === me() ? 'yours' : `${playerName(pid)}'s`}.`, { duration: 6000, action: undoOf(h) });
   }
   async function unpick(e) {
     const x = st.board.picks.find((p) => p.e === e.id);
@@ -193,19 +196,24 @@ export function createDraft(ctx, host) {
     const i = st.board.picks.indexOf(x);
     if (i < 0) return;
     st.board.picks.splice(i, 1);
-    pushHistory({ op: 'release', e: x.e, p: x.p, t: Date.now() });
+    const h = pushHistory({ op: 'release', e: x.e, p: x.p, t: Date.now() });
     changed();
-    toast(`${e.label} is back in the pool.`, { duration: 6000, action: { label: 'Undo', onClick: undo } });
+    toast(`${e.label} is back in the pool.`, { duration: 6000, action: undoOf(h) });
   }
   // Board-wide changes (remove a player, clear the board, apply a league code) keep the whole board for Undo.
   function boardChange(label, next, extras = null) {
     // extras: the plans, wishlist, notes and order a restore replaced, so Undo brings those back too.
-    pushHistory({ op: 'board', prev: clone(st.board), label, t: Date.now(), ...(extras ? { extras } : {}) });
+    const h = pushHistory({ op: 'board', prev: clone(st.board), label, t: Date.now(), ...(extras ? { extras } : {}) });
     st.board = next;
     changed();
-    toast(`${label}.`, { duration: 8000, action: { label: 'Undo', onClick: undo } });
+    toast(`${label}.`, { duration: 8000, action: undoOf(h) });
   }
-  function undo() {
+  /** Undo the newest change, or `target` (a toast's own change) only while it is still the newest. */
+  function undo(target) {
+    if (target && st.history.at(-1) !== target) {
+      toast('Can\u2019t undo that one: the board has changed since. Use Undo on the newest change, or the Undo button by the board, to step back.', { type: 'error' });
+      return;
+    }
     const h = st.history.pop();
     if (!h) return;
     let msg = 'Undone.';
@@ -412,7 +420,7 @@ export function createDraft(ctx, host) {
     const acts = el('div', 'dr-strip__acts');
     const und = btn('Undo', 'tb-btn tb-btn--small', 'Undo the last change to the board');
     und.disabled = !st.history.length;
-    und.addEventListener('click', undo);
+    und.addEventListener('click', () => undo());
     const menuB = btn('More ⋯', 'tb-btn tb-btn--small', 'Players, share, backup, clear, leave the draft board');
     menuB.setAttribute('aria-haspopup', 'menu');
     menuB.addEventListener('click', () => boardMenu(menuB));
@@ -1056,7 +1064,7 @@ export function createDraft(ctx, host) {
   /** Draft order = the order of board.players. Touch-friendly: drag the handle, or tap Up / Down. One Undo for the lot. */
   function openOrder() {
     let saved = false;
-    const remember = () => { if (!saved) { pushHistory({ op: 'board', prev: clone(st.board), label: 'Changed the player order', t: Date.now() }); saved = true; } };
+    const remember = () => { if (!saved) { saved = pushHistory({ op: 'board', prev: clone(st.board), label: 'Changed the player order', t: Date.now() }); } };
     const move = (from, to) => {
       const ps = st.board.players;
       if (to < 0 || to >= ps.length || to === from) return;
@@ -1132,7 +1140,7 @@ export function createDraft(ctx, host) {
       };
       draw();
     });
-    dlg.addEventListener('close', () => { if (saved) toast('Player order changed.', { duration: 6000, action: { label: 'Undo', onClick: undo } }); }, { once: true });
+    dlg.addEventListener('close', () => { if (saved) toast('Player order changed.', { duration: 6000, action: undoOf(saved) }); }, { once: true });
   }
 
   function openPlayers() {
