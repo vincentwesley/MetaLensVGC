@@ -13,7 +13,7 @@ import {
   fixUsageKeys, backupOf, readBackup, extrasOf, putExtras, hitsType, answers, entrySetUsage, teamCardData,
   findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, pickProblem, HISTORY_MAX,
 } from '../lib/draft.js';
-import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
+import { readJSON, writeJSON, rawOf, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
 import { TYPE_COLORS, TYPES } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -102,6 +102,14 @@ export function createDraft(ctx, host) {
       forgetSavedCode();
       host.refresh();
       toast('The draft board was updated in another tab.');
+    });
+    // Back / Forward can bring the page back as it was left, without the picks other tabs saved meanwhile: read them, so
+    // the next pick here doesn't write the old board over them.
+    window.addEventListener('pageshow', (ev) => {
+      if (!ev.persisted || saver.pending || !rawOf(localStorage, DRAFT_KEY)) return;
+      st = loadDraft();
+      forgetSavedCode();
+      host.refresh();
     });
   });
 

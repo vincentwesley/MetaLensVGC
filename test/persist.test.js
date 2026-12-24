@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL, askToKeep, KEEP_KEY, KEEP_RETRY_MS } from '../public/js/lib/persist.js';
+import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL, askToKeep, KEEP_KEY, KEEP_RETRY_MS, mergeDocs, rawOf } from '../public/js/lib/persist.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
@@ -133,4 +133,39 @@ test('askToKeep: asks once, remembers the answer, retries after 30 days, never t
   assert.equal(await askToKeep(mgr(true), blocked), 'kept', 'blocked storage: still asks, just cannot note it');
   // The saved teams and board keys are never touched.
   assert.deepEqual([...s.m.keys()], [KEEP_KEY]);
+});
+
+test('rawOf: the saved text, null when missing or blocked', () => {
+  const s = memStore();
+  assert.equal(rawOf(s, 'k'), null);
+  s.setItem('k', '{"a":1}');
+  assert.equal(rawOf(s, 'k'), '{"a":1}');
+  assert.equal(rawOf(blocked, 'k'), null);
+});
+
+test('mergeDocs: an out-of-date tab never wipes teams another tab made, changed or kept', () => {
+  const d = (id, updated = 1, sets = [], name = id) => ({ id, name, sets, updated });
+  const copyOf = (x) => ({ ...x, id: `${x.id}-copy` });
+  const ids = (l) => l.map((x) => x.id);
+  const seen = [d('a'), d('b')];
+  // made there; made here; both
+  assert.deepEqual(ids(mergeDocs(seen, seen, [...seen, d('c')], copyOf)), ['a', 'b', 'c']);
+  assert.deepEqual(ids(mergeDocs(seen, [...seen, d('mine')], [...seen, d('theirs')], copyOf)), ['a', 'b', 'mine', 'theirs']);
+  // changed there only, here only
+  assert.deepEqual(mergeDocs(seen, seen, [d('a', 5, ['x']), d('b')], copyOf)[0], d('a', 5, ['x']));
+  assert.deepEqual(mergeDocs(seen, [d('a', 5, ['x']), d('b')], seen, copyOf)[0], d('a', 5, ['x']));
+  // changed in both: the later one stays, the other is kept as a copy
+  const both = mergeDocs(seen, [d('a', 7, ['here']), d('b')], [d('a', 9, ['there']), d('b')], copyOf);
+  assert.deepEqual(both, [d('a', 9, ['there']), { ...d('a', 7, ['here']), id: 'a-copy' }, d('b')]);
+  // the same change in both is one team
+  assert.deepEqual(ids(mergeDocs(seen, [d('a', 7), d('b')], [d('a', 7), d('b')], copyOf)), ['a', 'b']);
+  // deleted there: gone, unless changed here since
+  assert.deepEqual(ids(mergeDocs(seen, seen, [d('b')], copyOf)), ['b']);
+  assert.deepEqual(ids(mergeDocs(seen, [d('a', 5), d('b')], [d('b')], copyOf)), ['a', 'b']);
+  // deleted here: gone, unless changed there since
+  assert.deepEqual(ids(mergeDocs(seen, [d('b')], seen, copyOf)), ['b']);
+  assert.deepEqual(ids(mergeDocs(seen, [d('b')], [d('a', 5), d('b')], copyOf)), ['b', 'a']);
+  // nothing known before (first save): both lists stay; entries without an id are never dropped or doubled
+  assert.deepEqual(ids(mergeDocs([], [d('x')], [d('y')], copyOf)), ['x', 'y']);
+  assert.equal(mergeDocs([], [{ odd: 1 }], [{ odd: 1 }, { odd: 2 }], copyOf).length, 2);
 });

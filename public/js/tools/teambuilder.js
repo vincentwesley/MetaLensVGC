@@ -10,7 +10,7 @@ import {
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature, sortDocs,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
-import { readJSON, writeJSON, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
+import { readJSON, rawOf, mergeDocs, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
 import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
 import { usage } from '../lib/aggregate.js';
@@ -75,7 +75,9 @@ export function mountTeambuilder(root, ctx) {
   wrap.appendChild(loading);
 
   let ix = null;
-  let lib = loadLib();
+  let seen = null; // the saved text this tab last read or wrote; anything else in the browser is another tab's save
+  const readLib = () => { const l = loadLib(); seen = rawOf(localStorage, STORE_KEY); return l; };
+  let lib = readLib();
   let doc = null; // current doc
   let sel = -1; // selected slot index
   let focus = 'species'; // which chooser list shows: species | item | move0..3
@@ -90,7 +92,7 @@ export function mountTeambuilder(root, ctx) {
   const speciesOf = (set) => (set?.species ? ix.byId.get(toID(set.species)) : null);
   const draftOn = () => Boolean(draft?.on);
   const U = () => (draftOn() ? draft.ui : lib.ui); // list settings: separate for the draft list and the teambuilder list
-  const libSaver = makeSaver(() => writeJSON(localStorage, STORE_KEY, lib), {
+  const libSaver = makeSaver(writeLib, {
     delay: 150,
     onError: () => toast('Could not save your teams in this browser (storage full or blocked). Your changes stay on this page until you close it: copy them out with Teams ▾ > Export as Showdown text > All teams and boxes.', { type: 'error', duration: 20000 }),
     isNearFull: () => nearFull(localStorage),
@@ -100,13 +102,41 @@ export function mountTeambuilder(root, ctx) {
   const saveUi = () => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); if (draftOn()) draft.save(); };
   function touch() { doc.updated = Date.now(); saveUi(); }
   onPageLeave(() => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); libSaver.flush(); draft?.flush(); });
-  // Another tab changed the saved teams: take its version unless this tab has unsaved changes.
-  window.addEventListener('storage', (ev) => {
-    if (ev.key !== STORE_KEY || !ix || libSaver.pending) return;
-    lib = loadLib();
+  /**
+   * Save the library. When another tab saved since this one last looked, its teams are put together with these first
+   * (mergeDocs), so an out-of-date tab never wipes teams made elsewhere.
+   */
+  function writeLib() {
+    const now = rawOf(localStorage, STORE_KEY);
+    let took = false;
+    if (now && now !== seen) {
+      const theirs = readJSON(localStorage, STORE_KEY);
+      if (Array.isArray(theirs?.docs)) {
+        const all = (l) => [...(Array.isArray(l?.docs) ? l.docs : []), ...(Array.isArray(l?.parked) ? l.parked : [])];
+        let last = null;
+        try { last = JSON.parse(seen); } catch { /* nothing read before */ }
+        const mine = all(lib);
+        const docs = mergeDocs(all(last), mine, all(theirs), (d) => ({ ...d, id: uid(), name: `${d.name || 'Untitled team'} (other tab)` }));
+        took = docs.length !== mine.length || docs.some((d, i) => d !== mine[i]);
+        if (took) { lib.docs = docs; delete lib.parked; if (ix) adoptLib(); }
+      } else keepUnreadable(localStorage, STORE_KEY);
+    }
+    const text = JSON.stringify(lib);
+    try { localStorage.setItem(STORE_KEY, text); } catch { return false; }
+    seen = text;
+    if (took) renderAll();
+    return true;
+  }
+  // Another tab changed the saved teams: take its version unless this tab has unsaved changes (writeLib puts both together).
+  const takeSaved = () => {
+    if (!ix || libSaver.pending || rawOf(localStorage, STORE_KEY) === seen) return;
+    lib = readLib();
     adoptLib();
     renderAll();
-  });
+  };
+  window.addEventListener('storage', (ev) => { if (ev.key === STORE_KEY) takeSaved(); });
+  // Back / Forward can bring the page back as it was left; it heard nothing of other tabs' saves meanwhile.
+  window.addEventListener('pageshow', (ev) => { if (ev.persisted) takeSaved(); });
 
   // ---- layout --------------------------------------------------------------------------------------------------
   const bar = el('div', 'card tb-bar');

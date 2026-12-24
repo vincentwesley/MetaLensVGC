@@ -770,3 +770,8 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Checked, no change: state-core hash codec (200k random states round-trip), backup restore and saved-data loading
   (v1.23.12 tests), budget rules, URL chips never used as dex keys. Listed only: a pasted "constructor" in the
   Scanner shows as a known Pokémon (dex maps are plain objects; no crash, display only).
+
+### v1.23.14 (two tabs), 2026-12-24
+- `e2e/two-tabs.spec.js` (2): a tab that hears no `storage` events saves after another tab made a team; Back (a `pageshow` with `persisted`) re-reads
+  teams and draft picks. Both fail on v1.23.13. Unit: `mergeDocs` and `rawOf` in `test/persist.test.js`.
+- Not tested here: a real Back / Forward cache restore (Playwright's Chromium switches that cache off), so the event is sent by hand.
