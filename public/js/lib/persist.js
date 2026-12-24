@@ -31,6 +31,41 @@ export function keepUnreadable(storage, key, now = Date.now()) {
   } catch { return null; }
 }
 
+/** The raw saved text, or null when missing or blocked. Never throws. */
+export function rawOf(storage, key) {
+  try { return storage?.getItem(key) ?? null; } catch { return null; }
+}
+
+/**
+ * Two tabs saved the same list of teams without seeing each other's save (a page brought back by the Back button, or a
+ * phone that paused a tab): put both together so neither tab's teams are lost. `seen` is the list this tab last read or
+ * wrote, `mine` what it holds now, `theirs` what is saved. A team changed in one tab is taken from there; changed in
+ * both, the later one stays and the other is kept as a copy (`copyOf` makes it). A team deleted in one tab goes, unless
+ * the other tab changed it since. Pure; the lists passed in are not changed.
+ */
+export function mergeDocs(seen, mine, theirs, copyOf) {
+  const byId = (list) => new Map(list.filter((d) => d && d.id != null).map((d) => [d.id, d]));
+  const [s, m, t] = [byId(seen), byId(mine), byId(theirs)];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const out = [];
+  for (const d of mine) {
+    const was = s.get(d?.id), other = t.get(d?.id);
+    if (d?.id == null) out.push(d);
+    else if (!other) { if (!was || !same(d, was)) out.push(d); } // deleted there: gone, unless changed here
+    else if (same(d, other) || (was && same(other, was))) out.push(d);
+    else if (was && same(d, was)) out.push(other);
+    else {
+      const [keep, copy] = (other.updated || 0) > (d.updated || 0) ? [other, d] : [d, other];
+      out.push(keep, copyOf(copy));
+    }
+  }
+  for (const d of theirs) {
+    if (d?.id == null) { if (!mine.some((x) => same(x, d))) out.push(d); continue; }
+    if (!m.has(d.id) && !(s.has(d.id) && same(d, s.get(d.id)))) out.push(d); // new there, or changed there after a delete here
+  }
+  return out;
+}
+
 /** Write a value; false when the storage is full or blocked. Never throws. */
 export function writeJSON(storage, key, value) {
   try { storage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }

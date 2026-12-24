@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.14', date: '2026-12-24', title: 'Teams made in another tab are never written over',
+    notes: [
+      { tag: 'FIX', text: 'If you came back to the Teambuilder with your browser\u2019s Back button after making teams in another tab, the page still had its old list and could save it over the new teams. It now reads what\u2019s saved when you come back, and puts both lists together before it saves. A team changed in both tabs is kept twice, the second one named \u201c(other tab)\u201d.' },
+      { tag: 'FIX', text: 'The draft board also reads the saved picks again when you come back with the Back button, so your next pick no longer drops picks made in another tab.' },
+    ],
+  },
+  {
     version: '1.23.13', date: '2026-12-23', title: 'Undo always takes back the change it names',
     notes: [
       { tag: 'FIX', text: 'On the draft board, with two pick messages on screen, pressing Undo on the older one took back the newer pick instead. Each message\u2019s Undo now takes back only the change it names. If the board has changed since, it says so and changes nothing; the Undo button by the board still steps back one change at a time.' },

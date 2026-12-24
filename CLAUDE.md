@@ -567,6 +567,9 @@ These skills are available in every session. The user never types slash commands
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.
 
+- v1.23.14: `writeLib` (tools/teambuilder.js) is the one write of `metalens.teambuilder.v1`; it compares the saved text with `seen` and, when another
+  tab saved meanwhile, merges with `lib/persist.js#mergeDocs` first. Never write the library without it. The draft board stays last write wins, but
+  re-reads the save on `pageshow` with `persisted` (Back / Forward cache pages hear no `storage` events).
 - v1.20.0 (owner, 2026-12-12): the draft board is locked until a league code is entered: `draft.on` needs `st.league`
   While locked, `draft.renderJoin` fills a "Join a draft league" card (`.dr-join`, first in the tool) with the same code form as the dialog (`codeForm`); the Draft board button shows only once a league is unlocked. Never show or hint at a real code. >=900px: list left, panel right (grid-row 1, Showdown-style).
   (set only by a valid code), `enable()` opens the code dialog when locked, no custom-board path, and a `?board=` share
