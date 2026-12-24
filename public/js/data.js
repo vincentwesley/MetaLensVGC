@@ -3,16 +3,22 @@
 // regulation, and caching the result so switching regs back and forth (needed
 // for "previous period" comparisons) doesn't re-fetch or re-decode.
 
-const rawCache = new Map(); // path -> parsed JSON
+const rawCache = new Map(); // path -> promise of the parsed JSON (so asking twice while it loads makes one request)
 const decodedCache = new Map(); // reg -> { teams, events, matches }
 
-async function fetchJSON(path) {
-  if (rawCache.has(path)) return rawCache.get(path);
-  const res = await fetch(path, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  const json = await res.json();
-  rawCache.set(path, json);
-  return json;
+function fetchJSON(path) {
+  if (!rawCache.has(path)) {
+    // js/prefs-init.js starts the two files every visit needs before this module has loaded; its request is used once.
+    const early = globalThis.__metalensEarly?.[path];
+    if (early) delete globalThis.__metalensEarly[path];
+    const job = (early || fetch(path, { cache: 'no-cache' })).then((res) => {
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      return res.json();
+    });
+    rawCache.set(path, job);
+    job.catch(() => rawCache.delete(path)); // a failure is never kept: the next call asks again
+  }
+  return rawCache.get(path);
 }
 
 export function loadManifest() { return fetchJSON('data/manifest.json'); }

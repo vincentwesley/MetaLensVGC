@@ -36,3 +36,21 @@ try {
     setTimeout(() => root.removeAttribute('data-fb-pending'), 6000);
   }
 } catch { /* defaults */ }
+// The two data files every visit needs, asked for right away instead of after main.js and everything it imports has
+// loaded (js/data.js picks these up). A failure here is only a retry there.
+try {
+  window.__metalensEarly = {};
+  const files = ['data/manifest.json', 'data/dex.json'];
+  if (/[#&]tool=(teambuilder|draft)\b/.test(location.hash)) { // a Teambuilder link: its own files as well
+    files.push('data/teambuilder.json');
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = 'js/tools/teambuilder.js';
+    document.head.appendChild(link);
+  }
+  for (const path of files) {
+    const job = fetch(path, { cache: 'no-cache' });
+    job.catch(() => { delete window.__metalensEarly[path]; });
+    window.__metalensEarly[path] = job;
+  }
+} catch { /* main.js loads them */ }

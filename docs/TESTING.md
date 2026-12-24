@@ -709,6 +709,13 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   (a sprite width outside the list in this sandbox's Chromium), so it is not from this change; worth a look in a normal browser.
 
 
+### v1.24.0 (speed on phones), 2026-12-25
+- Lighthouse 13 mobile (simulated slow 4G, CPU / 4), local build over HTTP/2 with brotli and _headers, medians of 3 to 5; sprites
+  unreachable here on both sides. Dashboard: 56 to 64 -> 75 (first text 2.7 s -> 1.1 s, largest text 8.0 s -> 1.1 s). `#tool=teambuilder`:
+  34 to 42 -> 74, layout shift 0.717 -> 0.000. What is left is drawing about a dozen charts (60 to 190 ms each at CPU / 4, each once).
+- `e2e/cls.spec.js` +4: Teambuilder link and ranked link on a phone (0.72 and 0.31 before), the dashboard under a tool is drawn only when
+  opened, the first card readable without scripts. Unit +6: data-load (one request per file, failures asked again, early requests), modulepreload.
+
 ### v1.23.10 (retro skin layout shift while fonts load), 2026-12-21
 - Probe (same as v1.23.8, plus the self-hosted woff2 files held 0/400/1200 ms, retro skin saved in prefs) on the
   unchanged v1.23.8: retro CLS 0.04-0.12 with fonts at once, up to 0.79 at 768px and 0.52 at 1100px with fonts 400 ms

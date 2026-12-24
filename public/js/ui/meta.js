@@ -6,6 +6,7 @@ import { inkOn } from '../lib/contrast.js';
 export function renderMetaLine(el, { source, n, unit = 'teams', updated, relaxed } = {}) {
   if (!el) return;
   el.classList.add('meta-line');
+  if (el.classList.contains('meta-line--wait')) { el.classList.remove('meta-line--wait'); el.removeAttribute('aria-hidden'); }
   el.textContent = '';
   const parts = [];
   if (source) parts.push(source);
@@ -45,10 +46,10 @@ export function rankedSource(season) {
 }
 
 /** One muted line under a chart: what it shows and what clicking it filters to. */
-export function clickHint(text, { auto = true } = {}) {
-  const p = document.createElement('p');
+export function clickHint(text, { auto = true, el = null } = {}) {
+  const p = el || document.createElement('p'); // el: a hint that is already in index.html
   p.className = 'click-hint';
-  p.textContent = text;
+  if (p.textContent !== text) p.textContent = text;
   if (auto) { autoHints.add(p); watchEmpty(); }
   return p;
 }

@@ -92,7 +92,7 @@ export function createDraft(ctx, host) {
       teams = fixUsageKeys(ix, f, d?.teams || []);
       usage = entryUsage(teams, entries);
       usedMoves = new Map();
-      host.refresh();
+      if (st?.league && (st.enabled || shared)) host.refresh(); // only the open board shows these
     }).catch(() => { /* no usage: lists show no % */ });
     // Another tab of this site changed the board: take its version (the last write wins either way).
     window.addEventListener('storage', (ev) => {

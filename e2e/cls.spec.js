@@ -54,6 +54,42 @@ for (const [name, viewport] of [['desktop 1366', { width: 1366, height: 900 }], 
   }
 }
 
+// v1.24.0: a link straight to the Teambuilder pushed the Credits card off the phone screen when the tool filled in (0.7),
+// and a ranked-source link moved the whole first card.
+for (const [name, hash, ready] of [
+  ['Teambuilder link', '#tool=teambuilder', '.tb .dr-join'],
+  ['ranked source link', '#source=ranked', '[data-section="snapshot"] .snapshot__mon'],
+]) {
+  test(`phone, ${name}: CLS < 0.1`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${hash}`);
+    await page.locator(ready).first().waitFor();
+    await expect(page.locator('html')).not.toHaveAttribute('data-rendering', '', { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const shifts = await page.evaluate(() => window.__shifts);
+    expect(shifts.reduce((a, e) => a + e.v, 0)).toBeLessThan(0.1);
+  });
+}
+
+test('under a Teambuilder link the dashboard is built only when it is opened', async ({ page }) => {
+  await page.goto('/#tool=teambuilder');
+  await page.locator('.tb .pl-rows .pl-row').first().waitFor();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('[data-section="countries"] table')).toHaveCount(0);
+  await page.locator('#header-mode button', { hasText: 'VGC' }).first().click();
+  await page.locator('[data-section="usage"] .card__body .data-table').first().waitFor();
+  await expect(page.locator('html')).not.toHaveAttribute('data-rendering', '', { timeout: 30_000 });
+  await expect(page.locator('[data-section="countries"] table')).toHaveCount(1);
+});
+
+test('the first card has its title and hint before any script has run', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto('/');
+  await expect(page.locator('[data-section="snapshot"] h3')).toHaveText('Meta Snapshot');
+  await expect(page.locator('[data-section="snapshot"] .click-hint')).toBeVisible();
+  await page.close();
+});
+
 test('retro fallbacks are size-matched to the pixel fonts', async ({ page }) => {
   await page.goto('/');
   const widths = await page.evaluate(async () => {

@@ -123,6 +123,11 @@ async function boot() {
   const headerHost = document.getElementById('header-controls');
   const clock = mountClock(headerHost, fmt);
   mountSettings(headerHost, { howto });
+  // Everything the first screen needs starts loading now, side by side. (Asked for one after the other, the ~25 section
+  // modules alone cost a phone on a slow network 3 to 4 seconds of waiting.) They are still mounted in page order below.
+  const libLoad = loadLib();
+  libLoad.catch(() => {}); // handled where it is awaited
+  const sectionLoads = new Map([...SECTION_IDS, 'deepdive'].map((id) => [id, loadSectionModule(id)]));
   let manifest, dex;
   mountModeSwitch(document.getElementById('header-mode'), store, () => manifest);
 
@@ -136,6 +141,19 @@ async function boot() {
   }
   clock.setManifest(manifest);
   store.setRegs((manifest.regs || []).map((r) => r.id), manifest.current);
+  // The "New" jump link belongs to regulations with additions (sections/newcomers.js). It takes its place in the row
+  // right away: appearing together with the first figures, it made the whole first screen count as one big jump.
+  document.querySelector('#secnav a[data-jump="newcomers"]')?.toggleAttribute('hidden', !manifest.regs?.find((r) => r.id === store.get().reg)?.additions);
+  // The regulation on screen: its files are asked for before the page is built, and picked up by render().
+  {
+    const { reg, rating } = store.get();
+    const showdown = regFamily(reg) === 'showdown';
+    if (!showdown) data.loadTeamsFile(reg).catch(() => {});
+    if (!store.get().tool) {
+      data.loadLadderFile(reg, showdown ? rating : '1760');
+      if (!showdown) data.loadRankedFile(reg);
+    }
+  }
   if (isStale(manifest.generated)) {
     const note = document.getElementById('stale-notice');
     note.textContent = `Data last refreshed ${manifest.generated.slice(0, 10)} — the weekly update may have failed; figures may be out of date.`;
@@ -144,7 +162,7 @@ async function boot() {
 
   let lib;
   try {
-    lib = await loadLib();
+    lib = await libLoad;
   } catch (err) {
     console.warn('[main] js/lib not ready yet:', err?.message || err);
     toast('Data engine (js/lib) is not built yet — showing shell only.', { type: 'error', duration: 0 });
@@ -165,6 +183,7 @@ async function boot() {
   }
 
   let lastView = null; // the last computed view (declared here: ctx.teamLabel reads it)
+  let detailsOpened = false; // a deep dive opened from a tool compares with the previous regulation too
   const ctx = {
     store,
     dex,
@@ -192,6 +211,8 @@ async function boot() {
     openDetails: (key, reg) => {
       const s = store.get();
       if (reg && s.reg !== reg) store.set({ reg, source: 'tournaments', chips: [] }, { replace: true });
+      detailsOpened = true;
+      if (lastView) prevRegTeamsFor(lastView.state);
       drawerApi.open(key);
     },
     loadRanked: (reg) => getRanked(reg), // lazy: the deep dive's regulation shift loads the previous reg's ranked file
@@ -210,13 +231,61 @@ async function boot() {
   const filterbarApi = mountFilterbar(document.getElementById('filterbar'), ctx, manifest);
   filterbarReady();
 
+  const NO_TEAMS = { teams: [], events: [], matches: [] };
+  const yieldToMain = () => (globalThis.scheduler?.yield
+    ? globalThis.scheduler.yield()
+    : new Promise((r) => setTimeout(r, 0)));
+  // Decoding team sheets gives the page its turn back every 12 ms, however fast or slow the phone is.
+  let sliceStart = 0;
+  const yieldDecode = async () => {
+    if (performance.now() - sliceStart < 12) return;
+    await yieldToMain();
+    sliceStart = performance.now();
+  };
+  const toolOpen = () => Boolean(store.get().tool);
+
+  // Header tools (state.tool): mounted on first use, the dashboard stays mounted underneath (hidden by CSS).
+  const tools = new Map();
+  // v1.19: the Draft board is a mode of the Teambuilder. Old #tool=draft links open the Teambuilder with it on.
+  let draftLink = false;
+  ctx.consumeDraftLink = () => { const v = draftLink; draftLink = false; return v; };
+  async function syncTool(s) {
+    if (s.tool === 'draft') { draftLink = true; store.set({ tool: 'teambuilder' }); return; }
+    const id = s.tool;
+    for (const [tid, t] of tools) t.section.hidden = tid !== id;
+    if (!id) return;
+    if (!tools.has(id)) {
+      const section = document.querySelector(`[data-tool-section="${id}"]`);
+      if (!section) return;
+      tools.set(id, { section, api: null });
+      section.hidden = false;
+      try {
+        const mod = await import(`./tools/${id}.js`);
+        tools.get(id).api = mod.default.mount(section.querySelector('.tool__mount'), ctx);
+      } catch (err) { console.warn(`[main] tool "${id}" failed:`, err); toast(`Could not open the ${id}: ${err.message}`, { type: 'error' }); }
+    } else tools.get(id).api?.show?.();
+  }
+  let lastTool = store.get().tool;
+  store.subscribe((s) => {
+    if (s.tool === lastTool) return;
+    lastTool = s.tool;
+    syncTool(s);
+    window.scrollTo(0, 0);
+  });
+  if (toolOpen()) {
+    // Opened from a Teambuilder link: the tool comes first, the dashboard underneath it is built after that.
+    await syncTool(store.get());
+    await data.loadTeambuilder().catch(() => {}); // the tool says so itself when this fails
+    await yieldToMain();
+  }
+
   // Mount grid sections (tolerant of missing modules) + the deepdive drawer module.
   const mounted = [];
   for (const id of SECTION_IDS) {
     const sectionEl = document.querySelector(`[data-section="${id}"]`);
     const mountEl = sectionEl?.querySelector('.section__mount');
     if (!mountEl) continue;
-    const def = await loadSectionModule(id);
+    const def = await sectionLoads.get(id);
     if (def) {
       try {
         mounted.push({ id, api: def.mount(mountEl, ctx), available: def.available }); // available(view): optional, see below
@@ -230,7 +299,7 @@ async function boot() {
   }
   {
     const deepdiveEl = document.querySelector('#deepdive [data-section="deepdive"]');
-    const def = await loadSectionModule('deepdive');
+    const def = await sectionLoads.get('deepdive');
     if (def) {
       try { mounted.push({ id: 'deepdive', api: def.mount(deepdiveEl, ctx) }); }
       catch (err) { console.warn('[main] deepdive failed to mount:', err); placeholderBox(deepdiveEl, 'Deep Dive'); }
@@ -239,13 +308,11 @@ async function boot() {
     }
   }
 
-  const NO_TEAMS = { teams: [], events: [], matches: [] };
-  const yieldDecode = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
   async function ensureReg(reg) {
     if (regFamily(reg) === 'showdown') return NO_TEAMS; // ladder only: there are no team sheets
     // Chunked so a big regulation (M-B: 33k teams) never freezes a phone for one long task.
     return data.getDecoded(reg, dex, async (file, d) => {
-      const out = await decodeChunked(file, d, yieldDecode);
+      const out = await decodeChunked(file, d, yieldDecode, 50);
       applySiteArchetypes(out.teams, reg, d); // website-only archetypes (never in the research export)
       return out;
     });
@@ -302,16 +369,12 @@ async function boot() {
   const dirty = new Set();
   let renderSeq = 0;
 
-  const yieldToMain = () => (globalThis.scheduler?.yield
-    ? globalThis.scheduler.yield()
-    : new Promise((r) => setTimeout(r, 0)));
-
   // <html data-rendering> is present while any section is out of date (tests
   // wait on it; it is also a handy hook for a loading indicator).
   // Each dirty section also carries aria-busy (css shows a thin accent bar on it).
   const sectionEls = new Map(mounted.map((s) => [s.id, document.querySelector(`main [data-section="${s.id}"]`)]));
   const syncPending = () => {
-    document.documentElement.toggleAttribute('data-rendering', dirty.size > 0);
+    document.documentElement.toggleAttribute('data-rendering', dirty.size > 0 && !toolOpen());
     for (const [id, el] of sectionEls) el?.setAttribute('aria-busy', String(dirty.has(id)));
   };
 
@@ -333,7 +396,7 @@ async function boot() {
     idleQueued = true;
     idle(() => {
       idleQueued = false;
-      if (rendering || !lastView) return;
+      if (rendering || !lastView || toolOpen()) return; // under a tool the dashboard is hidden: it catches up when the tool closes
       const s = mounted.find((m) => dirty.has(m.id));
       if (!s) return;
       updateSection(s, lastView);
@@ -392,7 +455,7 @@ async function boot() {
     if (!pReg) return [];
     const cached = data.getDecodedSync(pReg);
     if (cached) return filterTeams(cached.teams, state, [], dex);
-    if (!prevLoading.has(pReg)) {
+    if (!prevLoading.has(pReg) && (!toolOpen() || detailsOpened)) {
       prevLoading.add(pReg);
       const load = () => ensureReg(pReg).then(() => {
         const st = store.get();
@@ -520,36 +583,6 @@ async function boot() {
   }
 
   store.subscribe(scheduleRender);
-
-  // Header tools (state.tool): mounted on first use, the dashboard stays mounted underneath (hidden by CSS).
-  const tools = new Map();
-  // v1.19: the Draft board is a mode of the Teambuilder. Old #tool=draft links open the Teambuilder with it on.
-  let draftLink = false;
-  ctx.consumeDraftLink = () => { const v = draftLink; draftLink = false; return v; };
-  async function syncTool(s) {
-    if (s.tool === 'draft') { draftLink = true; store.set({ tool: 'teambuilder' }); return; }
-    const id = s.tool;
-    for (const [tid, t] of tools) t.section.hidden = tid !== id;
-    if (!id) return;
-    if (!tools.has(id)) {
-      const section = document.querySelector(`[data-tool-section="${id}"]`);
-      if (!section) return;
-      tools.set(id, { section, api: null });
-      section.hidden = false;
-      try {
-        const mod = await import(`./tools/${id}.js`);
-        tools.get(id).api = mod.default.mount(section.querySelector('.tool__mount'), ctx);
-      } catch (err) { console.warn(`[main] tool "${id}" failed:`, err); toast(`Could not open the ${id}: ${err.message}`, { type: 'error' }); }
-    } else tools.get(id).api?.show?.();
-  }
-  let lastTool = store.get().tool;
-  store.subscribe((s) => {
-    if (s.tool === lastTool) return;
-    lastTool = s.tool;
-    syncTool(s);
-    window.scrollTo(0, 0);
-  });
-  syncTool(store.get());
 
   let lastSkin = store.get().skin, lastTheme = store.get().theme;
   store.subscribe((s) => {

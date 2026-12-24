@@ -282,11 +282,16 @@ const teamHas = (t, keys) => t.mons.some((m) => keys.includes(m.k));
 export function entryUsage(teams, entries) {
   const out = new Map();
   if (!teams?.length) return out;
-  for (const e of entries) {
-    let n = 0;
-    for (const t of teams) if (teamHas(t, e.keys)) n++;
-    out.set(e.id, { n, pct: (n / teams.length) * 100 });
+  // One pass over the teams (not one per entry: 365 of them cost a phone a quarter of a second).
+  const byKey = new Map();
+  for (const e of entries) for (const k of new Set(e.keys)) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(e.id); }
+  const counts = new Map();
+  for (const t of teams) {
+    const ids = new Set(); // an entry counts once a team, whichever of its keys is on it
+    for (const m of t.mons) for (const id of byKey.get(m.k) || []) ids.add(id);
+    for (const id of ids) counts.set(id, (counts.get(id) || 0) + 1);
   }
+  for (const e of entries) { const n = counts.get(e.id) || 0; out.set(e.id, { n, pct: (n / teams.length) * 100 }); }
   return out;
 }
 
