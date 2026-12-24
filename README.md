@@ -1,8 +1,11 @@
 # MetaLens VGC
 
 An interactive, cross-filtering metagame dashboard for **Pokémon Champions, the VGC 2026 format**
-(regulations M-A, M-B, M-C and M-D). It's a free static site built for Cloudflare Pages at
-**https://metalensvgc.pages.dev**.
+(regulations M-A, M-B, M-C and M-D), and for Pokémon Showdown's National Dex ladders.
+
+**Live:** https://metalensvgc.pages.dev · **Stage:** finished; the data refreshes itself every week
+
+![The dashboard in October 2026: the most used Pokémon of Regulation M-C, the usage leaderboard and the usage by win rate chart](screenshots/readme-top.webp)
 
 Every number on the site is aggregated in your browser from real tournament team sheets and ladder
 statistics fetched by the data pipeline in `scripts/`. Nothing is invented or "calibrated". When a
