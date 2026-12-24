@@ -775,3 +775,4 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - `e2e/two-tabs.spec.js` (2): a tab that hears no `storage` events saves after another tab made a team; Back (a `pageshow` with `persisted`) re-reads
   teams and draft picks. Both fail on v1.23.13. Unit: `mergeDocs` and `rawOf` in `test/persist.test.js`.
 - Not tested here: a real Back / Forward cache restore (Playwright's Chromium switches that cache off), so the event is sent by hand.
+- Whole cloud browser suite on this branch: 130 of 130 (129 in the full run; the logo test that opened the live vwesley.dev failed because cloud sessions can't reach it, now answers that address itself, e2e/logo.spec.js 13 of 13).

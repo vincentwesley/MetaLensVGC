@@ -146,9 +146,12 @@ test.describe('desktop', () => {
     await open(page);
     await expect(link(page)).toHaveAttribute('href', 'https://vwesley.dev');
     await expect(link(page)).toHaveAttribute('target', '_blank');
+    await context.route('https://vwesley.dev/**', (r) => r.fulfill({ contentType: 'text/html', body: 'vwesley.dev' })); // the test must not need the live site
     const popup = context.waitForEvent('page');
     await link(page).click({ position: { x: 10, y: 10 } });
-    expect((await popup).url()).toContain('vwesley.dev');
+    const opened = await popup;
+    await opened.waitForLoadState();
+    expect(opened.url()).toContain('vwesley.dev');
   });
 
   test('sign-off text and both Logo by links are visible', async ({ page }) => {
