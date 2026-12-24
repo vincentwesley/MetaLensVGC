@@ -18,6 +18,7 @@ export function parseReplay(json) {
   const log = String(json?.log || '').split('\n');
   const sides = { p1: { name: null, six: [], brought: [], lead: [], mega: null, tera: null }, p2: { name: null, six: [], brought: [], lead: [], mega: null, tera: null } };
   const nick = {}; // "p1a: Nick" -> species
+  const slots = {}; // "p1a" -> what its latest switch-in added, in case it turns out to be Illusion
   let winner = null;
   let turn = 0;
   let doubles = /doubles/i.test(json?.formatid || json?.format || '');
@@ -36,8 +37,26 @@ export function parseReplay(json) {
       const s = sides[side];
       // match a hidden-form preview entry ("Urshifu" for "Urshifu-Rapid-Strike") so brought/lead use preview names
       const pre = s.six.find((x) => x === sp) || s.six.find((x) => baseOf(x) === baseOf(sp)) || sp;
-      if (!s.brought.includes(pre)) s.brought.push(pre);
-      if (turn === 0 && s.lead.length < (doubles ? 2 : 1)) s.lead.push(pre);
+      const added = !s.brought.includes(pre);
+      if (added) s.brought.push(pre);
+      const led = turn === 0 && s.lead.length < (doubles ? 2 : 1);
+      if (led) s.lead.push(pre);
+      slots[parts[2].slice(0, 3)] = { pre, added, led };
+    } else if (tag === 'swap') {
+      for (const k of Object.keys(slots)) if (k.startsWith(parts[2]?.slice(0, 2))) delete slots[k]; // Ally Switch: the slots no longer say who came in where
+    } else if (tag === 'replace') {
+      // Illusion broke (Zoroark): the Pokémon shown so far was never sent out, the one named here was.
+      const side = parts[2]?.slice(0, 2);
+      if (!sides[side]) continue;
+      const sp = species(parts[3]);
+      const s = sides[side];
+      const real = s.six.find((x) => x === sp) || s.six.find((x) => baseOf(x) === baseOf(sp)) || sp;
+      const shown = slots[parts[2].slice(0, 3)];
+      nick[parts[2].replace(/^(p[12])[a-c]:/, '$1:')] = sp;
+      if (shown?.added) s.brought = s.brought.filter((x) => x !== shown.pre);
+      if (shown?.led) s.lead = s.lead.map((x) => (x === shown.pre ? real : x));
+      if (!s.brought.includes(real)) s.brought.push(real);
+      slots[parts[2].slice(0, 3)] = { pre: real, added: false, led: false };
     } else if (tag === 'detailschange' || tag === '-mega') {
       const side = parts[2]?.slice(0, 2);
       if (!sides[side]) continue;

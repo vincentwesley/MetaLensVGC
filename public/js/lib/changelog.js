@@ -1,6 +1,16 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.15', date: '2026-12-24', title: 'Pasted teams arrive whole',
+    notes: [
+      { tag: 'FIX', text: 'Pasting a team without blank lines between the Pok\u00e9mon (as some chat apps do) used to keep only the first one, without a word. Every Pok\u00e9mon now arrives, in the Teambuilder and in the Team Scanner. Pok\u00e9mon above the first === header === of a backup are no longer left out, and the import notes name any line that couldn\u2019t be read.' },
+      { tag: 'FIX', text: 'The Team Scanner reads the right Pok\u00e9mon when its nickname has brackets or an @ in it, and no longer counts a Showdown backup header as a Pok\u00e9mon.' },
+      { tag: 'FIX', text: 'Players & replays: when Pok\u00e9mon Showdown couldn\u2019t be reached, the page said the player had no public replays. It now says so and has a Try again button, and looking the player up again really asks again.' },
+      { tag: 'FIX', text: 'Replay stats: a Zoroark in disguise now counts as Zoroark, not as the Pok\u00e9mon it looked like.' },
+      { tag: 'FIX', text: 'On phones, the draft board shows your whole name button, and Pok\u00e9mon names are easier to tap.' },
+    ],
+  },
+  {
     version: '1.23.14', date: '2026-12-24', title: 'Teams made in another tab are never written over',
     notes: [
       { tag: 'FIX', text: 'If you came back to the Teambuilder with your browser\u2019s Back button after making teams in another tab, the page still had its old list and could save it over the new teams. It now reads what\u2019s saved when you come back, and puts both lists together before it saves. A team changed in both tabs is kept twice, the second one named \u201c(other tab)\u201d.' },

@@ -112,3 +112,18 @@ test('best users: ranked by the low end of the Wilson range (8/9 beats 2/2), min
   assert.equal(best.get('Cradily').u, 'vinvgc');
   assert.equal(best.get('Tapu Fini'), undefined, 'every Tapu Fini user has fewer than 3 games');
 });
+
+test('parseReplay: Illusion (Zoroark) counts the Pokémon really sent out, not the one it looked like', () => {
+  const log = [
+    '|player|p1|a|1|', '|player|p2|b|2|', '|gametype|doubles',
+    '|poke|p1|Zoroark-Hisui, M|', '|poke|p1|Garchomp, M|', '|poke|p1|Amoonguss|', '|poke|p2|Rillaboom|', '|poke|p2|Kingdra|',
+    '|start', '|switch|p1a: Chomp|Garchomp, M|100/100', '|switch|p1b: Shroom|Amoonguss|100/100', '|switch|p2a: R|Rillaboom|100/100', '|switch|p2b: K|Kingdra|100/100',
+    '|turn|1', '|replace|p1a: Zor|Zoroark-Hisui, M', '|-end|p1a: Zor|Illusion', '|turn|2', '|win|a',
+  ];
+  const r = parseReplay({ id: '1', log: log.join('\n') });
+  assert.deepEqual(r.p[0].brought.sort(), ['Amoonguss', 'Zoroark-Hisui']);
+  assert.deepEqual(r.p[0].lead, ['Zoroark-Hisui', 'Amoonguss']);
+  // the real one came in earlier or later: it stays
+  const real = parseReplay({ id: '2', log: [...log.slice(0, -1), '|switch|p1a: Chomp|Garchomp, M|100/100', '|win|a'].join('\n') });
+  assert.deepEqual(real.p[0].brought.sort(), ['Amoonguss', 'Garchomp', 'Zoroark-Hisui']);
+});

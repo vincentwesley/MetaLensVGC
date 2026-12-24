@@ -3,6 +3,7 @@
 // Stat math goes through stats.js (Champions Stat Points: 0-32 per stat, 66 total, Level 50).
 import { calcStats, NATURES, RULES } from './stats.js';
 import { effectiveness, TYPES } from './types.js';
+import { parseHeader, splitSets } from './paste.js';
 
 export const toID = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export const STAT_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
@@ -246,22 +247,15 @@ const LABEL_INDEX = { hp: 0, atk: 1, def: 2, spa: 3, spd: 4, spe: 5 };
 export function importText(ix, text, f) {
   const sets = [];
   const warnings = [];
-  const blocks = String(text).replace(/\r/g, '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
-  for (const block of blocks) {
-    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (/^===/.test(lines[0])) lines.shift(); // "=== [format] Team name ===" header
-    if (!lines.length) continue;
-    const head = lines[0];
-    const at = head.lastIndexOf(' @ ');
-    let left = (at === -1 ? head : head.slice(0, at)).trim();
-    let item = at === -1 ? '' : head.slice(at + 3).trim();
-    left = left.replace(/\s*\((M|F)\)\s*$/, '');
-    const nick = left.match(/^(.*)\(([^()]+)\)\s*$/);
-    let speciesName = nick ? nick[2].trim() : left.trim();
+  const megaOwner = (name) => ix.tb.species.find((x) => (x.megas || []).some((m) => toID(m.name) === toID(name)));
+  for (const lines of splitSets(text, (name) => Boolean(toID(name)) && (ix.byId.has(toID(name)) || Boolean(megaOwner(name))))) {
+    const head = parseHeader(lines[0]);
+    const speciesName = head.species;
+    let item = head.item || '';
     let s = ix.byId.get(toID(speciesName));
     if (!s) {
       // a Mega written as its own species: base + its stone
-      const owner = ix.tb.species.find((x) => (x.megas || []).some((m) => toID(m.name) === toID(speciesName)));
+      const owner = megaOwner(speciesName);
       if (owner) {
         const mg = owner.megas.find((m) => toID(m.name) === toID(speciesName));
         s = owner;
@@ -305,9 +299,9 @@ export function importText(ix, text, f) {
           else warnings.push(`${s.name}: more than 4 moves, "${mv.name}" left out.`);
         }
         else warnings.push(`${s.name}: can't learn "${name}" in ${f.label}, skipped.`);
-      } else if (/^(Level|IVs|Tera Type|Shiny|Happiness|Gigantamax|Dynamax Level|Hidden Power):/i.test(line)) {
+      } else if (/^(Level|IVs|Tera Type|Shiny|Happiness|Pokeball|Gigantamax|Dynamax Level|Hidden Power):/i.test(line)) {
         if (/^Tera Type:/i.test(line)) warnings.push(`${s.name}: Tera is not in Champions, ignored.`);
-      }
+      } else warnings.push(`${s.name}: the line "${line.slice(0, 60)}" was not understood, skipped.`);
     }
     if (!set.ability) set.ability = legalAbilities(s, f)[0] || '';
     if (set.sp.reduce((a, b) => a + b, 0) > f.sp.total) warnings.push(`${s.name}: more than ${f.sp.total} Stat Points in total.`);

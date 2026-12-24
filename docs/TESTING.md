@@ -771,6 +771,12 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   (v1.23.12 tests), budget rules, URL chips never used as dex keys. Listed only: a pasted "constructor" in the
   Scanner shows as a known Pokémon (dex maps are plain objects; no crash, display only).
 
+### v1.23.15 (import, players, phone), 2026-12-24
+- Unit: sets run together, nicknames with brackets / @, backup headers (`test/paste.test.js`, `test/teambuilder.test.js`), Illusion (`test/showdown-players.test.js`). All four fail on v1.23.14.
+- `e2e/import.spec.js`: chat paste + Pokémon above the first header. `e2e/app.spec.js` (Showdown v1.10.0): Showdown out of reach, Try again, a failed lookup asked again.
+- `e2e/phone.spec.js`: 375 x 667, every Teambuilder and draft tab, the pick menu and one set: nothing sticks out, every control 24 px or more, saves identical after two reloads. Fails on v1.23.14 (name button cut off).
+- Not tested here: a real phone's touch scrolling; live Showdown replies (stubbed).
+
 ### v1.23.14 (two tabs), 2026-12-24
 - `e2e/two-tabs.spec.js` (2): a tab that hears no `storage` events saves after another tab made a team; Back (a `pageshow` with `persisted`) re-reads
   teams and draft picks. Both fail on v1.23.13. Unit: `mergeDocs` and `rawOf` in `test/persist.test.js`.

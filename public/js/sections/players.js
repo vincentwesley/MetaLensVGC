@@ -221,12 +221,14 @@ export default {
       let pages = 0;
       let token = 0;
       let busy = false;
+      let failed = false; // the last request did not get through: never read that as "no replays"
 
       function paint() {
         for (const [v, b] of scopes) b.setAttribute('aria-pressed', String(v === scope));
         tableHost.textContent = '';
         const allFormats = scope === 'all';
-        if (!rows.length && !busy) {
+        if (!rows.length && failed) empty(tableHost, 'Could not reach Pokémon Showdown', 'Check your connection, then press Try again.');
+        else if (!rows.length && !busy) {
           empty(tableHost, allFormats ? 'No public replays' : `No public ${label} replays`, allFormats ? null : 'Try All formats.');
         } else {
           const cols = [['Date'], ...(allFormats ? [['Format']] : []), ['Opponent'], ['Rating', 'num'], ['Result'], ['Replay']];
@@ -252,9 +254,11 @@ export default {
         }
         const capped = pages >= MAX_PAGES && before != null;
         status.textContent = busy ? `Loading… ${rows.length} so far`
+          : failed ? (rows.length ? `Could not reach Pokémon Showdown. Showing the ${rows.length} loaded before that.` : '')
           : `Showing ${rows.length} public replay${rows.length === 1 ? '' : 's'}${allFormats ? ' in every format' : ` in ${label}`}${before == null ? ' (all of them)' : capped ? ` (MetaLens stops at ${MAX_PAGES * 50}; the rest are on Showdown)` : ''}.`
           + (parsed.length ? ` Results are shown for the newest ${parsed.length} in ${label}.` : '');
-        more.hidden = busy || before == null || capped;
+        more.textContent = failed ? 'Try again' : 'Load more';
+        more.hidden = busy || (before == null && !failed) || capped;
         all.hidden = busy || before == null || capped;
         stop.hidden = !busy;
       }
@@ -270,15 +274,16 @@ export default {
       async function load(untilDone) {
         const t = token;
         busy = true;
+        failed = false;
         paint();
         try {
           do { if (!(await page(t))) return; if (untilDone) paint(); } while (untilDone && before != null && pages < MAX_PAGES && t === token);
-        } catch { status.textContent = 'Could not reach Pokémon Showdown.'; }
+        } catch { if (t === token) failed = true; }
         if (t !== token) return;
         busy = false;
         paint();
       }
-      function reset() { token++; rows = []; before = null; pages = 0; busy = false; load(false); }
+      function reset() { token++; rows = []; before = null; pages = 0; busy = false; failed = false; load(false); }
       more.addEventListener('click', () => load(false));
       all.addEventListener('click', () => load(true));
       stop.addEventListener('click', () => { token++; busy = false; paint(); });

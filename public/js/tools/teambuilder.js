@@ -1143,6 +1143,7 @@ export function mountTeambuilder(root, ctx) {
         const parts = text.includes('===') ? text.split(/^===\s*(.*?)\s*===\s*$/m) : null;
         const chunks = [];
         if (parts && parts.length > 1) {
+          if (parts[0].trim()) chunks.push({ name: 'Imported', format: f.id, text: parts[0] }); // Pokémon above the first header
           for (let i = 1; i < parts.length; i += 2) {
             const m = parts[i].match(/^\[([^\]]+)\]\s*(.*)$/);
             const xf = m ? ix.tb.formats.find((x) => x.formatid === m[1]) : null;
