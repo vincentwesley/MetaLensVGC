@@ -70,7 +70,7 @@ export default {
     const search = document.createElement('input');
     search.type = 'search';
     search.className = 'items-search';
-    search.placeholder = 'Find a Pokémon…  ( / )';
+    search.placeholder = `Find a Pokémon…${matchMedia('(pointer: coarse)').matches ? '' : '  ( / )'}`; // no key to press on a phone
     search.setAttribute('aria-label', 'Find a Pokémon in the leaderboard');
     const meta = document.createElement('span');
     head.append(h, search, controls, meta);

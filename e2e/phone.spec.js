@@ -25,6 +25,10 @@ const audit = (page) => page.evaluate(() => {
     const h = after.content !== 'none' && after.position === 'absolute' ? Math.max(r.height, parseFloat(after.height) || 0) : r.height;
     if (h < 24) bad.push(`only ${Math.round(h)} px high: ${name}`);
   }
+  for (const e of document.querySelectorAll('input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea')) {
+    const px = parseFloat(getComputedStyle(e).fontSize);
+    if (px < 16) bad.push(`iPhones zoom in on it (${px}px): ${e.getAttribute('aria-label') || e.id || e.className}`);
+  }
   if (document.documentElement.scrollWidth > innerWidth) bad.push(`page is ${document.documentElement.scrollWidth} px wide`);
   return [...new Set(bad)];
 });

@@ -6,6 +6,7 @@ export const CHANGELOG = [
       { tag: 'NEW', text: 'On a slow phone, the first card can be read after about a second instead of eight. The page now asks for everything it needs at once instead of one piece after the other.' },
       { tag: 'NEW', text: 'A link straight to the Teambuilder opens the Teambuilder first. The dashboard behind it is built only when you go there.' },
       { tag: 'FIX', text: 'The Teambuilder link made the page jump on phones while it loaded, and so did a link to the in-game ranked view.' },
+      { tag: 'FIX', text: 'On an iPhone, tapping a search box or a field zoomed the whole page in and left it there. It stays put now.' },
       { tag: 'FIX', text: 'The source links under Data & methodology are easier to tap, and the first column of New this regulation has a name for screen readers.' },
     ],
   },
