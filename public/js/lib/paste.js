@@ -4,7 +4,7 @@ import { megaKey } from './names.js';
 // Mon = { s, k, item, ability, moves, nature, sp, mega } (see aggregate.js#decode).
 
 const STAT_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
-const STAT_INDEX = { HP: 0, Atk: 1, Def: 2, SpA: 3, SpD: 4, Spe: 5 };
+const STAT_INDEX = { hp: 0, atk: 1, def: 2, spa: 3, spd: 4, spe: 5 };
 
 const keyOf = (species, item, dex) => megaKey(species, item, dex) || species;
 
@@ -33,14 +33,34 @@ function monToPaste(m, rules) {
   return lines.join('\n');
 }
 
-function parseHeader(line) {
-  const at = line.indexOf(' @ ');
-  const left = (at === -1 ? line : line.slice(0, at)).trim();
+/** "Nickname (Species) (M) @ Item" -> { species, item|null }. The species is the LAST bracket: nicknames can hold brackets too. */
+export function parseHeader(line) {
+  const at = line.lastIndexOf(' @ ');
+  const left = (at === -1 ? line : line.slice(0, at)).trim().replace(/\s*\((M|F)\)$/, '');
   const item = at === -1 ? null : line.slice(at + 3).trim();
-  const parens = [...left.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]);
-  const nonGender = parens.filter((p) => p !== 'M' && p !== 'F');
-  const species = nonGender.length ? nonGender[0].trim() : left.replace(/\([MF]\)/g, '').trim();
-  return { species, item };
+  const nick = left.match(/^.*\(([^()]+)\)$/);
+  return { species: (nick ? nick[1] : left).trim(), item };
+}
+
+const SET_LINE = /^(-|(Ability|Level|EVs|SPs|IVs|Tera Type|Shiny|Happiness|Pokeball|Gigantamax|Dynamax Level|Hidden Power):)|\sNature$/i;
+
+/**
+ * Showdown text -> one array of lines per Pokémon. Sets are separated by a blank line, but chats and some apps drop
+ * those, so a line that starts another Pokémon ("X @ Item", or a name `known(species)` accepts) also starts a new set:
+ * without that, everything after the first Pokémon was lost without a word. "=== [format] name ===" and "# note" lines are no Pokémon.
+ */
+export function splitSets(text, known = () => false) {
+  const sets = [];
+  for (const block of String(text ?? '').replace(/\r\n?/g, '\n').split(/\n\s*\n/)) {
+    let cur = null;
+    for (const raw of block.split('\n')) {
+      const line = raw.trim();
+      if (!line || /^(===|#)/.test(line)) continue;
+      if (!cur || (!SET_LINE.test(line) && (line.includes(' @ ') || known(parseHeader(line).species)))) sets.push((cur = []));
+      cur.push(line);
+    }
+  }
+  return sets;
 }
 
 function parseStatLine(rest, max) {
@@ -50,7 +70,7 @@ function parseStatLine(rest, max) {
     const m = chunk.trim().match(/^(\d+)\s+(\w+)$/);
     if (!m) continue;
     const val = Number(m[1]);
-    const idx = STAT_INDEX[m[2]];
+    const idx = STAT_INDEX[m[2].toLowerCase()];
     if (idx == null) continue;
     if (val > max) overflow = true;
     sp[idx] = val;
@@ -58,8 +78,7 @@ function parseStatLine(rest, max) {
   return overflow ? null : sp;
 }
 
-function parseMonBlock(block, dex, rules) {
-  const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+function parseMonBlock(lines, dex, rules) {
   const { species, item } = parseHeader(lines[0]);
   let ability = null;
   let nature = null;
@@ -80,12 +99,7 @@ function parseMonBlock(block, dex, rules) {
 }
 
 export function parsePaste(text, dex, rules = RULES.sp) {
-  return text
-    .trim()
-    .split(/\n\s*\n/)
-    .map((b) => b.trim())
-    .filter(Boolean)
-    .map((block) => parseMonBlock(block, dex, rules));
+  return splitSets(text, (s) => Boolean(dex?.species && Object.hasOwn(dex.species, s))).map((lines) => parseMonBlock(lines, dex, rules));
 }
 
 /** True when at least one parsed mon is a species the dex knows (gibberish parses to one unknown mon). */

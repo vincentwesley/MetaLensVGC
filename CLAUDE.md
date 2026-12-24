@@ -567,6 +567,7 @@ These skills are available in every session. The user never types slash commands
   (`tb-bar--slim`) and the list loses its usage subtitle, so the list starts high on a phone. Phone toasts sit bottom-left and
   stop 150px short of the right edge so they never cover Pick.
 
+- v1.23.15: `lib/paste.js` `splitSets(text, known)` + `parseHeader(line)` are the one way to cut Showdown text into sets (Teambuilder import and Scanner): blank lines, or a line that starts another Pokémon. `parseReplay` follows `|replace|` (Illusion). A failed Showdown request is never cached (`lookupShowdownUser`) and never read as "no replays". `e2e/phone.spec.js` audits every Teambuilder / draft tab at 375 px.
 - v1.23.14: `writeLib` (tools/teambuilder.js) is the one write of `metalens.teambuilder.v1`; it compares the saved text with `seen` and, when another
   tab saved meanwhile, merges with `lib/persist.js#mergeDocs` first. Never write the library without it. The draft board stays last write wins, but
   re-reads the save on `pageshow` with `persisted` (Back / Forward cache pages hear no `storage` events).

@@ -1548,6 +1548,23 @@ test('Showdown v1.10.0: ladder top 100 with peaks (manual peak flagged), live pl
   await out.locator('.pl-replays__actions button', { hasText: 'Load all' }).click();
   await expect(out.locator('.pl-replays tbody tr')).toHaveCount(53);
   await expect(out.locator('.pl-replays__status')).toContainText('Showing 53 public replays in every format (all of them)');
+  // Showdown out of reach: says so (it used to read "No public replays ... all of them"), and Try again asks again
+  let down = true;
+  await page.route(/pokemonshowdown\.com\/(users\/|search\.json\?user=)someoneelse/, (r) => (down ? r.abort() : r.fulfill({ json: r.request().url().includes('search.json') ? [] : { username: 'Someone Else', userid: 'someoneelse', ratings: {} } })));
+  await sec.locator('.pl-input').fill('Someone Else');
+  await sec.locator('.pl-form button').click();
+  await expect(out).toContainText('could not be reached');
+  down = false;
+  await sec.locator('.pl-form button').click(); // the failed answer was not kept
+  await expect(out.locator('.pl-name')).toHaveText('Someone Else');
+  await expect(out.locator('.pl-replays')).toContainText('No public');
+  down = true;
+  await out.locator('.pl-scope button[data-value="all"]').click();
+  await expect(out.locator('.pl-replays')).toContainText('Could not reach Pokémon Showdown');
+  await expect(out.locator('.pl-replays')).not.toContainText('all of them');
+  down = false;
+  await out.locator('.pl-replays__actions button', { hasText: 'Try again' }).click();
+  await expect(out.locator('.pl-replays')).toContainText('No public replays');
   // replay stats + leads
   await expect(sec.locator('.card', { hasText: 'Top-ladder replay stats' }).locator('tbody tr').first()).toBeVisible();
   // best user of each Pokémon (v1.11.0): rows; a Pokémon opens the deep dive with a Top users card; a name opens the lookup

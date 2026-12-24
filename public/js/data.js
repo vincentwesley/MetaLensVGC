@@ -101,13 +101,15 @@ export async function lookupShowdownUser(userid, format, { parseReplay, logs = 1
   const key = `${id}|${format}`;
   if (lookupCache.has(key)) return lookupCache.get(key);
   const job = (async () => {
-    const profile = await getJSON(`${PS_USER}${id}.json`).catch(() => null);
-    const replays = await getJSON(`${PS_REPLAYS}search.json?user=${id}&format=${encodeURIComponent(format)}`).catch(() => []);
+    // A request that fails is not an answer: such a result is shown once but never kept, so looking up again asks again.
+    const missed = (fallback) => () => { lookupCache.delete(key); return fallback; };
+    const profile = await getJSON(`${PS_USER}${id}.json`).catch(missed(null));
+    const replays = await getJSON(`${PS_REPLAYS}search.json?user=${id}&format=${encodeURIComponent(format)}`).catch(missed([]));
     const list = (Array.isArray(replays) ? replays : []).filter((r) => !r.private && !r.password);
     const games = [];
     const ids = list.slice(0, logs).map((r) => r.id).filter((x) => /^[a-z0-9-]+$/.test(x));
     for (let i = 0; i < ids.length; i += 3) { // 3 at a time
-      const batch = await Promise.all(ids.slice(i, i + 3).map((rid) => getJSON(`${PS_REPLAYS}${rid}.json`).catch(() => null)));
+      const batch = await Promise.all(ids.slice(i, i + 3).map((rid) => getJSON(`${PS_REPLAYS}${rid}.json`).catch(missed(null))));
       for (const j of batch) { const g = j && parseReplay ? parseReplay(j) : null; if (g) games.push(g); }
     }
     return { id, profile, replays: list, games };

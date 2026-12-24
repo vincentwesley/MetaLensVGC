@@ -200,3 +200,14 @@ test('import: a move listed twice is kept once and a fifth move is reported, not
   assert.ok(warnings.some((w) => /"Fake Out" is listed twice/.test(w)), warnings.join('|'));
   assert.ok(warnings.some((w) => /more than 4 moves, "Will-O-Wisp" left out/.test(w)), warnings.join('|'));
 });
+
+test('import: sets run together (no blank lines) all arrive, and a line it cannot read is reported', () => {
+  const text = 'Incineroar @ Sitrus Berry\nAbility: Intimidate\n- Fake Out\nCharizard-Mega-Y\n- Heat Wave\nZard (Charizard) @ Charizardite Y\n- Protect\nSolar Beam\nFakemon @ Leftovers\n- Tackle';
+  const { sets, warnings } = importText(ix, text, F);
+  assert.deepEqual(sets.map((s) => [s.species, s.item, s.moves]), [
+    ['Incineroar', 'Sitrus Berry', ['Fake Out']], ['Charizard', 'Charizardite Y', ['Heat Wave']], ['Charizard', 'Charizardite Y', ['Protect']],
+  ]);
+  assert.match(warnings.join('\n'), /Charizard: the line "Solar Beam" was not understood/);
+  assert.match(warnings.join('\n'), /Fakemon: not a legal Pokémon/);
+  assert.equal(warnings.length, 2);
+});

@@ -121,3 +121,21 @@ test('anyKnownSpecies: gibberish parses to one unknown mon and is rejected; one 
   assert.equal(anyKnownSpecies(parsePaste('Garchomp @ Choice Scarf\n\nlorem ipsum', d), d), true);
   assert.equal(anyKnownSpecies([], d), false);
 });
+
+test('parsePaste: a team pasted without blank lines keeps every Pokémon; backup headers and notes are no Pokémon', () => {
+  const d = { ...dex, species: { Garchomp: {}, Incineroar: {}, Amoonguss: {} } };
+  const text = '# from a friend\n=== [gen9championsvgc2026regmd] My team ===\nGarchomp @ Choice Scarf\nAbility: Rough Skin\nEVs: 32 atk / 2 HP\nJolly Nature\n- Earthquake\n- Protect\nIncineroar\nAbility: Intimidate\n- Fake Out\nShroom (Amoonguss) @ Sitrus Berry\n- Spore';
+  const mons = parsePaste(text, d);
+  assert.deepEqual(mons.map((m) => [m.s, m.item, m.moves]), [
+    ['Garchomp', 'Choice Scarf', ['Earthquake', 'Protect']], ['Incineroar', null, ['Fake Out']], ['Amoonguss', 'Sitrus Berry', ['Spore']],
+  ]);
+  assert.deepEqual(mons[0].sp, [2, 32, 0, 0, 0, 0]);
+  assert.deepEqual(parsePaste('', d), []);
+});
+
+test('parsePaste: nicknames with brackets or an @ in them do not hide the species', () => {
+  const s = (t) => { const [m] = parsePaste(t, dex); return [m.s, m.item]; };
+  assert.deepEqual(s('My (cool) cat (Incineroar) (M) @ Safety Goggles'), ['Incineroar', 'Safety Goggles']);
+  assert.deepEqual(s('(^_^) (Amoonguss)'), ['Amoonguss', null]);
+  assert.deepEqual(s('me @ home (Garchomp) (F) @ Choice Scarf'), ['Garchomp', 'Choice Scarf']);
+});
