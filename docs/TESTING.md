@@ -16,6 +16,8 @@ sessions don't re-test it.
 | `node scripts/slice-shots.mjs "<hash>" <prefix> [width]` | viewport-sized slices of a long page into `screenshots/tmp/` (gitignored) for visual review; waits for rendering to settle | with `npm run serve` running; cloud: prefix `PW_CHROMIUM=/opt/pw-browsers/chromium E2E_OFFLINE=1` |
 
 Cloud-session notes:
+- `npm audit` lists GHSA-fgmj-fm8m-jvvx (ECharts before 6.1.0, unescaped names in the default tooltip of `lines` series). Checked
+  2026-12-24: the site draws no `lines` series (`line` is another one) and its tooltips have their own formatters, so it isn't reachable.
 - The container can't reach play.pokemonshowdown.com. Sprites show their
   type-coloured placeholder. That is expected, not a bug (fonts are self-hosted).
 - Kill the server with `pkill -f "node scripts/serve.js"` **in its own command**. Putting
