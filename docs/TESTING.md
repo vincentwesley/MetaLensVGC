@@ -16,6 +16,8 @@ sessions don't re-test it.
 | `node scripts/slice-shots.mjs "<hash>" <prefix> [width]` | viewport-sized slices of a long page into `screenshots/tmp/` (gitignored) for visual review; waits for rendering to settle | with `npm run serve` running; cloud: prefix `PW_CHROMIUM=/opt/pw-browsers/chromium E2E_OFFLINE=1` |
 
 Cloud-session notes:
+- `npm audit` lists GHSA-fgmj-fm8m-jvvx (ECharts before 6.1.0, unescaped names in the default tooltip of `lines` series). Checked
+  2026-12-24: the site draws no `lines` series (`line` is another one) and its tooltips have their own formatters, so it isn't reachable.
 - The container can't reach play.pokemonshowdown.com. Sprites show their
   type-coloured placeholder. That is expected, not a bug (fonts are self-hosted).
 - Kill the server with `pkill -f "node scripts/serve.js"` **in its own command**. Putting
@@ -707,6 +709,13 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   (a sprite width outside the list in this sandbox's Chromium), so it is not from this change; worth a look in a normal browser.
 
 
+### v1.24.0 (speed on phones), 2026-12-25
+- Lighthouse 13 mobile (simulated slow 4G, CPU / 4), local build over HTTP/2 with brotli and _headers, medians of 3 to 5; sprites
+  unreachable here on both sides. Dashboard: 56 to 64 -> 75 (first text 2.7 s -> 1.1 s, largest text 8.0 s -> 1.1 s). `#tool=teambuilder`:
+  34 to 42 -> 74, layout shift 0.717 -> 0.000. What is left is drawing about a dozen charts (60 to 190 ms each at CPU / 4, each once).
+- `e2e/cls.spec.js` +4: Teambuilder link and ranked link on a phone (0.72 and 0.31 before), the dashboard under a tool is drawn only when
+  opened, the first card readable without scripts. Unit +6: data-load (one request per file, failures asked again, early requests), modulepreload.
+
 ### v1.23.10 (retro skin layout shift while fonts load), 2026-12-21
 - Probe (same as v1.23.8, plus the self-hosted woff2 files held 0/400/1200 ms, retro skin saved in prefs) on the
   unchanged v1.23.8: retro CLS 0.04-0.12 with fonts at once, up to 0.79 at 768px and 0.52 at 1100px with fonts 400 ms
@@ -782,3 +791,11 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   teams and draft picks. Both fail on v1.23.13. Unit: `mergeDocs` and `rawOf` in `test/persist.test.js`.
 - Not tested here: a real Back / Forward cache restore (Playwright's Chromium switches that cache off), so the event is sent by hand.
 - Whole cloud browser suite on this branch: 130 of 130 (129 in the full run; the logo test that opened the live vwesley.dev failed because cloud sessions can't reach it, now answers that address itself, e2e/logo.spec.js 13 of 13).
+
+### v1.24.0 on a phone held sideways, 2026-12-25
+- At 844 x 390 the header, tips, filters and jump links stood over the dashboard and left about 40 px of it. `.stickybar` is static up to 480 px of height, and the filters start folded there (`prefs-init.js` and `filterbar.js` share the query). `e2e/phone.spec.js` "sideways": folded and unfolded, only the header stays, a jump link lands right under it.
+
+### v1.24.0 in Safari's engine (WebKit), 2026-12-25
+- All 135 browser tests ran in Playwright's WebKit for the first time (Microsoft's image `playwright:v1.66.1-noble`, the clipboard permissions taken out of the config): 127 passed. The other 8 were tests reading before the next draw had started (`waitForAllSections` waits for it now) or reading the clipboard back, which WebKit doesn't allow. Nothing wrong with the site.
+- Chromium after the change: 554 unit, 137 of 137 browser tests, with the new "7 days" warning test in e2e/import.spec.js.
+- Not run: a real iPhone (keyboard, Home Screen app, the 7-day clearing itself, which is Apple's documented rule: webkit.org/tracking-prevention).

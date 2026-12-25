@@ -389,6 +389,12 @@ main.grid > .section[aria-busy="true"] { visibility: hidden; } /* not yet filled
   .filterbar input[type="date"] { flex: 1 1 120px; min-width: 0; }
 }
 
+/* A phone held sideways (or any low window): header, filters and jump links together took nearly the whole height and the
+   dashboard could not be read behind them. Only the header stays. */
+@media (max-height: 480px) {
+  .stickybar { position: static; }
+}
+
 /* ---------- chips (active filters) ---------- */
 .chips {
   display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center;
@@ -493,6 +499,7 @@ main.grid .section.span-4 { grid-column: span 4; }
 .card__head h2, .card__head h3 { font-size: var(--fs-head); text-transform: uppercase; flex: 1 1 auto; min-width: min(max-content, 65%); }
 .card__meta, .meta-line { color: var(--muted); font-size: var(--fs-small); font-family: var(--font-body); }
 .meta-line__part { white-space: nowrap; }
+.meta-line--wait { visibility: hidden; } /* holds the line's place until its data is there */
 .meta-line__relaxed { color: var(--warn); }
 .card__body { padding: var(--space-4); }
 
@@ -1028,4 +1035,10 @@ html:not([data-family="showdown"]) :is([data-section="samples"], a[data-jump="sa
 @media (max-width: 599px) {
   .toast-region { left: var(--space-3); right: auto; bottom: var(--space-3); max-width: calc(100vw - 150px); }
   .toast { max-width: none; }
+}
+
+/* iPhones zoom the whole page in when you tap a field whose text is under 16px, and leave it zoomed: on touch screens every
+   field is 16px. !important beats each component's own (smaller) size; a mouse keeps those. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea { font-size: 16px !important; }
 }

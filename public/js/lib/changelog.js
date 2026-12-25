@@ -1,6 +1,19 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.24.0', date: '2026-12-25', title: 'Faster on phones',
+    notes: [
+      { tag: 'NEW', text: 'On a slow phone, the first card can be read after about a second instead of eight. The page now asks for everything it needs at once instead of one piece after the other.' },
+      { tag: 'NEW', text: 'A link straight to the Teambuilder opens the Teambuilder first. The dashboard behind it is built only when you go there.' },
+      { tag: 'FIX', text: 'The Teambuilder link made the page jump on phones while it loaded, and so did a link to the in-game ranked view.' },
+      { tag: 'FIX', text: 'On an iPhone, tapping a search box or a field zoomed the whole page in and left it there. It stays put now.' },
+      { tag: 'NEW', text: 'On iPhone, iPad and Safari the Teambuilder and the draft board now warn you that the browser deletes saved teams after 7 days without a visit (Apple\u2019s rule), with a one-tap copy or backup. Sites opened from the Home Screen don\u2019t have this.' },
+      { tag: 'FIX', text: 'The note that says the data is over 10 days old takes one line on a phone, so the page no longer jumps down for it.' },
+      { tag: 'FIX', text: 'On a phone held sideways, the filters and jump links covered nearly the whole dashboard. They start folded there, and only the header stays while you scroll.' },
+      { tag: 'FIX', text: 'The source links under Data & methodology are easier to tap, and the first column of New this regulation has a name for screen readers.' },
+    ],
+  },
+  {
     version: '1.23.16', date: '2026-12-25', title: 'The logo resizes in Firefox too',
     notes: [
       { tag: 'FIX', text: 'In Firefox, dragging the Vin\u2019s Atelier logo at the bottom of the page started a link drag instead of resizing the logo. It now resizes as it does in other browsers; a click still opens the link.' },

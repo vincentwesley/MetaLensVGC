@@ -102,29 +102,22 @@ export default {
   id: 'snapshot',
   title: 'Meta Snapshot',
   mount(el, ctx) {
-    el.innerHTML = '';
-    const card = document.createElement('div');
-    card.className = 'card snapshot-card';
+    // The card, its title and its hint are already in index.html, so the first screen has something to read before the
+    // scripts run. They are filled in, not rebuilt.
+    const card = el.querySelector('.snapshot-card');
     liveWhenVisible(card);
-    const head = document.createElement('div');
-    head.className = 'card__head';
-    const h = document.createElement('h3');
-    h.textContent = 'Meta Snapshot';
-    const meta = document.createElement('span');
-    head.append(h, meta);
-    const body = document.createElement('div');
-    body.className = 'card__body';
+    const meta = card.querySelector('.meta-line');
+    const body = card.querySelector('.card__body');
+    const hint = clickHint('Top Pokémon by usage. Click a card: filter the dashboard to that Pokémon. Shift-click to exclude.', { el: body.querySelector('.click-hint') });
     const hero = document.createElement('div');
     hero.className = 'snapshot__hero';
     const kpiRow = document.createElement('div');
     kpiRow.className = 'snapshot__kpis';
     const changeNote = document.createElement('p');
     changeNote.className = 'snapshot__change';
-    body.append(hero, kpiRow);
-    card.append(head, body);
-    el.appendChild(card);
-    const hint = clickHint('Top Pokémon by usage. Click a card: filter the dashboard to that Pokémon. Shift-click to exclude.');
-    body.prepend(hint);
+    // Hint, hero, KPIs, in that order. Only what is missing or out of place moves: taking the hint out and putting it
+    // back on every redraw made the browser count it as a new paint of the page's largest text.
+    const place = () => [hint, hero, kpiRow].forEach((n, i) => { if (body.children[i] !== n) body.insertBefore(n, body.children[i] || null); });
 
     let lastView = null;
 
@@ -142,7 +135,7 @@ export default {
         if (!season) { emptyState(body, 'No in-game ranked season in the selected range'); return; }
         hero.innerHTML = ''; kpiRow.innerHTML = '';
         body.querySelector('.empty-state')?.remove();
-        body.prepend(hero); body.append(kpiRow);
+        place();
         const ranking = (season.ranking || []).filter((k) => season.mons[k]);
         if (!ranking.length) emptyState(hero, `Ranking not published for finished season ${season.season}`);
         else ranking.slice(0, 6).forEach((k) => hero.appendChild(monCard(ctx, k, `Rank #${season.mons[k].rank}`, null, null, '', anim)));
@@ -174,7 +167,7 @@ export default {
         ctx.meta(meta, { source: 'Ladder (Smogon)', n: merged.battles, unit: 'battles' });
         hero.innerHTML = ''; kpiRow.innerHTML = '';
         body.querySelector('.empty-state')?.remove();
-        body.prepend(hero); body.append(kpiRow);
+        place();
         const top = merged.mons.slice(0, 6);
         const mc = view.family === 'natdex' ? ladderMonthChange(view.ladder, view.dex) : null;
         if (!top.length) {
@@ -210,7 +203,7 @@ export default {
       ctx.meta(meta, { source: 'Tournaments', n: view.monTeams.length, unit: 'teams', relaxed });
       hero.innerHTML = ''; kpiRow.innerHTML = '';
       body.querySelector('.empty-state')?.remove();
-      body.prepend(hero); body.append(kpiRow);
+      place();
 
       if (!view.monTeams.length) {
         emptyState(hero, 'No teams in view');
@@ -254,7 +247,7 @@ export default {
           lead.classList.add('snapshot__mon--lead');
           lead.appendChild(fireflies([[-4, 22], [104, 34], [14, 96], [92, -6]]));
         }
-        // render() re-prepends the hero and can wipe the body; keep one hint on top.
+        // render() can wipe the body for an empty state; keep one hint on top.
         if (body.firstChild !== hint) body.prepend(hint);
         hint.hidden = !body.querySelector('.snapshot__mon');
       },

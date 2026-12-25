@@ -18,7 +18,7 @@ try {
 // Layout state that main.js would otherwise set after first paint (avoids layout shift): collapsed filter bar, dismissed tips.
 try {
   const c = localStorage.getItem('metalens.filtersCollapsed');
-  if (c == null ? matchMedia('(max-width: 700px)').matches : c === '1') document.documentElement.setAttribute('data-filters-collapsed', '');
+  if (c == null ? matchMedia('(max-width: 700px), (max-height: 480px)').matches : c === '1') document.documentElement.setAttribute('data-filters-collapsed', '');
   if (localStorage.getItem('metalens.howtoDismissed') === '1') document.documentElement.setAttribute('data-howto-off', '');
 } catch { /* defaults */ }
 // A link straight to the Teambuilder: hide the dashboard and show the tool's loading line before first paint, so the
@@ -36,3 +36,21 @@ try {
     setTimeout(() => root.removeAttribute('data-fb-pending'), 6000);
   }
 } catch { /* defaults */ }
+// The two data files every visit needs, asked for right away instead of after main.js and everything it imports has
+// loaded (js/data.js picks these up). A failure here is only a retry there.
+try {
+  window.__metalensEarly = {};
+  const files = ['data/manifest.json', 'data/dex.json'];
+  if (/[#&]tool=(teambuilder|draft)\b/.test(location.hash)) { // a Teambuilder link: its own files as well
+    files.push('data/teambuilder.json');
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = 'js/tools/teambuilder.js';
+    document.head.appendChild(link);
+  }
+  for (const path of files) {
+    const job = fetch(path, { cache: 'no-cache' });
+    job.catch(() => { delete window.__metalensEarly[path]; });
+    window.__metalensEarly[path] = job;
+  }
+} catch { /* main.js loads them */ }

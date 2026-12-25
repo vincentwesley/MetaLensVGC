@@ -15,8 +15,9 @@
 .tb-bar .tb-btn, .tb-bar .tb-select, .tb-bar .tb-input { min-height: 40px; }
 .tb-draftbtn[aria-pressed="true"] { background: var(--accent); color: var(--surface-1); border-color: var(--accent); }
 @media (max-width: 599px) {
-  /* phone: format and team on one line, name and buttons on the next */
+  /* phone: the format on its own line (its name in full), team and name share the next */
   .tb-bar__row > .tb-field { flex: 1 1 40%; }
+  .tb-bar__row > .tb-field:first-child { flex-basis: 100%; }
   .tb-bar__acts { flex: 1 1 100%; }
   .tb-bar__acts .tb-btn { flex: 1 1 0; }
 }

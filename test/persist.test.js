@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL, askToKeep, KEEP_KEY, KEEP_RETRY_MS, mergeDocs, rawOf } from '../public/js/lib/persist.js';
+import { readJSON, writeJSON, withDefaults, makeSaver, keepUnreadable, storageUsed, nearFull, NEAR_FULL, askToKeep, KEEP_KEY, KEEP_RETRY_MS, mergeDocs, rawOf, clearsAfterAWeek, weekNote, WEEK_KEY } from '../public/js/lib/persist.js';
 
 const memStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
 const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
@@ -168,4 +168,22 @@ test('mergeDocs: an out-of-date tab never wipes teams another tab made, changed 
   // nothing known before (first save): both lists stay; entries without an id are never dropped or doubled
   assert.deepEqual(ids(mergeDocs([], [d('x')], [d('y')], copyOf)), ['x', 'y']);
   assert.equal(mergeDocs([], [{ odd: 1 }], [{ odd: 1 }, { odd: 2 }], copyOf).length, 2);
+});
+
+test('weekNote: only in WebKit outside the Home Screen, once per 30 days for each tool', () => {
+  const win = (o = {}) => ({ CSS: { supports: (p) => p === 'hanging-punctuation' && o.webkit !== false }, navigator: { standalone: o.home }, matchMedia: () => ({ matches: !!o.app }) });
+  assert.equal(clearsAfterAWeek(win()), true);
+  assert.equal(clearsAfterAWeek(win({ webkit: false })), false);
+  assert.equal(clearsAfterAWeek(win({ home: true })), false, 'opened from an iPhone Home Screen');
+  assert.equal(clearsAfterAWeek(win({ app: true })), false, 'opened from the Dock');
+  assert.equal(clearsAfterAWeek({}), false);
+  const s = memStore();
+  assert.equal(weekNote(win({ webkit: false }), s, 'teams', 1000), false);
+  assert.equal(s.m.size, 0);
+  assert.equal(weekNote(win(), s, 'teams', 1000), true);
+  assert.equal(weekNote(win(), s, 'teams', 2000), false);
+  assert.equal(weekNote(win(), s, 'board', 2000), true, 'the board has its own turn');
+  assert.deepEqual(readJSON(s, WEEK_KEY), { teams: 1000, board: 2000 });
+  assert.equal(weekNote(win(), s, 'teams', 1000 + KEEP_RETRY_MS), true);
+  assert.equal(weekNote(win(), full, 'teams', 1000), false, 'cannot remember: stay quiet rather than warn on every save');
 });

@@ -1,6 +1,6 @@
 {
   "name": "metalensvgc",
-  "version": "1.23.16",
+  "version": "1.24.0",
   "scripts": {
     "data": "node scripts/build-data.js",
     "pokedex": "node scripts/build-pokedex.js",
@@ -8,6 +8,7 @@
     "export": "node -e \"import('./scripts/lib/research-export.js').then(m=>m.writeExport('public/data','data-export',['M-A','M-B','M-C']))\"",
     "test": "node --test",
     "serve": "node scripts/serve.js",
+    "preload-list": "node scripts/modulepreload.mjs",
     "e2e": "playwright test",
     "shot": "playwright test e2e/screenshots.spec.js",
     "e2e:cloud": "playwright test -c playwright.cloud.config.js e2e/app.spec.js",
@@ -24,8 +25,8 @@
     "echarts": "^5.6.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "^1.65.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "^1.66.1",
     "pokemon-showdown": "^0.11.11"
   },
   "type": "module",

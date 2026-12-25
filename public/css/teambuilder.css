@@ -7,6 +7,8 @@
 /* opened from a Teambuilder link: the tool section (and its loading line) shows before main.js has mounted it */
 :root[data-tool="teambuilder"] [data-tool-section="teambuilder"][hidden] { display: block !important; }
 .tool[hidden] { display: none !important; }
+/* While it loads, the Credits card waits below the first screen instead of being pushed there (layout shift 0.7 on phones). */
+.tool:has(.tb-loading) { min-height: 100vh; min-height: 100svh; }
 .tool__title { font-family: var(--font-head); font-size: var(--fs-head-lg, 16px); text-transform: uppercase; margin: 0 0 var(--space-3); color: var(--ink); }
 
 .tb { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }

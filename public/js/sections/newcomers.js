@@ -39,7 +39,8 @@ function dataTable(headers, rows) {
   const t = el('table', 'data-table');
   const htr = el('tr');
   for (const [text, cls] of headers) {
-    const th = el('th', cls || null, text);
+    const th = el('th', cls || null);
+    th.append(cls === 'col-sprite' ? el('span', 'sr-only', text) : text);
     th.scope = 'col';
     htr.appendChild(th);
   }
@@ -84,7 +85,7 @@ export default {
     // Pokémon rows share one layout: sprite (details) + name + the source's value columns; a row adds a species chip.
     function monTable(body, view, valueHeaders, rows) {
       body.append(clickHint('Click a row: filter the dashboard to that Pokémon. Sprite: details.'));
-      body.appendChild(dataTable([['', 'col-sprite'], ['Pokémon', 'col-name'], ...valueHeaders], rows.map((r) => {
+      body.appendChild(dataTable([['Sprite', 'col-sprite'], ['Pokémon', 'col-name'], ...valueHeaders], rows.map((r) => {
         const sprite = el('td', 'col-sprite');
         sprite.appendChild(drawerButton(ctx, r.key, view.state.anim));
         return { key: r.key, label: `Filter by ${r.key}`, low: r.low, act: (e) => ctx.chip('species', r.key, e),
