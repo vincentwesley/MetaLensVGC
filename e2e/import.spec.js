@@ -9,6 +9,7 @@ test('a chat paste without blank lines, with Pokémon above the first header, ar
   await page.getByRole('menuitem', { name: /Import/ }).click();
   await page.getByLabel('Showdown text to import').fill('Incineroar @ Sitrus Berry\nAbility: Intimidate\n- Fake Out\n\n=== [gen9championsvgc2026regmd] Pair ===\nCharizard @ Charizardite Y\n- Heat Wave\nGarchomp @ Choice Scarf\n- Earthquake');
   await page.getByRole('button', { name: 'Import as new team' }).click();
+  // Firefox writes the save a moment after the import closes: wait for it instead of failing on an empty key.
   const saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('metalens.teambuilder.v1'))?.docs ?? []).map((d) => [d.name, d.sets.map((s) => s.species)]));
   await expect.poll(saved).toContainEqual(['Pair', ['Charizard', 'Garchomp']]);
   expect(await saved()).toContainEqual(['Imported', ['Incineroar']]);
