@@ -56,13 +56,19 @@ for (const [name, viewport] of [['desktop 1366', { width: 1366, height: 900 }], 
 
 // v1.24.0: a link straight to the Teambuilder pushed the Credits card off the phone screen when the tool filled in (0.7),
 // and a ranked-source link moved the whole first card.
-for (const [name, hash, ready] of [
+for (const [name, hash, ready, old] of [
   ['Teambuilder link', '#tool=teambuilder', '.tb .dr-join'],
   ['ranked source link', '#source=ranked', '[data-section="snapshot"] .snapshot__mon'],
+  ['data over 10 days old (the notice on top)', '#source=ranked', '[data-section="snapshot"] .snapshot__mon', true],
 ]) {
   test(`phone, ${name}: CLS < 0.1`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    if (old) await page.route('**/data/manifest.json', async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, json: { ...(await res.json()), generated: '2026-10-01T00:00:00.000Z' } });
+    });
     await page.goto(`/${hash}`);
+    if (old) await expect(page.locator('#stale-notice')).toBeVisible();
     await page.locator(ready).first().waitFor();
     await expect(page.locator('html')).not.toHaveAttribute('data-rendering', '', { timeout: 15_000 });
     await page.waitForTimeout(800);

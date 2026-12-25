@@ -608,7 +608,7 @@ test('stale-data notice: shown when the manifest is over 10 days old, absent whe
   await page.goto('/');
   await waitForUsageRendered(page);
   await expect(page.locator('#stale-notice')).toBeVisible();
-  await expect(page.locator('#stale-notice')).toContainText('may be out of date');
+  await expect(page.locator('#stale-notice')).toContainText('the weekly update may have failed');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
