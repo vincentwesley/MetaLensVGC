@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.16', date: '2026-12-25', title: 'The logo resizes in Firefox too',
+    notes: [
+      { tag: 'FIX', text: 'In Firefox, dragging the Vin\u2019s Atelier logo at the bottom of the page started a link drag instead of resizing the logo. It now resizes as it does in other browsers; a click still opens the link.' },
+    ],
+  },
+  {
     version: '1.23.15', date: '2026-12-24', title: 'Pasted teams arrive whole',
     notes: [
       { tag: 'FIX', text: 'Pasting a team without blank lines between the Pok\u00e9mon (as some chat apps do) used to keep only the first one, without a word. Every Pok\u00e9mon now arrives, in the Teambuilder and in the Team Scanner. Pok\u00e9mon above the first === header === of a backup are no longer left out, and the import notes name any line that couldn\u2019t be read.' },
