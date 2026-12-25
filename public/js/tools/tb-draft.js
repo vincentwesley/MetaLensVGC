@@ -13,7 +13,7 @@ import {
   fixUsageKeys, backupOf, readBackup, extrasOf, putExtras, hitsType, answers, entrySetUsage, teamCardData,
   findTemplate, templateById, boardFromTemplate, removePlayer, migrateDraft, draftReadable, pickProblem, HISTORY_MAX,
 } from '../lib/draft.js';
-import { readJSON, writeJSON, rawOf, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
+import { readJSON, writeJSON, rawOf, makeSaver, keepUnreadable, nearFull, askToKeep, clearsAfterAWeek, weekNote } from '../lib/persist.js';
 import { drawTeamCard } from './draft-card.js';
 import { TYPE_COLORS, TYPES } from '../lib/types.js';
 import { toast } from '../ui/toast.js';
@@ -71,7 +71,14 @@ export function createDraft(ctx, host) {
     onNearFull: () => toast('This browser\'s storage for MetaLens is almost full, so saving may stop working soon. Download a backup of the draft board to keep a copy.', {
       type: 'error', duration: 20000, action: { label: 'Download backup', onClick: downloadBackup },
     }),
-    onFirstWrite: () => { askToKeep(navigator.storage, localStorage); }, // keep the board from being cleared by the browser
+    onFirstWrite: () => {
+      askToKeep(navigator.storage, localStorage); // keep the board from being cleared by the browser
+      if (st.board?.picks?.length && weekNote(window, localStorage, 'board')) {
+        toast('This browser deletes what a site saved after 7 days without a visit (Apple\'s rule). Keep a backup of the draft board.', {
+          duration: 20000, action: { label: 'Download backup', onClick: downloadBackup },
+        });
+      }
+    },
   });
   const save = () => saver.save();
   const changed = () => { save(); host.refresh(); };
@@ -403,7 +410,7 @@ export function createDraft(ctx, host) {
       const row = el('div', 'tb-row');
       const copy = btn('Copy to my board', 'tb-btn tb-btn--primary');
       copy.addEventListener('click', async () => {
-        if (st.board.picks.length && !(await confirmDialog({ title: 'Replace your board with this one?', body: `Your board has ${plural(st.board.picks.length, 'pick')}; they are replaced by the shared ones. Your plans, wishlist and notes stay. You can undo this.`, ok: 'Replace my board' }))) return;
+        if (st.board?.picks?.length && !(await confirmDialog({ title: 'Replace your board with this one?', body: `Your board has ${plural(st.board.picks.length, 'pick')}; they are replaced by the shared ones. Your plans, wishlist and notes stay. You can undo this.`, ok: 'Replace my board' }))) return;
         const next = { players: shared.players.map((p) => ({ ...p })), me: '', picks: shared.picks.map((p) => ({ ...p, t: Date.now() })), roster: shared.roster, budget: shared.budget };
         closeShared();
         boardChange('Copied the shared board', next);
@@ -965,7 +972,7 @@ export function createDraft(ctx, host) {
 
   function sourceText() {
     const out = el('span');
-    out.append(`League list: ${preset.source}, ${entries.length} entries, ${preset.budget}-point budget. Usage and partners: MetaLens Reg M-D tournament team sheets. The board is saved only in this browser.`);
+    out.append(`League list: ${preset.source}, ${entries.length} entries, ${preset.budget}-point budget. Usage and partners: MetaLens Reg M-D tournament team sheets. The board is saved only in this browser${clearsAfterAWeek(window) ? ', which deletes it after 7 days without a visit (Apple\'s rule): keep a backup (More ⋯)' : ''}.`);
     if (unmatched.length || illegal.length) {
       const d = el('details', 'dr-unmatched');
       d.appendChild(el('summary', null, `${plural(unmatched.length, 'name')} not matched, ${illegal.length} not legal in Reg M-D`));

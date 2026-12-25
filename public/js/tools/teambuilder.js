@@ -10,7 +10,7 @@ import {
   setStats, checkSet, checkTeam, exportTeam, importText, speciesUsage, setUsage, popularSet, toID, STAT_LABELS, parseSpInput, markNature, sortDocs,
 } from '../lib/teambuilder.js';
 import { speciesRows, entryRows, rowTest, sortRows, sectionsOf, chipGroups, CHIP_LABEL, STAT_SORTS } from '../lib/pokelist.js';
-import { readJSON, rawOf, mergeDocs, makeSaver, keepUnreadable, nearFull, askToKeep } from '../lib/persist.js';
+import { readJSON, rawOf, mergeDocs, makeSaver, keepUnreadable, nearFull, askToKeep, clearsAfterAWeek, weekNote } from '../lib/persist.js';
 import { plural } from '../lib/plural.js';
 import { NATURES } from '../lib/stats.js';
 import { usage } from '../lib/aggregate.js';
@@ -97,7 +97,14 @@ export function mountTeambuilder(root, ctx) {
     onError: () => toast('Could not save your teams in this browser (storage full or blocked). Your changes stay on this page until you close it: copy them out with Teams ▾ > Export as Showdown text > All teams and boxes.', { type: 'error', duration: 20000 }),
     isNearFull: () => nearFull(localStorage),
     onNearFull: () => toast('This browser\'s storage for MetaLens is almost full, so saving may stop working soon. Copy your teams out with Teams ▾ > Export as Showdown text > All teams and boxes.', { type: 'error', duration: 20000 }),
-    onFirstWrite: () => { askToKeep(navigator.storage, localStorage); }, // keep saved teams from being cleared by the browser
+    onFirstWrite: () => {
+      askToKeep(navigator.storage, localStorage); // keep saved teams from being cleared by the browser
+      if (lib.docs.some((d) => d.sets?.some((x) => x?.species)) && weekNote(window, localStorage, 'teams')) {
+        toast('This browser deletes what a site saved after 7 days without a visit (Apple\'s rule). Keep a copy of your teams.', {
+          duration: 20000, action: { label: 'Copy all teams', onClick: async () => toast((await copyText(exportAll())) ? 'Copied. Paste it somewhere safe; Import brings it back.' : 'Copy failed: use Teams ▾ > Export as Showdown text.') },
+        });
+      }
+    },
   });
   const saveUi = () => { lib.ui.sel = sel; lib.ui.focus = focus; libSaver.save(); if (draftOn()) draft.save(); };
   function touch() { doc.updated = Date.now(); saveUi(); }
@@ -245,7 +252,7 @@ export function mountTeambuilder(root, ctx) {
     p.append(
       'Legal Pokémon, moves, items and abilities: ',
       Object.assign(el('a', null, 'Pokémon Showdown'), { href: `${src.repo}/tree/${src.commit}/data`, target: '_blank', rel: 'noopener' }),
-      ` data (MIT), commit ${src.commit.slice(0, 7)} of ${src.date}, read with the rules of each format. Usage: MetaLens tournament team sheets. Teams are saved only in this browser.`,
+      ` data (MIT), commit ${src.commit.slice(0, 7)} of ${src.date}, read with the rules of each format. Usage: MetaLens tournament team sheets. Teams are saved only in this browser${clearsAfterAWeek(window) ? ', which deletes them after 7 days without a visit (Apple\'s rule): keep a copy with Export' : ''}.`,
     );
     sourceLine.appendChild(p);
     if (draftOn()) { const q = el('p'); q.appendChild(draft.sourceText()); sourceLine.appendChild(q); }
@@ -1104,6 +1111,14 @@ export function mountTeambuilder(root, ctx) {
     if (!dlg.open) dlg.showModal();
   }
 
+  /** Every saved team and box as one Showdown backup. */
+  function exportAll() {
+    return lib.docs.map((x) => {
+      const xf = ix.formatById.get(x.format) || fmt();
+      return `=== [${xf.formatid}] ${x.kind === 'box' ? 'Box: ' : ''}${x.name} ===\n\n${exportTeam(x.sets, xf)}`;
+    }).join('\n');
+  }
+
   function openExport() {
     const f = fmt();
     openDialog(`Export ${doc.name}`, (d) => {
@@ -1113,10 +1128,7 @@ export function mountTeambuilder(root, ctx) {
       ta.setAttribute('aria-label', 'Showdown text');
       const all = btn('All teams and boxes', 'tb-btn', 'Every saved team and box, with === [format] name === headers (Showdown backup format)');
       all.addEventListener('click', () => {
-        ta.value = lib.docs.map((x) => {
-          const xf = ix.formatById.get(x.format) || f;
-          return `=== [${xf.formatid}] ${x.kind === 'box' ? 'Box: ' : ''}${x.name} ===\n\n${exportTeam(x.sets, xf)}`;
-        }).join('\n');
+        ta.value = exportAll();
       });
       const copy = btn('Copy', 'tb-btn tb-btn--primary');
       copy.addEventListener('click', async () => toast((await copyText(ta.value)) ? 'Copied.' : 'Copy failed: select the text and copy it.'));

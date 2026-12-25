@@ -36,6 +36,8 @@ async function waitForUsageRendered(page) {
 /** Wait until every section (including off-screen ones, which catch up in
  *  idle time) has rendered the current state. */
 async function waitForAllSections(page) {
+  // a click is drawn on the next frame (main.js scheduleRender): until then nothing says that a render is coming
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))));
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-rendering') && document.querySelector('.filterbar__sample')?.textContent !== 'Loading…');
 }
 
@@ -135,6 +137,7 @@ test('URL hash round-trips filters and chips on reload', async ({ page }) => {
   const before = await sample.textContent();
   await page.locator('[aria-label="Regulation"]').getByRole('button', { name: 'M-A', exact: true }).click();
   await expect(sample).not.toHaveText(before);
+  await waitForAllSections(page);
 
   const rows = page.locator('[data-section="usage"] tbody tr');
   const key = await rows.first().getAttribute('data-key');

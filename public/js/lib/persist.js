@@ -164,3 +164,27 @@ export async function askToKeep(manager, storage, now = Date.now()) {
     return ok ? 'kept' : 'denied';
   } catch { return 'error'; }
 }
+
+/** Where weekNote remembers when it last warned, per tool (not part of any saved teams or board). */
+export const WEEK_KEY = 'metalens.weeknote.v1';
+
+/**
+ * Safari, and every browser on an iPhone or iPad, deletes what a site saved once 7 days of use pass without a tap on
+ * that site (webkit.org/tracking-prevention: "7-Day Cap on All Script-Writeable Storage"). Being granted persistence does
+ * not stop it; a site opened from the Home Screen is exempt. True where that applies. Never throws.
+ */
+export function clearsAfterAWeek(win) {
+  try {
+    if (!win.CSS.supports('hanging-punctuation', 'first')) return false; // WebKit only
+    return win.navigator.standalone !== true && !win.matchMedia('(display-mode: standalone)').matches;
+  } catch { return false; }
+}
+
+/** Should the warning about it show now? At most once per KEEP_RETRY_MS for each tool ('teams' | 'board'). Never throws. */
+export function weekNote(win, storage, tool, now = Date.now()) {
+  if (!clearsAfterAWeek(win)) return false;
+  const seen = readJSON(storage, WEEK_KEY);
+  const last = seen && typeof seen === 'object' ? seen[tool] : null;
+  if (typeof last === 'number' && now >= last && now - last < KEEP_RETRY_MS) return false;
+  return writeJSON(storage, WEEK_KEY, { ...(seen && typeof seen === 'object' ? seen : {}), [tool]: now });
+}

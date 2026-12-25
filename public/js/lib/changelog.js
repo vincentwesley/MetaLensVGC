@@ -7,6 +7,7 @@ export const CHANGELOG = [
       { tag: 'NEW', text: 'A link straight to the Teambuilder opens the Teambuilder first. The dashboard behind it is built only when you go there.' },
       { tag: 'FIX', text: 'The Teambuilder link made the page jump on phones while it loaded, and so did a link to the in-game ranked view.' },
       { tag: 'FIX', text: 'On an iPhone, tapping a search box or a field zoomed the whole page in and left it there. It stays put now.' },
+      { tag: 'NEW', text: 'On iPhone, iPad and Safari the Teambuilder and the draft board now warn you that the browser deletes saved teams after 7 days without a visit (Apple\u2019s rule), with a one-tap copy or backup. Sites opened from the Home Screen don\u2019t have this.' },
       { tag: 'FIX', text: 'The source links under Data & methodology are easier to tap, and the first column of New this regulation has a name for screen readers.' },
     ],
   },

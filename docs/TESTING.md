@@ -791,3 +791,8 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   teams and draft picks. Both fail on v1.23.13. Unit: `mergeDocs` and `rawOf` in `test/persist.test.js`.
 - Not tested here: a real Back / Forward cache restore (Playwright's Chromium switches that cache off), so the event is sent by hand.
 - Whole cloud browser suite on this branch: 130 of 130 (129 in the full run; the logo test that opened the live vwesley.dev failed because cloud sessions can't reach it, now answers that address itself, e2e/logo.spec.js 13 of 13).
+
+### v1.24.0 in Safari's engine (WebKit), 2026-12-25
+- All 135 browser tests ran in Playwright's WebKit for the first time (Microsoft's image `playwright:v1.66.1-noble`, the clipboard permissions taken out of the config): 127 passed. The other 8 were tests reading before the next draw had started (`waitForAllSections` waits for it now) or reading the clipboard back, which WebKit doesn't allow. Nothing wrong with the site.
+- Chromium after the change: 554 unit, 137 of 137 browser tests, with the new "7 days" warning test in e2e/import.spec.js.
+- Not run: a real iPhone (keyboard, Home Screen app, the 7-day clearing itself, which is Apple's documented rule: webkit.org/tracking-prevention).
