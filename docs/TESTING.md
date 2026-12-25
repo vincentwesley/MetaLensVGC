@@ -792,6 +792,9 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
 - Not tested here: a real Back / Forward cache restore (Playwright's Chromium switches that cache off), so the event is sent by hand.
 - Whole cloud browser suite on this branch: 130 of 130 (129 in the full run; the logo test that opened the live vwesley.dev failed because cloud sessions can't reach it, now answers that address itself, e2e/logo.spec.js 13 of 13).
 
+### v1.24.0 on a phone held sideways, 2026-12-25
+- At 844 x 390 the header, tips, filters and jump links stood over the dashboard and left about 40 px of it. `.stickybar` is static up to 480 px of height, and the filters start folded there (`prefs-init.js` and `filterbar.js` share the query). `e2e/phone.spec.js` "sideways": folded and unfolded, only the header stays, a jump link lands right under it.
+
 ### v1.24.0 in Safari's engine (WebKit), 2026-12-25
 - All 135 browser tests ran in Playwright's WebKit for the first time (Microsoft's image `playwright:v1.66.1-noble`, the clipboard permissions taken out of the config): 127 passed. The other 8 were tests reading before the next draw had started (`waitForAllSections` waits for it now) or reading the clipboard back, which WebKit doesn't allow. Nothing wrong with the site.
 - Chromium after the change: 554 unit, 137 of 137 browser tests, with the new "7 days" warning test in e2e/import.spec.js.

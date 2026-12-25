@@ -18,7 +18,7 @@ try {
 // Layout state that main.js would otherwise set after first paint (avoids layout shift): collapsed filter bar, dismissed tips.
 try {
   const c = localStorage.getItem('metalens.filtersCollapsed');
-  if (c == null ? matchMedia('(max-width: 700px)').matches : c === '1') document.documentElement.setAttribute('data-filters-collapsed', '');
+  if (c == null ? matchMedia('(max-width: 700px), (max-height: 480px)').matches : c === '1') document.documentElement.setAttribute('data-filters-collapsed', '');
   if (localStorage.getItem('metalens.howtoDismissed') === '1') document.documentElement.setAttribute('data-howto-off', '');
 } catch { /* defaults */ }
 // A link straight to the Teambuilder: hide the dashboard and show the tool's loading line before first paint, so the

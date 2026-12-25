@@ -75,3 +75,23 @@ test('Teambuilder and draft board at 375 px: in reach, nothing cut off, saves in
   }
   expect(errors).toEqual([]);
 });
+
+test('sideways (844 x 390): the filters start folded and only the header stays over the dashboard', async ({ page }) => {
+  await page.route(/pokemonshowdown|smogon|fonts\.g/, (r) => r.abort());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  await expect(page.locator('[data-section="snapshot"] .card').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#filterbar-toggle')).toHaveAttribute('aria-expanded', 'false');
+  // The jump links still land with the section's top right under the header, also with the filters unfolded.
+  for (const open of [false, true]) {
+    if (open) { await page.evaluate(() => scrollTo(0, 0)); await page.locator('#filterbar-toggle').click(); }
+    await page.evaluate(() => scrollTo(0, 1200));
+    await expect.poll(() => page.locator('.stickybar').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+    expect((await page.locator('.site-header').boundingBox()).height).toBeLessThan(80);
+    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('#secnav a[data-jump="usage"]').click(); });
+    await expect.poll(async () => {
+      const [h, s] = await page.evaluate(() => [document.querySelector('.site-header'), document.querySelector('[data-section="usage"]')].map((e) => e.getBoundingClientRect()));
+      return s.top - h.bottom >= 0 && s.top - h.bottom < 40;
+    }).toBe(true);
+  }
+});
