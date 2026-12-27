@@ -1,7 +1,7 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
-    version: '1.24.0', date: '2026-12-25', title: 'Faster on phones',
+    version: '1.24.0', date: '2026-12-28', title: 'Faster on phones',
     notes: [
       { tag: 'NEW', text: 'On a slow phone, the first card can be read after about a second instead of eight. The page now asks for everything it needs at once instead of one piece after the other.' },
       { tag: 'NEW', text: 'A link straight to the Teambuilder opens the Teambuilder first. The dashboard behind it is built only when you go there.' },
@@ -11,6 +11,13 @@ export const CHANGELOG = [
       { tag: 'FIX', text: 'The note that says the data is over 10 days old takes one line on a phone, so the page no longer jumps down for it.' },
       { tag: 'FIX', text: 'On a phone held sideways, the filters and jump links covered nearly the whole dashboard. They start folded there, and only the header stays while you scroll.' },
       { tag: 'FIX', text: 'The source links under Data & methodology are easier to tap, and the first column of New this regulation has a name for screen readers.' },
+    ],
+  },
+  {
+    version: '1.23.17', date: '2026-12-27', title: 'Windows contrast themes, and a covered button',
+    notes: [
+      { tag: 'FIX', text: 'With a Windows contrast theme on, nothing showed which filter, tab or switch was chosen, and every bar looked empty. Chosen buttons now use your theme\u2019s own highlight colour, and bars and switches can be read.' },
+      { tag: 'FIX', text: 'Teambuilder: at some window widths (around 1200 pixels) the BST number sat on top of the + button. The list now changes to its stacked rows a little earlier.' },
     ],
   },
   {
