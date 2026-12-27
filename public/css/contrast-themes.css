@@ -1,0 +1,29 @@
+/* Windows contrast themes (forced-colors): the browser drops our backgrounds, box-shadows and border colours, and that is
+   all that told a chosen button, a filled bar or a swatch apart. Only system colours here, so every theme the person picks
+   works. Loaded last. e2e: "contrast themes". */
+@media (forced-colors: active) {
+  /* chosen: the theme's own "selected" colours, also for what is inside the button */
+  :is(.segmented button, .dex-seg__btn, .spx-toggle__btn, .tb-draftbtn, .tb-toggle)[aria-pressed="true"],
+  .secnav a[aria-current="true"], .tb-tab[aria-selected="true"], .dex-sort.is-active, .pl-h--on .pl-sort {
+    forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; box-shadow: none;
+  }
+  :is(.segmented button, .dex-seg__btn, .spx-toggle__btn, .tb-draftbtn, .tb-toggle)[aria-pressed="true"] * { color: HighlightText; }
+  .segmented button[aria-pressed="true"]:focus-visible, .tb-tab[aria-selected="true"]:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+  /* chosen rows and slots hold their own text, so a thick edge instead of a fill */
+  .tb-slot[aria-pressed="true"], :is(.tb-irow, .tb-mrow)[aria-current="true"], .pl-row.dr-row--mine { outline: 3px solid Highlight; outline-offset: -3px; }
+  /* switches: the knob is a background too */
+  .toggle__track::after { forced-color-adjust: none; background: CanvasText; }
+  .toggle input:checked + .toggle__track { forced-color-adjust: none; background: Highlight; border-color: CanvasText; }
+  .toggle input:checked + .toggle__track::after { background: HighlightText; }
+  /* bars: the filled part (its colour is set inline) */
+  .usage-bar__track, .bar-row__track, .ddv-stat-track, .tb-sp__bar, .ci-bar { border: 1px solid CanvasText; }
+  .usage-bar__fill, .items-share__fill, .ddv-stat-fill, .bar-row__fill, .moves-bar__fill, .tb-sp__fill {
+    forced-color-adjust: none; background: CanvasText !important;
+  }
+  .ci-bar__range { forced-color-adjust: none; background: Highlight; opacity: 1; }
+  .ci-bar__dot { forced-color-adjust: none; background: CanvasText; border-color: Canvas; }
+  .scn-speedrow__track { border-bottom: 1px solid CanvasText; }
+  .scn-speedrow__dot { forced-color-adjust: none; background: Highlight; border: 1px solid CanvasText; }
+  /* here the colour is the information (chart legends, palettes): keep ours */
+  .chip__swatch, .swatch, .ev-mix__seg, .spx-bar__seg { forced-color-adjust: none; }
+}
