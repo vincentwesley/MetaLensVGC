@@ -160,7 +160,7 @@
 .dr-picked--mine { color: var(--accent); border-color: var(--accent); }
 
 /* wide list: one aligned row per Pokémon with sortable column headers */
-@container pl (min-width: 720px) {
+@container pl (min-width: 760px) {
   .pl-grid {
     display: grid; align-items: center; gap: 0 6px; padding: 3px 2px; min-height: 40px; font-size: var(--fs-small);
     grid-template-columns: 32px minmax(110px, 1.4fr) 74px minmax(90px, 1.2fr) minmax(70px, 1fr) repeat(6, 30px) 40px;
@@ -188,7 +188,7 @@
   .dr-acts2 .tb-btn:first-child { flex: 1 1 auto; min-width: 0; }
   .dr-acts2 .tb-btn--icon { flex: none; width: 34px; }
 }
-@container pl (min-width: 720px) {
+@container pl (min-width: 760px) {
   /* draft rows carry one more column and a wider Pick, so the minimums are tighter or the row
      spills under the Pick button on a laptop-width screen (seen on the preview, 1280px) */
   .tb[data-draft="on"] .pl-grid { gap: 0 4px; grid-template-columns: 32px minmax(96px, 1.4fr) 70px minmax(72px, 1.2fr) minmax(60px, 1fr) repeat(6, 28px) 38px 30px; }

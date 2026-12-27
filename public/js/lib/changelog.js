@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.17', date: '2026-12-27', title: 'Windows contrast themes, and a covered button',
+    notes: [
+      { tag: 'FIX', text: 'With a Windows contrast theme on, nothing showed which filter, tab or switch was chosen, and every bar looked empty. Chosen buttons now use your theme\u2019s own highlight colour, and bars and switches can be read.' },
+      { tag: 'FIX', text: 'Teambuilder: at some window widths (around 1200 pixels) the BST number sat on top of the + button. The list now changes to its stacked rows a little earlier.' },
+    ],
+  },
+  {
     version: '1.23.16', date: '2026-12-25', title: 'The logo resizes in Firefox too',
     notes: [
       { tag: 'FIX', text: 'In Firefox, dragging the Vin\u2019s Atelier logo at the bottom of the page started a link drag instead of resizing the logo. It now resizes as it does in other browsers; a click still opens the link.' },
