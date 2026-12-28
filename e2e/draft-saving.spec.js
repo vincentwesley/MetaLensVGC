@@ -57,7 +57,7 @@ test('draft board: undoing a restore brings plans and order back; full storage w
   await page.evaluate(() => localStorage.removeItem('zz-filler'));
   // full: saves fail -> a lasting error, nothing saved before is lost, Download backup gives the board as a file
   const before = await page.evaluate((k) => localStorage.getItem(k), KEY);
-  await page.evaluate(() => { Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; });
+  await page.evaluate(() => { window.__realSet = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); }; });
   await doRestore('Third file');
   const err = page.locator('.toast--error').filter({ hasText: 'Could not save the draft board' });
   await expect(err).toHaveCount(1);
@@ -69,6 +69,10 @@ test('draft board: undoing a restore brings plans and order back; full storage w
   const text = await (await d.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
   expect(JSON.parse(text).plans[0].name).toBe('Third file');
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).toBe(before);
+  // v1.23.18: room comes back (say, freed in another tab) and the page is closed with no new change: that last save
+  // is tried again, so the board on the page is what the next visit opens.
+  await page.evaluate(() => { Storage.prototype.setItem = window.__realSet; window.dispatchEvent(new Event('pagehide')); });
+  expect(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY)).plans[0].name).toBe('Third file');
   expect(errors).toEqual([]);
 });
 

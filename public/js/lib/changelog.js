@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.18', date: '2026-12-28', title: 'Saved again when there is room',
+    notes: [
+      { tag: 'FIX', text: 'Teambuilder and draft board: when the browser was full and a save failed, closing the page later did not try again, even if there was room by then, so the last changes were lost. Closing or leaving the page now tries that save again, and a team or board changed in another tab no longer replaces changes here that could not be saved yet.' },
+    ],
+  },
+  {
     version: '1.23.17', date: '2026-12-27', title: 'Windows contrast themes, and a covered button',
     notes: [
       { tag: 'FIX', text: 'With a Windows contrast theme on, nothing showed which filter, tab or switch was chosen, and every bar looked empty. Chosen buttons now use your theme\u2019s own highlight colour, and bars and switches can be read.' },
