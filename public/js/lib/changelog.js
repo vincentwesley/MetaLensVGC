@@ -1,6 +1,13 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.23.19', date: '2026-12-29', title: 'Skipping to the content with the keyboard',
+    notes: [
+      { tag: 'FIX', text: 'The first Tab stop, \u201cSkip to main content\u201d, stayed invisible while it had the focus, so pressing Tab seemed to do nothing. It now shows in the corner.' },
+      { tag: 'FIX', text: 'Following that link reset every filter and the regulation to the defaults and left you at the top of the page. It now moves you to the content and keeps your view as it was.' },
+    ],
+  },
+  {
     version: '1.23.18', date: '2026-12-28', title: 'Saved again when there is room',
     notes: [
       { tag: 'FIX', text: 'Teambuilder and draft board: when the browser was full and a save failed, closing the page later did not try again, even if there was room by then, so the last changes were lost. Closing or leaving the page now tries that save again, and a team or board changed in another tab no longer replaces changes here that could not be saved yet.' },

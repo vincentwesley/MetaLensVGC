@@ -11,7 +11,7 @@ import { fmt } from './ui/fmt.js';
 import { chartTheme, onTheme, notifyThemeSubs, withChartDefaults } from './ui/echarts-theme.js';
 import { toast } from './ui/toast.js';
 import { installTips } from './ui/tip.js';
-import { installKeyActivation } from './ui/keys.js';
+import { installKeyActivation, installSkipLink } from './ui/keys.js';
 import { installPixelField } from './ui/pixelfield.js';
 import { isStale } from './lib/stale.js';
 import { mountSecnav, mountHowto } from './ui/secnav.js';
@@ -100,6 +100,7 @@ function filterbarReady({ now = false } = {}) {
 async function boot() {
   installTips();
   installKeyActivation();
+  installSkipLink();
   installPixelField();
   // Keyboard focus and anchor jumps scroll things below the sticky header +
   // filter bar instead of behind them (html scroll-padding-top uses this).
