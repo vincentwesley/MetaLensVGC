@@ -1,7 +1,7 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
-    version: '1.24.0', date: '2026-12-28', title: 'Faster on phones',
+    version: '1.24.0', date: '2026-12-29', title: 'Faster on phones',
     notes: [
       { tag: 'NEW', text: 'On a slow phone, the first card can be read after about a second instead of eight. The page now asks for everything it needs at once instead of one piece after the other.' },
       { tag: 'NEW', text: 'A link straight to the Teambuilder opens the Teambuilder first. The dashboard behind it is built only when you go there.' },
@@ -11,6 +11,13 @@ export const CHANGELOG = [
       { tag: 'FIX', text: 'The note that says the data is over 10 days old takes one line on a phone, so the page no longer jumps down for it.' },
       { tag: 'FIX', text: 'On a phone held sideways, the filters and jump links covered nearly the whole dashboard. They start folded there, and only the header stays while you scroll.' },
       { tag: 'FIX', text: 'The source links under Data & methodology are easier to tap, and the first column of New this regulation has a name for screen readers.' },
+    ],
+  },
+  {
+    version: '1.23.19', date: '2026-12-29', title: 'Skipping to the content with the keyboard',
+    notes: [
+      { tag: 'FIX', text: 'The first Tab stop, \u201cSkip to main content\u201d, stayed invisible while it had the focus, so pressing Tab seemed to do nothing. It now shows in the corner.' },
+      { tag: 'FIX', text: 'Following that link reset every filter and the regulation to the defaults and left you at the top of the page. It now moves you to the content and keeps your view as it was.' },
     ],
   },
   {

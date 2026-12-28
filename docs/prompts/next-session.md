@@ -1,6 +1,7 @@
 ## Status
 - Status: Shipped
-- Updated: 2026-12-28
+- Updated: 2026-12-29
+- 29 Dec: v1.23.19 is live from #58 (bug-fix exception: the skip link was invisible while focused, and following it reset every filter and the regulation). #54 has it merged in.
 - 28 Dec: v1.23.18 is live from #57 (bug-fix exception: a save that failed on a full browser is tried again when the page is left, and another tab's save no longer replaces it). #54 has it merged in.
 - 28 Dec: v1.23.17 is live from #56 (bug-fix exception: with a Windows contrast theme on, chosen filters, bars and switches could not be told apart; at about 1200 px the BST number covered the Teambuilder's + button). #54 has main merged in again.
 - Also 25 Dec: v1.23.16 is live from #55 (bug-fix exception: in Firefox, dragging the logo started a link drag and never resized it). #54 has main merged in and still merges cleanly (153 browser, 554 unit tests pass).

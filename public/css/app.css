@@ -194,6 +194,9 @@ h2.section__title { font-size: var(--fs-head); text-transform: uppercase; color:
 a { color: var(--accent-2); }
 button, input, select { font-family: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+/* The skip link is the first Tab stop: it shows while it has the focus, so a keyboard user sees where they are. */
+.skip-link:focus { position: fixed; top: 8px; left: 8px; z-index: 1000; width: auto; height: auto; padding: 10px 14px; overflow: visible; clip: auto; background: var(--surface-1); color: var(--ink); border: 2px solid var(--accent-2); }
+#main:focus { outline: none; } /* the skip link's target: a ring round the whole page would only distract */
 :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 tr[tabindex]:focus-visible { outline-offset: -2px; }
 html { scroll-padding-top: calc(var(--header-real, var(--header-h)) + var(--stickybar-h, 0px) + 8px); }
