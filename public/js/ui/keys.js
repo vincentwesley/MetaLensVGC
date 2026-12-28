@@ -15,3 +15,17 @@ export function installKeyActivation(root = document) {
     t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: e.shiftKey, altKey: e.altKey }));
   });
 }
+
+// The "Skip to main content" link. A plain #main link would put "main" in the address, which is where the whole view
+// lives (state-core.js), so it reset every filter and regulation and left the focus at the top. Move the focus instead.
+export function installSkipLink(root = document) {
+  const link = root.querySelector('a.skip-link[href="#main"]');
+  const main = root.getElementById('main');
+  if (!link || !main) return;
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1'); // focusable by script only, not a Tab stop
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start' });
+  });
+}
