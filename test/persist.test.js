@@ -54,6 +54,23 @@ test('makeSaver: debounces, flush writes at once, reports a failure streak once'
   assert.equal(errors, 2);
 });
 
+test('makeSaver: a failed write stays pending, so leaving the page tries again', () => {
+  const t = { q: [], setTimeout(fn) { this.q.push(fn); return this.q.length; }, clearTimeout(id) { this.q[id - 1] = null; } };
+  let writes = 0, ok = false, errors = 0;
+  const s = makeSaver(() => { writes++; return ok; }, { timers: t, onError: () => errors++ });
+  s.save();
+  t.q.filter(Boolean).forEach((fn) => fn()); // storage full: the write fails
+  assert.equal(writes, 1);
+  assert.equal(errors, 1);
+  assert.equal(s.pending, true); // unsaved changes: another tab's save must not be taken over them
+  ok = true; // room freed (say, in another tab), then the page is closed with no new change
+  assert.equal(s.flush(), true);
+  assert.equal(writes, 2);
+  assert.equal(s.pending, false);
+  assert.equal(s.flush(), true); // nothing left: no write
+  assert.equal(writes, 2);
+});
+
 test('keepUnreadable copies a save aside once, before it can be written over', () => {
   const m = new Map();
   const s = {

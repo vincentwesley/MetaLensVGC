@@ -113,7 +113,8 @@ export const nearFull = (storage, limit = NEAR_FULL) => storageUsed(storage) >= 
 
 /**
  * A debounced saver: save() schedules a write, flush() writes now if one is pending (call it when the page is
- * hidden or closed). write() returns false on failure; onError runs once per failure streak. After a write that
+ * hidden or closed). write() returns false on failure; the changes then stay pending (tried again by the next save()
+ * or flush()) and onError runs once per failure streak. After a write that
  * worked, isNearFull() is asked and onNearFull runs once per saver (storage almost full, saves may fail soon).
  * onFirstWrite runs once, after the saver's first write that worked (tools ask the browser to keep their data then).
  */
@@ -124,6 +125,9 @@ export function makeSaver(write, { delay = 150, onError = () => {}, isNearFull =
     if (!pending) return true;
     pending = false;
     const ok = write();
+    // A failed write stays pending: this tab still holds changes no tab has saved, so flush() on leaving tries again
+    // (the room may be free by then) and another tab's save is never taken over them.
+    if (!ok) pending = true;
     if (!ok && !failing) onError();
     failing = !ok;
     if (ok && !wrote) { wrote = true; try { onFirstWrite(); } catch { /* best effort */ } }
