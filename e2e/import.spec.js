@@ -14,3 +14,16 @@ test('a chat paste without blank lines, with Pokémon above the first header, ar
   await expect.poll(saved).toContainEqual(['Pair', ['Charizard', 'Garchomp']]);
   expect(await saved()).toContainEqual(['Imported', ['Incineroar']]);
 });
+
+test('a Showdown backup keeps each team\'s format, and a small box stays a box', async ({ page }) => {
+  await page.route(/pokemonshowdown|smogon|fonts\.g/, (r) => r.abort());
+  await page.goto('/#tool=teambuilder');
+  await page.waitForSelector('.tb-docsel option', { state: 'attached', timeout: 30000 });
+  await page.getByRole('button', { name: /^Teams/ }).first().click();
+  await page.getByRole('menuitem', { name: /Import/ }).click();
+  await page.getByLabel('Showdown text to import').fill('=== [gen9championsvgc2026regmc-box] Pool ===\n\nFlorges-Blue @ Leftovers\n- Moonblast\n\n=== [gen9championsvgc2026regmcbo3] Finals ===\n\nIncineroar @ Sitrus Berry\n\n- Fake Out');
+  await page.getByRole('button', { name: 'Import as new team' }).click();
+  const saved = () => page.evaluate(() => (JSON.parse(localStorage.getItem('metalens.teambuilder.v1'))?.docs ?? []).map((d) => [d.name, d.kind, d.format, d.sets.map((s) => [s.species, s.moves.length])]));
+  await expect.poll(saved).toContainEqual(['Finals', 'team', 'M-C', [['Incineroar', 1]]]);
+  expect(await saved()).toContainEqual(['Pool', 'box', 'M-C', [['Florges', 1]]]);
+});

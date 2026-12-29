@@ -40,6 +40,7 @@ function decodeChip(token) {
   let t = token;
   let neg = false;
   if (t.startsWith('!')) { neg = true; t = t.slice(1); }
+  if (!t.includes(':')) t = t.replace(/%3a/i, ':'); // some chats encode the colon of a pasted link
   const ci = t.indexOf(':');
   if (ci === -1) return null;
   const kind = decodeURIComponent(t.slice(0, ci));
@@ -148,9 +149,10 @@ export function fromHash(hash, defaults = DEFAULT_STATE) {
     try {
       const key = decodeURIComponent(part.slice(0, eq));
       const raw = part.slice(eq + 1);
-      if (!(key in defaults) || key === 'anim' || key === 'palette') continue; // legacy links only carry skin/theme
+      if (!Object.hasOwn(defaults, key) || key === 'anim' || key === 'palette') continue; // legacy links only carry skin/theme
       if (key === 'chips') {
-        state.chips = raw.split(',').filter(Boolean).map(decodeChip).filter(Boolean);
+        // one unreadable chip (a cut-off link) never costs the others
+        state.chips = raw.split(',').filter(Boolean).flatMap((c) => { try { return decodeChip(c) || []; } catch { return []; } });
       } else if (Array.isArray(defaults[key])) {
         state[key] = raw.split(',').filter(Boolean).map(decodeURIComponent);
       } else if (typeof defaults[key] === 'number') {
