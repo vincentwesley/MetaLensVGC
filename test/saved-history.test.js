@@ -138,3 +138,20 @@ test('a saved pick, wish or note for an entry this league no longer lists is par
   assert.ok(m2.wishlist.includes('amoonguss'));
   assert.equal(m2.notes.amoonguss.text, 'Spore');
 });
+
+test('a damaged part of a saved board falls back alone: the board opens, and Undo never puts a broken one in its place', () => {
+  const s = roundTrip(v1235);
+  const good = s.history.length;
+  s.history.push(null, 'x', { op: 'release' }, { op: 'board', label: 'Cleared', prev: null, t: 1 }, { op: 'board', label: 'Cleared', prev: { players: [{ id: 'p1', name: 'Me' }], picks: 0 }, t: 1 },
+    { op: 'board', label: 7, prev: roundTrip(v119.board), t: 1 }, { op: 'bulk', t: 1 }, { op: 'later', t: 1 });
+  s.board.roster = 1e9;
+  s.board.budget = '95';
+  s.board.players.push({ id: 'p9', name: { a: 1 } });
+  s.plans[0].name = null;
+  const m = migrateDraft(s, lg, E, ids());
+  assert.equal(m.history.length, good);
+  assert.deepEqual([m.board.roster, m.board.budget], [lg.roster, lg.budget]);
+  assert.deepEqual(m.board.players.map((p) => p.name), ['Me', 'Ash', 'Player 3']);
+  assert.deepEqual(m.board.picks, v119.board.picks);
+  assert.deepEqual(m.plans[0].ids, s.plans[0].ids);
+});

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   indexData, legalPool, legalMoves, legalItems, legalAbilities, filterPool, STAPLES, hasStaple, checkSet, checkTeam,
   exportTeam, importText, blankSet, setStats, speciesUsage, toID, typeSummary, setUsage, popularSet,
-  parseSpInput, markNature,
+  parseSpInput, markNature, exportSet,
 } from '../public/js/lib/teambuilder.js';
 import { parseDataModule } from '../scripts/lib/ts-data.js';
 
@@ -210,4 +210,27 @@ test('import: sets run together (no blank lines) all arrive, and a line it canno
   assert.match(warnings.join('\n'), /Charizard: the line "Solar Beam" was not understood/);
   assert.match(warnings.join('\n'), /Fakemon: not a legal Pokémon/);
   assert.equal(warnings.length, 2);
+});
+
+test('import: looks (Florges-Blue), battle-only formes and double-spaced or web text arrive as the Pokémon they are (v1.23.20)', () => {
+  const read = (t) => { const r = importText(ix, t, F); return [r.sets.map((s) => [s.species, s.item, s.ability, s.moves, s.nature, s.sp[0]]), r.warnings]; };
+  assert.deepEqual(read('Florges-Blue @ Leftovers\nAbility: Flower Veil\n- Moonblast\n\nVivillon-High Plains\n- Protect\n\nVivillon-Pokeball\n- Protect\n\nPalafin-Hero\nAbility: Zero to Hero\n- Jet Punch')[0]
+    .map((s) => [s[0], s[3].length]), [['Florges', 1], ['Vivillon', 1], ['Vivillon-Pokeball', 1], ['Palafin', 1]]);
+  const plain = 'Incineroar @ Sitrus Berry\nAbility: Intimidate\nLevel: 50\nEVs: 32 HP\nAdamant Nature\n- Fake Out\n- Protect\n\nGarchomp @ Life Orb\nAbility: Rough Skin\nJolly Nature\n- Earthquake';
+  const want = [[['Incineroar', 'Sitrus Berry', 'Intimidate', ['Fake Out', 'Protect'], 'Adamant', 32], ['Garchomp', 'Life Orb', 'Rough Skin', ['Earthquake'], 'Jolly', 0]], []];
+  for (const t of [plain, plain.replace(/\n+/g, '\n\n'), plain.replace(/ /g, '\u00a0'), plain.replace(/^- /gm, '• ')]) assert.deepEqual(read(t), want, JSON.stringify(t.slice(0, 60)));
+});
+
+test('every legal set survives export and import, whatever the nickname', () => {
+  const nick = ['', 'Bob', 'me @ home', '#1', '===', '- dash -', '(o) (o)', 'Ability', 'Pikachu', 'Adamant Nature', 'EVs: lol', '😀'];
+  legalPool(ix, F.id).forEach((s, i) => {
+    const items = legalItems(ix, s, F);
+    const set = { ...blankSet(s, F, ix), item: s.reqItem || items[i % items.length].name, nature: 'Modest', sp: [2, 0, 0, 32, 0, 32] };
+    set.moves = legalMoves(ix, s, F).slice(i % 5, (i % 5) + 4).map((m) => m.name);
+    const text = exportSet(set, F);
+    const n = nick[i % nick.length];
+    const named = n ? text.replace(/^(.*) @ /, (_, sp) => `${n} (${sp})${i % 2 ? ' (F)' : ''} @ `) : text;
+    const { sets, warnings } = importText(ix, `${named}\n\n${text}`, F);
+    assert.deepEqual([sets, warnings], [[set, set], []], named);
+  });
 });

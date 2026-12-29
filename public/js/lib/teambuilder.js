@@ -4,6 +4,7 @@
 import { calcStats, NATURES, RULES } from './stats.js';
 import { effectiveness, TYPES } from './types.js';
 import { parseHeader, splitSets } from './paste.js';
+import { baseOfForme } from './formes.js';
 
 export const toID = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export const STAT_LABELS = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
@@ -248,11 +249,12 @@ export function importText(ix, text, f) {
   const sets = [];
   const warnings = [];
   const megaOwner = (name) => ix.tb.species.find((x) => (x.megas || []).some((m) => toID(m.name) === toID(name)));
-  for (const lines of splitSets(text, (name) => Boolean(toID(name)) && (ix.byId.has(toID(name)) || Boolean(megaOwner(name))))) {
+  const byName = (name) => ix.byId.get(toID(name)) || ix.byId.get(toID(baseOfForme(name)));
+  for (const lines of splitSets(text, (name) => Boolean(toID(name)) && Boolean(byName(name) || megaOwner(name)))) {
     const head = parseHeader(lines[0]);
     const speciesName = head.species;
     let item = head.item || '';
-    let s = ix.byId.get(toID(speciesName));
+    let s = byName(speciesName);
     if (!s) {
       // a Mega written as its own species: base + its stone
       const owner = megaOwner(speciesName);
@@ -292,7 +294,7 @@ export function importText(ix, text, f) {
         if (n) set.nature = n; else warnings.push(`${s.name}: "${m[1]}" is not a nature.`);
       } else if ((m = line.match(/^-\s*(.+)$/))) {
         const name = m[1].trim().replace(/\s*\[.*\]$/, '');
-        const mv = ix.moveById.get(toID(name)) || (toID(name).startsWith('hiddenpower') ? null : null);
+        const mv = ix.moveById.get(toID(name));
         if (mv && ix.movesOf.get(s.name).has(mv.id)) {
           if (set.moves.includes(mv.name)) warnings.push(`${s.name}: "${mv.name}" is listed twice, kept once.`);
           else if (set.moves.length < 4) set.moves.push(mv.name);

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { toPaste, parsePaste, anyKnownSpecies } from '../public/js/lib/paste.js';
+import { FORME_BASE } from '../public/js/lib/formes.js';
 
 const dex = {
   items: {
@@ -138,4 +141,39 @@ test('parsePaste: nicknames with brackets or an @ in them do not hide the specie
   assert.deepEqual(s('My (cool) cat (Incineroar) (M) @ Safety Goggles'), ['Incineroar', 'Safety Goggles']);
   assert.deepEqual(s('(^_^) (Amoonguss)'), ['Amoonguss', null]);
   assert.deepEqual(s('me @ home (Garchomp) (F) @ Choice Scarf'), ['Garchomp', 'Choice Scarf']);
+});
+
+// v1.23.20: what people really paste
+test('parsePaste: names in any capitals or spelling Showdown knows become the dex name; unknown ones stay as typed', () => {
+  const real = JSON.parse(readFileSync(new URL('../public/data/dex.json', import.meta.url)));
+  const read = (t) => parsePaste(t, real).map((m) => [m.s, m.item, m.ability, m.nature, m.moves]);
+  assert.deepEqual(read('incineroar (m) @ sitrus berry\nAbility: intimidate\nadamant nature\n- fake out\n\nWash Rotom @ King’s Rock\n- Will-o-wisp'),
+    [['Incineroar', 'Sitrus Berry', 'Intimidate', 'Adamant', ['Fake Out']], ['Rotom-Wash', "King's Rock", null, null, ['Will-O-Wisp']]]);
+  assert.deepEqual(read('Florges-Blue\n- Protect\n\nSinistcha-Masterpiece\n\nPalafin-Hero').map((m) => m[0]), ['Florges', 'Sinistcha', 'Palafin']);
+  assert.deepEqual(read('Mewthree @ Magic Rock\n- Splish')[0], ['Mewthree', 'Magic Rock', null, null, ['Splish']]);
+  // words every JavaScript object knows are no Pokémon and no items
+  assert.deepEqual(read('constructor @ constructor\nAbility: toString\n- valueOf\n\ntoString @ Meowsticite').map((m) => m.slice(0, 3)),
+    [['constructor', 'constructor', 'toString'], ['toString', 'Meowsticite', null]]);
+});
+
+test('splitSets: double-spaced text, hard spaces, list dots, an empty item and odd nicknames keep every Pokémon', () => {
+  const real = JSON.parse(readFileSync(new URL('../public/data/dex.json', import.meta.url)));
+  const plain = 'Incineroar @ Sitrus Berry\nAbility: Intimidate\nEVs: 32 HP\nAdamant Nature\n- Fake Out\n- Protect\n\nGarchomp @ Life Orb\nAbility: Rough Skin\n- Earthquake';
+  const want = parsePaste(plain, real);
+  assert.equal(want.length, 2);
+  for (const t of [plain.replace(/\n+/g, '\n\n'), plain.replace(/ /g, '\u00a0'), plain.replace(/^- /gm, '• '), plain.replace(/^- /gm, '– '),
+    `\ufeff${plain.replace(/\n/g, ' \r\n')}`]) assert.deepEqual(parsePaste(t, real), want, JSON.stringify(t.slice(0, 60)));
+  assert.deepEqual(parsePaste('Incineroar @ \n- Protect', real).map((m) => [m.s, m.item]), [['Incineroar', null]]);
+  assert.deepEqual(parsePaste('#1 (Pikachu) @ Light Ball\n- Protect\n\n- dash - (Gengar) @ Life Orb\n- Protect', real).map((m) => [m.s, m.moves.length]), [['Pikachu', 1], ['Gengar', 1]]);
+});
+
+test('formes.js matches the Showdown data it was taken from', () => {
+  const { Dex } = createRequire(import.meta.url)('pokemon-showdown');
+  for (const [id, base] of FORME_BASE) {
+    const s = Dex.species.get(id);
+    assert.ok(s.exists && s.baseSpecies === base, id);
+    if (s.battleOnly) { assert.equal(s.battleOnly, base); continue; }
+    const b = Dex.species.get(base);
+    assert.deepEqual([s.types, s.baseStats], [b.types, b.baseStats], id);
+  }
 });
