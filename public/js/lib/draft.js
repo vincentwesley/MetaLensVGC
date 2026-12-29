@@ -754,6 +754,14 @@ export const draftDefaults = (preset, makeId) => ({
 export const draftReadable = (raw) => Boolean(raw && raw.v === 1 && Array.isArray(raw.board?.players)
   && raw.board.players.some((p) => p && typeof p === 'object'));
 
+/** An undo step whose undoing gives a usable board. */
+const soundStep = (h) => {
+  if (!h || typeof h !== 'object') return false;
+  if (h.op === 'board') return typeof h.label === 'string' && Array.isArray(h.prev?.picks) && h.prev.picks.every((x) => x && typeof x.e === 'string') && draftReadable({ v: 1, board: h.prev });
+  if (h.op === 'bulk') return Array.isArray(h.list);
+  return h.op === 'take' || (['release', 'move'].includes(h.op) && typeof h.e === 'string');
+};
+
 /**
  * A saved draft state (any earlier v1 save) brought up to date: missing fields get defaults, unknown entries are
  * dropped, and a board saved before draft mode existed (v1.18) opens with draft mode on when it has picks or players.
@@ -763,7 +771,9 @@ export function migrateDraft(raw, preset, byId, makeId) {
   if (!draftReadable(raw)) return d;
   const st = { ...d, ...raw };
   st.board = { ...d.board, ...raw.board };
-  st.board.players = st.board.players.filter((p) => p && typeof p === 'object'); // a null entry carries nothing
+  st.board.players = st.board.players.filter((p) => p && typeof p === 'object') // a null entry carries nothing
+    .map((p, i) => (typeof p.name === 'string' ? p : { ...p, name: `Player ${i + 1}` }));
+  for (const [k, max] of [['roster', 100], ['budget', 1e6]]) if (!(Number.isInteger(st.board[k]) && st.board[k] > 0 && st.board[k] <= max)) st.board[k] = d.board[k];
   // Nothing a user saved is thrown away when the league list changes: picks, plan entries, wishes and notes for
   // entries this version doesn't know are parked in the save and come back if the entry returns.
   const pk = raw.parked && typeof raw.parked === 'object' && !Array.isArray(raw.parked) ? raw.parked : {};
@@ -783,7 +793,7 @@ export function migrateDraft(raw, preset, byId, makeId) {
     const all = [...new Set([...arr(p.ids), ...arr(pkPlans[p.id])])];
     const gone = all.filter((id) => !byId.has(id));
     if (gone.length) parked.plans[p.id] = gone;
-    return { ...p, ids: all.filter((id) => byId.has(id)) };
+    return { ...p, name: typeof p.name === 'string' ? p.name : 'Plan', ids: all.filter((id) => byId.has(id)) };
   });
   if (!st.plans.length) st.plans = d.plans;
   if (!st.plans.some((p) => p.id === st.activePlan)) st.activePlan = st.plans[0].id;
@@ -797,7 +807,8 @@ export function migrateDraft(raw, preset, byId, makeId) {
   if (parked.picks.length || Object.keys(parked.plans).length || parked.wishlist.length || Object.keys(parked.notes).length) st.parked = parked;
   else delete st.parked;
   st.order = { snake: st.order?.snake !== false, offset: Number(st.order?.offset) || 0 };
-  st.history = (Array.isArray(st.history) ? st.history : []).slice(-HISTORY_MAX);
+  // A damaged step would put a broken board over the good one when it is undone, so only whole steps stay.
+  st.history = arr(st.history).filter(soundStep).slice(-HISTORY_MAX);
   const ui = raw.ui && typeof raw.ui === 'object' ? raw.ui : {};
   st.ui = { ...d.ui, ...ui, chips: Array.isArray(ui.chips) ? ui.chips.filter((c) => c && typeof c.kind === 'string') : [] };
   if (!raw.ui) { // v1.18 fields

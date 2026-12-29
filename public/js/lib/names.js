@@ -105,7 +105,7 @@ export function normalizeSpecies(raw, dex) {
   const idx = speciesIdIndex(dex);
   if (idx && idx.has(id)) return idx.get(id);
 
-  if (PUNCTUATION_EXCEPTIONS[id]) return PUNCTUATION_EXCEPTIONS[id];
+  if (Object.hasOwn(PUNCTUATION_EXCEPTIONS, id)) return PUNCTUATION_EXCEPTIONS[id];
 
   return properCase(canonical);
 }
@@ -142,7 +142,7 @@ export function megaKey(species, item, dex) {
   if (!dex || !dex.items || !item) return null;
   const entry = dex.items[item];
   if (!entry) return null;
-  if (entry.megaMap) return entry.megaMap[species] || null;
+  if (entry.megaMap) return Object.hasOwn(entry.megaMap, species) ? entry.megaMap[species] : null;
   if (entry.megaOf && entry.megaOf === species) return entry.mega || null;
   return null;
 }
@@ -157,7 +157,7 @@ const DISPLAY_SPECIAL = { nothing: 'No item', noability: 'No ability' };
  */
 export function displayName(id, dex) {
   if (id == null || id === '') return id;
-  if (DISPLAY_SPECIAL[id]) return DISPLAY_SPECIAL[id];
+  if (Object.hasOwn(DISPLAY_SPECIAL, id)) return DISPLAY_SPECIAL[id];
   if (!dex) return id;
   let idx = displayIndexCache.get(dex);
   if (!idx) {

@@ -1158,9 +1158,10 @@ export function mountTeambuilder(root, ctx) {
           if (parts[0].trim()) chunks.push({ name: 'Imported', format: f.id, text: parts[0] }); // Pokémon above the first header
           for (let i = 1; i < parts.length; i += 2) {
             const m = parts[i].match(/^\[([^\]]+)\]\s*(.*)$/);
-            const xf = m ? ix.tb.formats.find((x) => x.formatid === m[1]) : null;
-            const nm = (m ? m[2] : parts[i]).replace(/^Box:\s*/, '');
-            chunks.push({ name: nm || 'Imported', box: /^Box:/.test(m ? m[2] : parts[i]), format: xf ? xf.id : f.id, text: parts[i + 1] || '' });
+            // Showdown marks its boxes "[format-box]"; its best-of-3 formats have the same rules and end in "bo3"
+            const xf = m ? ix.tb.formats.find((x) => x.formatid === m[1].replace(/-box$/, '').replace(/bo3$/, '')) : null;
+            const nm = (m ? m[2] : parts[i]).replace(/^Box:\s*/, '').slice(0, 60);
+            chunks.push({ name: nm || 'Imported', box: /^Box:/.test(m ? m[2] : parts[i]) || /-box$/.test(m?.[1] || ''), format: xf ? xf.id : f.id, text: parts[i + 1] || '' });
           }
         } else chunks.push({ name: 'Imported', format: f.id, text });
         const warnings = [];

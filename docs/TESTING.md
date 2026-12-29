@@ -780,6 +780,11 @@ Checked by hand on the branch preview (https://claude-draft-code-gate.metalensvg
   (v1.23.12 tests), budget rules, URL chips never used as dex keys. Listed only: a pasted "constructor" in the
   Scanner shows as a known Pokémon (dex maps are plain objects; no crash, display only).
 
+### v1.23.20 (odd pastes, damaged saves, cut links), 2026-12-30
+- Unit (all fail on v1.23.19): double-spaced / bulleted / hard-space pastes, `#` nicknames, look and battle formes, box and bo3 backup headers, chips cut off in a link, damaged undo steps and plan names. `e2e/import.spec.js`: a double-spaced paste with a look forme in the real page.
+- Random runs, not kept as tests: 6,000 teams x 12 paste styles come back the same; 20,000 filter links round-trip; 400 odd pastes through the Scanner; 633 damaged `metalens.teambuilder.v1` / `metalens.draft.v1` saves opened in Chromium (each opens, no script error).
+- Whole cloud browser suite: 137 of 137 (3 timed out with 4 workers and pass on their own).
+
 ### v1.23.17 (contrast themes, widths, New Year), 2026-12-27
 - `e2e/contrast-themes.spec.js`: `forcedColors: 'active'` on the dashboard, settings and Teambuilder; the Teambuilder list at every 20 px from 900 to 1440.
 - `e2e/app.spec.js` with every clock at 2027-01-01 00:02 Singapore time: 76 of 76.

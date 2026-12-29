@@ -133,3 +133,10 @@ test('rating (Showdown ladder cutoff) round-trips the hash; VGC regs keep 1760; 
   assert.equal(s.from, '');
   assert.equal(s.to, '');
 });
+
+test('a link cut short or re-encoded by a chat keeps the filters that can still be read', () => {
+  assert.deepEqual(fromHash('reg=M-A&chips=species:Incineroar,item:Life%20Orb,move:Fake%2').chips.map((c) => c.value), ['Incineroar', 'Life Orb']);
+  assert.deepEqual(fromHash('chips=species%3AIncineroar,!item%3ALife%20Orb').chips, [
+    { kind: 'species', value: 'Incineroar', neg: false }, { kind: 'item', value: 'Life Orb', neg: true }]);
+  assert.deepEqual(Object.keys(fromHash('constructor=1&toString=2')), Object.keys(DEFAULT_STATE));
+});
