@@ -62,7 +62,11 @@ export function openMenu(anchor, items, { label = 'Actions' } = {}) {
       if (n) live[i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n].focus();
     } else if (e.key === 'Tab') closeMenu();
   };
-  const onMove = (e) => { if (!menu.contains(e.target)) closeMenu(); };
+  // The browser reports a scroll a moment late: one that ended before the tap must not close the menu it opened.
+  const onMove = (e) => {
+    const now = anchor.getBoundingClientRect();
+    if (!menu.contains(e.target) && (now.top !== a.top || now.left !== a.left)) closeMenu();
+  };
   document.addEventListener('pointerdown', onDown, true);
   document.addEventListener('keydown', onKey, true);
   window.addEventListener('scroll', onMove, true);

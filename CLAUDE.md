@@ -570,6 +570,12 @@ These skills are available in every session. The user never types slash commands
 - v1.23.20: pasted names go through `lib/formes.js#baseOfForme` (looks, same-stat and battle-only formes -> the Pokémon you build; a new one is a line there) and pasted text through `paste.js#splitSets` (hard spaces, bullets, double-spaced text). Lookups in dex or name maps by typed text use `Object.hasOwn`. Undo steps from a save are checked by `draft.js#soundStep`.
 - v1.23.17: `css/contrast-themes.css` (loaded last) is the only place for Windows contrast themes (`forced-colors`): a new chosen state, bar, switch or legend swatch that is only a background needs a line there (`e2e/contrast-themes.spec.js` compares each chosen button with its neighbour). The Teambuilder's list shows columns from a 760 px container (its minimum widths plus the buttons need 754).
 - v1.23.15: `lib/paste.js` `splitSets(text, known)` + `parseHeader(line)` are the one way to cut Showdown text into sets (Teambuilder import and Scanner): blank lines, or a line that starts another Pokémon. `parseReplay` follows `|replace|` (Illusion). A failed Showdown request is never cached (`lookupShowdownUser`) and never read as "no replays". `e2e/phone.spec.js` audits every Teambuilder / draft tab at 375 px.
+- v1.24.0 (speed on phones): everything the first screen needs is asked for at once. `prefs-init.js` starts manifest + dex (+ the
+  Teambuilder's data on a tool link) in `window.__metalensEarly`, which `data.js#fetchJSON` uses once; index.html carries a generated
+  `modulepreload` list (`npm run preload-list` after adding / moving a module main.js needs at start; `test/modulepreload.test.js`
+  fails when it is stale); main.js starts lib, all sections and the regulation's files in parallel and still mounts in page order.
+  Under a tool the dashboard is mounted but not drawn (`toolOpen()`): no idle catch-up, no previous regulation unless a deep dive asks.
+  The snapshot card (title, hint, an invisible source line) is static in index.html and filled in, not rebuilt.
 - v1.23.14: `writeLib` (tools/teambuilder.js) is the one write of `metalens.teambuilder.v1`; it compares the saved text with `seen` and, when another
   tab saved meanwhile, merges with `lib/persist.js#mergeDocs` first. Never write the library without it. The draft board stays last write wins, but
   re-reads the save on `pageshow` with `persisted` (Back / Forward cache pages hear no `storage` events).

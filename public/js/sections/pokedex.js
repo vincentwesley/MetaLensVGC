@@ -34,7 +34,7 @@ export default {
     const box = el('div', 'dex-box');
     const search = el('input', 'items-search dex-search');
     search.type = 'text';
-    search.placeholder = 'Search Pokémon, type, ability or move…  ( P )';
+    search.placeholder = matchMedia('(pointer: coarse)').matches ? 'Pokémon, type, ability or move…' : 'Search Pokémon, type, ability or move…  ( P )';
     search.autocomplete = 'off';
     search.setAttribute('role', 'combobox');
     search.setAttribute('aria-label', 'Search the Pokédex');
