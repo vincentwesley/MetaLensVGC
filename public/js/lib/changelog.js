@@ -1,6 +1,12 @@
 // Update log, newest first. Shown by ui/changelog-dialog.js; VERSION must equal package.json "version" (test/changelog.test.js).
 export const CHANGELOG = [
   {
+    version: '1.24.1', date: '2027-01-02', title: 'A proper card when the link is shared',
+    notes: [
+      { tag: 'FIX', text: 'Sharing a link to MetaLens VGC on LinkedIn, X or in a chat showed no picture and no description. It now shows a card with the name, what the site does and a picture.' },
+    ],
+  },
+  {
     version: '1.24.0', date: '2026-12-30', title: 'Faster on phones',
     notes: [
       { tag: 'NEW', text: 'On a slow phone, the first card can be read after about a second instead of eight. The page now asks for everything it needs at once instead of one piece after the other.' },

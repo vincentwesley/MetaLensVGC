@@ -1,6 +1,7 @@
 ## Status
-- Status: Shipped
-- Updated: 2026-12-30
+- Status: In review
+- Updated: 2027-01-02
+- 2 Jan: draft (v1.24.1, branch claude/metalens-link-card, from #54's head) gives shared links a proper card: canonical link, og and Twitter tags, a typographic 1200x630 image (public/img/social-card.png, made by scripts/social-card.py, no Pokémon art). test/link-card.test.js. Merge after #54. Two e2e tests (Library copy, Showdown switch) fail now and then with 3 workers here on #54 alone too; they pass one at a time.
 - 30 Dec: v1.23.20 is live from #59 (bug-fix exception: odd team pastes, look and battle formes, lower-case names in the Scanner, Showdown backups, cut-off links, damaged undo steps). #54 has it merged in; `lib/formes.js` is on its preload list. Also in #54: a menu opened right after a scroll closed at once now and then (ui/menu.js; e2e/phone.spec.js caught it).
 - 29 Dec: v1.23.19 is live from #58 (bug-fix exception: the skip link was invisible while focused, and following it reset every filter and the regulation). #54 has it merged in.
 - 28 Dec: v1.23.18 is live from #57 (bug-fix exception: a save that failed on a full browser is tried again when the page is left, and another tab's save no longer replaces it). #54 has it merged in.
